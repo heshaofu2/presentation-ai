@@ -7,6 +7,7 @@ import { type PresentationCustomization } from "@/lib/presentation/customization
 import { getPresentationThumbnailUrl } from "@/lib/presentation/thumbnail";
 import { isPresentationAutoTheme } from "@/lib/presentation/theme-resolution";
 import { auth } from "@/server/auth";
+import { createUserPresentation, type NewPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
 import { canEditDocument, canReadDocument } from "@/server/share/authorization";
 import { normalizeShareEmail } from "@/server/share/utils";
@@ -19,56 +20,14 @@ export type PresentationOwnerProfile = {
   name: string | null;
 };
 
-export async function createPresentation({
-  content,
-  title,
-  theme = "mystique",
-  outline,
-  imageSource,
-  presentationStyle,
-  customization,
-  language,
-}: {
-  content: {
-    slides: PlateSlide[];
-  };
-  title: string;
-  theme?: string;
-  outline?: string[];
-  imageSource?: string;
-  presentationStyle?: string;
-  customization?: PresentationCustomization;
-  language?: string;
-}) {
+export async function createPresentation(input: NewPresentation) {
   const session = await auth();
   if (!session?.user) {
     throw new Error("Unauthorized");
   }
 
   try {
-    const presentation = await db.baseDocument.create({
-      data: {
-        type: "PRESENTATION",
-        documentType: "presentation",
-        title: title || "Untitled Presentation",
-        userId: session.user.id,
-        thumbnailUrl: getPresentationThumbnailUrl(content.slides) ?? undefined,
-        presentation: {
-          create: {
-            content: content as unknown as InputJsonValue,
-            ...(!isPresentationAutoTheme(theme) ? { theme } : {}),
-            imageSource,
-            presentationStyle,
-            customization: customization as InputJsonValue | undefined,
-            language,
-            outline,
-          },
-        },
-      },
-      include: {
-        presentation: true,
-      },
-    });
+    const presentation = await createUserPresentation(session.user.id, input);
 
     return {
       success: true,

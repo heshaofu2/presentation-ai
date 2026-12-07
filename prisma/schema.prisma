@@ -44,6 +44,7 @@ model User {
   id                         String                      @id @default(cuid())
   name                       String?
   email                      String?                     @unique
+  slideImportTokenHash       String?                     @unique
   password                   String?
   emailVerified              DateTime?
   image                      String?
@@ -97,8 +98,20 @@ model BaseDocument {
   isPublic     Boolean            @default(false)
   documentType String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slideImport   SlideImport?
   presentation Presentation?
   favorites    FavoriteDocument[]
+}
+
+model SlideImport {
+  documentId  String       @id
+  userId      String
+  requestKey  String
+  fingerprint String
+  slideIds    String[]
+  document    BaseDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, requestKey])
 }
 
 model Presentation {

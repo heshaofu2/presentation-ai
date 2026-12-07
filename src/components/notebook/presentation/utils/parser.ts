@@ -1,4 +1,4 @@
-import { ColumnItemPlugin, ColumnPlugin } from "@platejs/layout/react";
+import { BaseColumnItemPlugin, BaseColumnPlugin } from "@platejs/layout";
 import {
   KEYS,
   type Descendant,
@@ -55,6 +55,8 @@ import {
   SUNBURST_CHART_ELEMENT,
   TREEMAP_CHART_ELEMENT,
   WATERFALL_CHART_ELEMENT,
+} from "@/lib/presentation/element-keys";
+import {
   type TContributorElement,
   type TLabelElement,
   type TPresentationTitleElement,
@@ -238,7 +240,7 @@ export type PlateSlide = {
 };
 
 // Updated XMLNode to support mixed content (text and elements interleaved)
-interface XMLNode {
+export interface XMLNode {
   tag: string;
   attributes: Record<string, string>;
   children: Array<XMLNode | XMLTextNode>;
@@ -820,6 +822,10 @@ export class SlideParser {
       };
     }
 
+    return this.convertSectionNode(sectionNode);
+  };
+
+  public convertSectionNode(sectionNode: XMLNode): PlateSlide {
     let slideId: string;
     if (sectionNode.attributes.id) {
       slideId = sectionNode.attributes.id;
@@ -919,7 +925,7 @@ export class SlideParser {
       ...(isImageSlide ? { isImageSlide: true } : {}),
       alignment: "center",
     };
-  };
+  }
 
   private createStableElementId(
     slideId: string,
@@ -1670,6 +1676,19 @@ export class SlideParser {
    * Create an image element
    */
   private createImage(node: XMLNode): ImageElement | null {
+    const uploadedUrl = node.attributes.url;
+    const uploadedDescription = node.attributes.query;
+    if (node.attributes.imageSource === "upload" && uploadedUrl && uploadedDescription) {
+      return {
+        ...node.attributes,
+        type: "img",
+        url: uploadedUrl,
+        query: uploadedDescription,
+        imageSource: "upload",
+        children: [{ text: "" } as TText],
+      } as ImageElement;
+    }
+
     if (!node.originalTagContent) {
       return null;
     }
@@ -1723,7 +1742,7 @@ export class SlideParser {
     for (const child of node.children) {
       if (isElementNode(child) && child.tag.toUpperCase() === "DIV") {
         const columnItem: TColumnElement = {
-          type: ColumnItemPlugin.key,
+          type: BaseColumnItemPlugin.key,
           ...child.attributes,
           width: child.attributes.width ?? "",
           children: this.processNodes(child.children) as Descendant[],
@@ -1733,7 +1752,7 @@ export class SlideParser {
     }
 
     return {
-      type: ColumnPlugin.key,
+      type: BaseColumnPlugin.key,
       ...node.attributes,
       children: columnItems,
     } as TColumnGroupElement;

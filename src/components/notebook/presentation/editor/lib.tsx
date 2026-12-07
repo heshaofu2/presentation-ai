@@ -59,6 +59,52 @@ import {
 } from "./dnd/utils/updateSiblingsForcefully";
 import { PALETTE_DROP_MUTABLE_KEY } from "./utils/paletteDrop";
 
+import {
+  SLOPE_GROUP,
+  SLOPE_ITEM,
+  CONNECTED_CIRCLES_GROUP,
+  CONNECTED_CIRCLES_ITEM,
+  CIRCULAR_GRID_GROUP,
+  CIRCULAR_GRID_ITEM,
+  SNAKE_GROUP,
+  SNAKE_ITEM,
+  QUOTE_ELEMENT,
+  PIE_CHART_ELEMENT,
+  BAR_CHART_ELEMENT,
+  AREA_CHART_ELEMENT,
+  RADAR_CHART_ELEMENT,
+  SCATTER_CHART_ELEMENT,
+  LINE_CHART_ELEMENT,
+  RADIAL_BAR_CHART_ELEMENT,
+  COMPOSED_CHART_ELEMENT,
+  TREEMAP_CHART_ELEMENT,
+  BUBBLE_CHART_ELEMENT,
+  DONUT_CHART_ELEMENT,
+  HISTOGRAM_CHART_ELEMENT,
+  HEATMAP_CHART_ELEMENT,
+  RANGE_BAR_CHART_ELEMENT,
+  RANGE_AREA_CHART_ELEMENT,
+  WATERFALL_CHART_ELEMENT,
+  BOX_PLOT_CHART_ELEMENT,
+  CANDLESTICK_CHART_ELEMENT,
+  OHLC_CHART_ELEMENT,
+  NIGHTINGALE_CHART_ELEMENT,
+  RADIAL_COLUMN_CHART_ELEMENT,
+  SUNBURST_CHART_ELEMENT,
+  SANKEY_CHART_ELEMENT,
+  CHORD_CHART_ELEMENT,
+  FUNNEL_CHART_ELEMENT,
+  CONE_FUNNEL_CHART_ELEMENT,
+  PYRAMID_CHART_ELEMENT,
+  RADIAL_GAUGE_ELEMENT,
+  LINEAR_GAUGE_ELEMENT,
+  CONTRIBUTOR_ELEMENT,
+  LABEL_ELEMENT,
+  PRESENTATION_TITLE_ELEMENT,
+  ANTV_INFOGRAPHIC,
+} from "@/lib/presentation/element-keys";
+export * from "@/lib/presentation/element-keys";
+
 export const BULLET_ITEM = "bullet";
 export const BULLET_GROUP = "bullets";
 export const STAIR_ITEM = "stair-item";
@@ -99,71 +145,12 @@ export const STATS_ITEM = "stats-item";
 
 export const FLEX_BOX = "flex_box";
 
-export const SLOPE_GROUP = "slope";
-export const SLOPE_ITEM = "slope-item";
-export const CONNECTED_CIRCLES_GROUP = "connected-circles";
-export const CONNECTED_CIRCLES_ITEM = "connected-circle-item";
-export const CIRCULAR_GRID_GROUP = "circular-grid";
-export const CIRCULAR_GRID_ITEM = "circular-grid-item";
 export const CIRCULAR_GRID_MAX_ITEMS = 6;
-export const SNAKE_GROUP = "snake";
-export const SNAKE_ITEM = "snake-item";
 export const STEPS_GROUP = "steps";
 export const STEPS_ITEM = "steps-item";
 
-// Quote element
-export const QUOTE_ELEMENT = "quote" as const;
-
-// Individual chart element keys
-export const PIE_CHART_ELEMENT = "chart-pie" as const;
-export const BAR_CHART_ELEMENT = "chart-bar" as const;
-export const AREA_CHART_ELEMENT = "chart-area" as const;
-export const RADAR_CHART_ELEMENT = "chart-radar" as const;
-export const SCATTER_CHART_ELEMENT = "chart-scatter" as const;
-export const LINE_CHART_ELEMENT = "chart-line" as const;
-export const RADIAL_BAR_CHART_ELEMENT = "chart-radial-bar" as const;
-export const COMPOSED_CHART_ELEMENT = "chart-composed" as const;
-export const TREEMAP_CHART_ELEMENT = "chart-treemap" as const;
-export const BUBBLE_CHART_ELEMENT = "chart-bubble" as const;
-export const DONUT_CHART_ELEMENT = "chart-donut" as const;
-
-// New chart element keys - Phase 1: Standard Series
-export const HISTOGRAM_CHART_ELEMENT = "chart-histogram" as const;
-export const HEATMAP_CHART_ELEMENT = "chart-heatmap" as const;
-
-// New chart element keys - Phase 2: Range Charts
-export const RANGE_BAR_CHART_ELEMENT = "chart-range-bar" as const;
-export const RANGE_AREA_CHART_ELEMENT = "chart-range-area" as const;
-export const WATERFALL_CHART_ELEMENT = "chart-waterfall" as const;
-
-// New chart element keys - Phase 3: Financial Charts
-export const BOX_PLOT_CHART_ELEMENT = "chart-box-plot" as const;
-export const CANDLESTICK_CHART_ELEMENT = "chart-candlestick" as const;
-export const OHLC_CHART_ELEMENT = "chart-ohlc" as const;
-
-// New chart element keys - Phase 4: Polar Charts
-export const NIGHTINGALE_CHART_ELEMENT = "chart-nightingale" as const;
-export const RADIAL_COLUMN_CHART_ELEMENT = "chart-radial-column" as const;
-
-// New chart element keys - Phase 5: Hierarchical Charts
-export const SUNBURST_CHART_ELEMENT = "chart-sunburst" as const;
-export const SANKEY_CHART_ELEMENT = "chart-sankey" as const;
-export const CHORD_CHART_ELEMENT = "chart-chord" as const;
-
-// New chart element keys - Phase 6: Funnel Charts
-export const FUNNEL_CHART_ELEMENT = "chart-funnel" as const;
-export const CONE_FUNNEL_CHART_ELEMENT = "chart-cone-funnel" as const;
-export const PYRAMID_CHART_ELEMENT = "chart-pyramid" as const;
-
-// New chart element keys - Phase 7: Gauge Charts
-export const RADIAL_GAUGE_ELEMENT = "chart-radial-gauge" as const;
-export const LINEAR_GAUGE_ELEMENT = "chart-linear-gauge" as const;
-
 // Button element key
 export const BUTTON_ELEMENT = "button" as const;
-export const CONTRIBUTOR_ELEMENT = "contributor" as const;
-export const LABEL_ELEMENT = "label" as const;
-export const PRESENTATION_TITLE_ELEMENT = "presentation-title" as const;
 
 export type PresentationTitleVariant = "display" | "humongous" | "title";
 export type PresentationElementAlignment = "center" | "left" | "right";
@@ -196,7 +183,6 @@ export type TContributorElement = TElement & {
 };
 
 // AntV Infographic element key
-export const ANTV_INFOGRAPHIC = "antv-infographic" as const;
 
 // Chart-specific capabilities for customization options
 export const CHART_CAPABILITIES = {

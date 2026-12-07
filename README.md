@@ -260,6 +260,27 @@ Follow these steps to create your first AI-generated presentation:
 1. Preview, edit, and refine your presentation as needed
 1. Present directly from the app or export your presentation
 
+### Create editable slides from Codex
+
+Install the `slides-author/` directory from the companion `skills` repository
+in your personal Skills directory and put its `scripts/slides.mjs` on your
+PATH as `slides`. Its bundled CLI requires Node.js 20 or later.
+Apply the Prisma schema for this release before starting the service.
+Sign in at `/presentation/cli`, issue a personal import token, and paste it
+at the hidden prompt. Tokens can be rotated or revoked on the same page.
+
+```bash
+slides login --server https://your-slides-host
+slides validate deck.xml --pages 3
+slides create deck.xml --title "Project review" --pages 3
+```
+
+In Codex, ask `$slides-author` to turn your source material into editable
+slides. The CLI returns a private editor link. Validation and creation also
+accept JSON at `POST /api/slides/validate` and `POST /api/slides` with a
+Bearer token. Send an `Idempotency-Key` on creation and reuse it after a
+timeout. Run `node --test tests/slide-import.test.mjs` for the DSL checks.
+
 ### Custom Themes
 
 Create personalized themes to match your brand or style:
