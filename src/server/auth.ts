@@ -1,9 +1,15 @@
 import { env } from "@/env";
 import { db } from "@/server/db";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import NextAuth, { type DefaultSession, type Session } from "next-auth";
+import NextAuth, {
+  type DefaultSession,
+  type NextAuthConfig,
+  type Session,
+} from "next-auth";
 import { type Adapter } from "next-auth/adapters";
+import Credentials from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
+import { createHash, timingSafeEqual } from "node:crypto";
 declare module "next-auth" {
   interface Session extends DefaultSession {
     user: {
@@ -19,6 +25,60 @@ declare module "next-auth" {
     hasAccess: boolean;
     role: string;
   }
+}
+
+const localEmail = process.env.PRESENTATION_LOCAL_EMAIL?.trim().toLowerCase();
+const localPasswordHash = process.env.PRESENTATION_LOCAL_PASSWORD_SHA256;
+
+const providers: NextAuthConfig["providers"] = [];
+if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+  providers.push(
+    GoogleProvider({
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    }),
+  );
+}
+
+if (localEmail && localPasswordHash && /^[a-f0-9]{64}$/.test(localPasswordHash)) {
+  const expectedHash = Buffer.from(localPasswordHash, "hex");
+  providers.push(
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize({ email, password }) {
+        if (
+          typeof email !== "string" ||
+          typeof password !== "string" ||
+          password.length > 128
+        ) {
+          return null;
+        }
+
+        const givenHash = createHash("sha256").update(password).digest();
+        if (
+          !timingSafeEqual(givenHash, expectedHash) ||
+          email.trim().toLowerCase() !== localEmail
+        ) {
+          return null;
+        }
+
+        return db.user.upsert({
+          where: { email: localEmail },
+          update: {},
+          create: {
+            email: localEmail,
+            name: "Presentation AI",
+            hasAccess: true,
+            role: "ADMIN",
+            interests: [],
+          },
+        });
+      },
+    }),
+  );
 }
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
@@ -91,10 +151,5 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   },
 
   adapter: PrismaAdapter(db) as Adapter,
-  providers: [
-    GoogleProvider({
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-    }),
-  ],
+  providers,
 });
