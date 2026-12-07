@@ -83,22 +83,29 @@ const OPENAI_MODELS = [
   },
 ] as const;
 
-function getOpenAIModel(modelId: string) {
-  return (
-    OPENAI_MODELS.find((model) => model.id === modelId) ?? OPENAI_MODELS[0]
-  );
-}
+const ARK_CLOUD_MODELS = [
+  {
+    id: "ark-deepseek",
+    label: "DeepSeek",
+    description: "Volcengine Ark",
+  },
+] as const;
 
 export function ModelPicker({
   shouldShowLabel = true,
+  useArkDeepSeek,
 }: {
   shouldShowLabel?: boolean;
+  useArkDeepSeek: boolean;
 }) {
   const { modelProvider, setModelProvider, modelId, setModelId } =
     usePresentationState();
 
   const { data: modelsData, isLoading, isInitialLoad } = useLocalModels();
   const hasRestoredFromStorage = useRef(false);
+  const cloudModels = useArkDeepSeek ? ARK_CLOUD_MODELS : OPENAI_MODELS;
+  const getCloudModel = (id: string) =>
+    cloudModels.find((model) => model.id === id) ?? cloudModels[0];
 
   useEffect(() => {
     if (!hasRestoredFromStorage.current) {
@@ -160,14 +167,14 @@ export function ModelPicker({
       return `lmstudio-${modelId}`;
     }
 
-    return `openai-${getOpenAIModel(modelId).id}`;
+    return `openai-${getCloudModel(modelId).id}`;
   };
 
   const getCurrentModelOption = () => {
     const currentValue = getCurrentModelValue();
 
     if (modelProvider === "openai") {
-      const currentModel = getOpenAIModel(modelId);
+      const currentModel = getCloudModel(modelId);
       return {
         label: currentModel.label,
         icon: Bot,
@@ -201,8 +208,8 @@ export function ModelPicker({
   const handleModelChange = (value: string) => {
     if (value.startsWith("openai-")) {
       const selectedModelId = value.replace("openai-", "");
-      const selectedModel = getOpenAIModel(selectedModelId);
-      modelPickerLogger.info("Selected OpenAI model", {
+      const selectedModel = getCloudModel(selectedModelId);
+      modelPickerLogger.info("Selected cloud model", {
         modelProvider: "openai",
         modelId: selectedModel.id,
       });
@@ -291,7 +298,7 @@ export function ModelPicker({
 
           <SelectGroup>
             <SelectLabel>Cloud Models</SelectLabel>
-            {OPENAI_MODELS.map((model) => (
+            {cloudModels.map((model) => (
               <SelectItem
                 key={model.id}
                 value={`openai-${model.id}`}

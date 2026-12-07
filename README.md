@@ -145,6 +145,10 @@ Before you begin, ensure you have the following installed:
 
    > 💡 **Tip**: Copy `.env.example` to `.env` and fill in your actual values. If you plan to use local text models through Ollama or LM Studio, you can run text generation without an `OPENAI_API_KEY`.
 
+   To use Volcengine Ark for presentation text generation, set `ARK_API_KEY`
+   and `ARK_DEEPSEEK_MODEL` to an enabled DeepSeek model or endpoint ID. For
+   Docker Compose, set these variables in `.env.docker`.
+
 ### Database Setup
 
 1. **Initialize the database**

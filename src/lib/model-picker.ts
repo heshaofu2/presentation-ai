@@ -289,6 +289,13 @@ export function assertModelIsConfigured(
     throw new Error("An LM Studio model must be selected before continuing.");
   }
 
+  if (selection.provider === "openai" && env.ARK_DEEPSEEK_MODEL) {
+    if (!env.ARK_API_KEY?.trim()) {
+      throw new Error("ARK_API_KEY is required to use DeepSeek on Volcengine Ark.");
+    }
+    return;
+  }
+
   if (selection.provider === "openai" && !env.OPENAI_API_KEY?.trim()) {
     modelLogger.error("Model configuration failed", undefined, {
       provider: selection.provider,
@@ -330,7 +337,7 @@ export async function ensureModelIsReady(
 
 /**
  * Centralized model picker for LangChain-based presentation routes.
- * Supports OpenAI and OpenAI-compatible local endpoints.
+ * Supports OpenAI, Volcengine Ark, and OpenAI-compatible local endpoints.
  */
 export function modelPicker(modelProviderOrModel: string, modelId?: string) {
   const selection = resolveModelSelection(modelProviderOrModel, modelId);
@@ -372,6 +379,21 @@ export function modelPicker(modelProviderOrModel: string, modelId?: string) {
       configuration: {
         baseURL: `${OLLAMA_BASE_URL}/v1`,
       },
+    });
+  }
+
+  if (env.ARK_DEEPSEEK_MODEL) {
+    modelLogger.info("Creating Volcengine Ark model client", {
+      provider: "ark",
+      modelId: env.ARK_DEEPSEEK_MODEL,
+    });
+
+    return new ChatOpenAI({
+      model: env.ARK_DEEPSEEK_MODEL,
+      apiKey: env.ARK_API_KEY?.trim(),
+      configuration: { baseURL: "https://ark.cn-beijing.volces.com/api/v3" },
+      modelKwargs: { thinking: { type: "disabled" } },
+      maxTokens: 16_384,
     });
   }
 

@@ -1012,7 +1012,7 @@ function PresentationProjectFilesSection({
   );
 }
 
-export function PresentationDashboard() {
+export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
@@ -1531,7 +1531,7 @@ export function PresentationDashboard() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <ModelPicker shouldShowLabel={false} />
+          <ModelPicker shouldShowLabel={false} useArkDeepSeek={useArkDeepSeek} />
 
         </div>
       </NotebookInputBox>
