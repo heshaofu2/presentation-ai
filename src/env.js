@@ -17,6 +17,8 @@ export const env = createEnv({
     PINECONE_API_KEY: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    PRESENTATION_PASSWORD_LOGIN: z.enum(["0", "1"]).optional(),
+    PRESENTATION_TRUST_LOGIN_PROXY: z.enum(["0", "1"]).optional(),
     UNSPLASH_ACCESS_KEY: z.string().optional(),
     NEXTAUTH_URL: z.preprocess(
       (str) => process.env.VERCEL_URL ?? str,
@@ -32,6 +34,8 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    PRESENTATION_PASSWORD_LOGIN: process.env.PRESENTATION_PASSWORD_LOGIN,
+    PRESENTATION_TRUST_LOGIN_PROXY: process.env.PRESENTATION_TRUST_LOGIN_PROXY,
     UNSPLASH_ACCESS_KEY: process.env.UNSPLASH_ACCESS_KEY,
     TAVILY_API_KEY: process.env.TAVILY_API_KEY,
     NODE_ENV: process.env.NODE_ENV,

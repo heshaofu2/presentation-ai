@@ -1,7 +1,13 @@
 import { env } from "@/env";
+import {
+  releaseCredentialAttempt,
+  reserveCredentialAttempt,
+} from "@/server/credential-login-limiter";
 import { db } from "@/server/db";
+import { MAX_PASSWORD_BYTES, verifyPassword } from "@/server/password";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth, {
+  CredentialsSignin,
   type DefaultSession,
   type NextAuthConfig,
   type Session,
@@ -9,7 +15,6 @@ import NextAuth, {
 import { type Adapter } from "next-auth/adapters";
 import Credentials from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
-import { createHash, timingSafeEqual } from "node:crypto";
 declare module "next-auth" {
   interface Session extends DefaultSession {
     user: {
@@ -27,8 +32,9 @@ declare module "next-auth" {
   }
 }
 
-const localEmail = process.env.PRESENTATION_LOCAL_EMAIL?.trim().toLowerCase();
-const localPasswordHash = process.env.PRESENTATION_LOCAL_PASSWORD_SHA256;
+class CredentialLoginRateLimit extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 const providers: NextAuthConfig["providers"] = [];
 if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
@@ -40,42 +46,56 @@ if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
   );
 }
 
-if (localEmail && localPasswordHash && /^[a-f0-9]{64}$/.test(localPasswordHash)) {
-  const expectedHash = Buffer.from(localPasswordHash, "hex");
+if (env.PRESENTATION_PASSWORD_LOGIN === "1") {
   providers.push(
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize({ email, password }) {
+      async authorize({ email, password }, request) {
         if (
           typeof email !== "string" ||
           typeof password !== "string" ||
-          password.length > 128
+          !password ||
+          Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES
         ) {
           return null;
         }
 
-        const givenHash = createHash("sha256").update(password).digest();
-        if (
-          !timingSafeEqual(givenHash, expectedHash) ||
-          email.trim().toLowerCase() !== localEmail
-        ) {
+        const loginEmail = email.trim().toLowerCase();
+        if (!loginEmail || loginEmail.length > 254 || loginEmail.includes("\0")) {
           return null;
         }
 
-        return db.user.upsert({
-          where: { email: localEmail },
-          update: {},
-          create: {
-            email: localEmail,
-            name: "Presentation AI",
+        const attempt = await reserveCredentialAttempt(request);
+        if (!attempt) throw new CredentialLoginRateLimit();
+
+        const user = await db.user.findUnique({
+          where: { email: loginEmail },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            image: true,
+            role: true,
             hasAccess: true,
-            role: "ADMIN",
-            interests: [],
+            password: true,
           },
         });
+
+        const matches = await verifyPassword(password, user?.password);
+        if (!matches || !user?.hasAccess) return null;
+
+        await releaseCredentialAttempt(attempt);
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+          role: user.role,
+          hasAccess: user.hasAccess,
+        };
       },
     }),
   );
@@ -103,8 +123,8 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       if (trigger === "update" && (session as Session)?.user) {
         const user = await db.user.findUnique({
           where: { id: token.id as string },
+          select: { hasAccess: true, role: true },
         });
-        console.log("Session", session, user);
         if (session) {
           token.name = (session as Session).user.name;
           token.image = (session as Session).user.image;

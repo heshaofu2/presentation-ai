@@ -91,7 +91,7 @@ Before you begin, ensure you have the following installed:
 - Node.js 18.x or higher
 - npm, yarn, or pnpm package manager
 - PostgreSQL database
-- Google Client ID and Secret (for authentication)
+- Google Client ID and Secret (for optional Google sign-in)
 - Optional provider keys depending on the features you want to use:
   - OpenAI API key (for cloud text generation)
   - Together AI API key (for image generation)
@@ -197,6 +197,28 @@ The app runs in development mode inside Docker. Rebuild the app image after
 source changes. Use
 `docker compose --env-file .env.docker down` to remove the containers and retain
 the database and thumbnail volumes.
+
+### Password sign-in
+
+Set `PRESENTATION_PASSWORD_LOGIN=1` and apply the Prisma schema to add the
+login attempt table. Provision a password for an existing user by passing a
+password-only file through standard input. Keep that file private.
+
+```bash
+pnpm db:push
+pnpm db:set-password admin@example.com < /path/to/password-file
+```
+
+The command stores a salted scrypt hash on the existing user. The account ID,
+role, access status and documents are preserved. For a server moving from the
+single-admin environment configuration, use the existing admin email and the
+same password. The old email and hash environment variables
+can be removed after provisioning and testing the new sign-in.
+
+After five failed attempts from the same client, password sign-in waits until
+the 15-minute window expires. Set `PRESENTATION_TRUST_LOGIN_PROXY=1` only when
+the app is reachable through a trusted reverse proxy that replaces
+`X-Forwarded-For` with the client IP. Otherwise the limiter uses a shared bucket.
 
 ### Available Scripts
 

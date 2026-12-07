@@ -26,8 +26,9 @@ function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/";
   const error = searchParams.get("error");
+  const authenticationError = "Authentication error. Please try again.";
   const [providers, setProviders] = useState<Awaited<ReturnType<typeof getProviders>>>(null);
-  const [credentialsError, setCredentialsError] = useState(false);
+  const [credentialsError, setCredentialsError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ function SignInForm() {
 
   const handleCredentials = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setCredentialsError(false);
+    setCredentialsError(undefined);
     setSubmitting(true);
     const form = new FormData(event.currentTarget);
 
@@ -51,9 +52,13 @@ function SignInForm() {
         window.location.assign(result.url);
         return;
       }
-      setCredentialsError(true);
+      setCredentialsError(
+        result?.code === "rate_limited"
+          ? "Too many failed sign-in attempts. Please try again later."
+          : authenticationError,
+      );
     } catch {
-      setCredentialsError(true);
+      setCredentialsError(authenticationError);
     } finally {
       setSubmitting(false);
     }
@@ -75,7 +80,7 @@ function SignInForm() {
               role="alert"
             >
               <span className="block sm:inline">
-                Authentication error. Please try again.
+                {credentialsError ?? authenticationError}
               </span>
             </div>
           )}

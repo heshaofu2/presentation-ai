@@ -66,6 +66,14 @@ model User {
   fontPairs                  FontPair[]
 }
 
+model CredentialLoginAttempt {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 enum DocumentType {
   NOTE
   DOCUMENT
