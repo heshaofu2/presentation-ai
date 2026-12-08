@@ -1,3 +1,4 @@
+import { MIN_COLUMN_WIDTH_PERCENT } from "@/components/notebook/presentation/utils/normalizePresentationSlate";
 import {
   SlideParser,
   type PlateSlide,
@@ -115,6 +116,7 @@ const attributes: Record<string, Record<string, RegExp>> = {
 };
 
 const itemAttributes: Record<string, Record<string, RegExp>> = {
+  COLUMNS: { width: /^\d{1,3}(?:\.\d{1,2})?$/ },
   ...Object.fromEntries(
     [
       "BULLETS",
@@ -269,6 +271,30 @@ export function importSlideXml(
       const widths = children.map((row) => "tag" in row && row.children.length);
       if (new Set(widths).size > 1)
         fail("INVALID_TABLE", "All rows must have the same number of cells.");
+    }
+    if (tag === "COLUMNS") {
+      const widths = children.flatMap((child) =>
+        "tag" in child ? [child.attributes.width] : [],
+      );
+      if (widths.some((width) => width !== undefined)) {
+        const hundredths = widths.map((width) => Math.round(Number(width) * 100));
+        const total = hundredths.reduce((sum, width) => sum + width, 0);
+        const roundingTolerance = Math.floor(hundredths.length / 2);
+        if (
+          hundredths.some(
+            (width) =>
+              !Number.isFinite(width) ||
+              width < MIN_COLUMN_WIDTH_PERCENT * 100 ||
+              width > 10_000,
+          ) ||
+          Math.abs(total - 10_000) > roundingTolerance
+        ) {
+          fail(
+            "INVALID_ATTRIBUTE",
+            `Specify at least ${MIN_COLUMN_WIDTH_PERCENT}% for every column, totaling 100% before rounding.`,
+          );
+        }
+      }
     }
     if (
       (tag === "COMPARE" || tag === "BEFORE-AFTER") &&

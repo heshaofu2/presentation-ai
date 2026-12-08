@@ -11,6 +11,54 @@ const { importSlideXml } = await load.import("@/lib/presentation/import-dsl");
 const { parseSlideXml } = await load.import(
   "@/components/notebook/presentation/utils/parser",
 );
+const { serializeSlidesToXml } = await load.import(
+  "@/components/notebook/presentation/utils/slide-serializer",
+);
+
+function columnDeck(left, right, layout = "COLUMNS") {
+  return `<PRESENTATION><SECTION><${layout}><DIV${left}><P>Left</P></DIV><DIV${right}><P>Right</P></DIV></${layout}></SECTION></PRESENTATION>`;
+}
+
+test("explicit column percentages survive import and XML export", () => {
+  const slides = importSlideXml(columnDeck(' width="56"', ' width="44"'), 1);
+  const [group] = slides[0].content;
+  assert.deepEqual(group.children.map((col) => col.width), ["56", "44"]);
+  const exported = serializeSlidesToXml(slides);
+  assert.match(exported, /<DIV width="56">/);
+  assert.match(exported, /<DIV width="44">/);
+  assert.deepEqual(importSlideXml(exported, 1), slides);
+});
+
+test("column widths accept decimal percentages and preserve legacy equal columns", () => {
+  const [sized] = importSlideXml(columnDeck(' width="55.36"', ' width="44.64"'));
+  assert.deepEqual(sized.content[0].children.map((col) => col.width), ["55.36", "44.64"]);
+  const [legacy] = importSlideXml(columnDeck("", ""));
+  assert.deepEqual(legacy.content[0].children.map((col) => col.width), ["", ""]);
+});
+
+test("column percentages must be complete and respect editor width limits", () => {
+  for (const xml of [
+    columnDeck(' width="56"', ""),
+    columnDeck(' width="56"', ' width="43"'),
+    columnDeck(' width="0"', ' width="100"'),
+    columnDeck(' width="9"', ' width="91"'),
+    columnDeck(' width="101"', ' width="1"'),
+    columnDeck(' width="56.123"', ' width="43.877"'),
+    columnDeck(' width="56%"', ' width="44%"'),
+    columnDeck(' width="56"', ' width="44"', "BOXES"),
+  ]) {
+    assert.throws(() => importSlideXml(xml), { code: "INVALID_ATTRIBUTE" });
+  }
+});
+
+test("column imports accept independently rounded exported thirds", () => {
+  const xml = '<PRESENTATION><SECTION><COLUMNS>' +
+    '<DIV width="33.33"><P>Third</P></DIV>'.repeat(3) +
+    '</COLUMNS></SECTION></PRESENTATION>';
+  const [slide] = importSlideXml(xml);
+  assert.deepEqual(slide.content[0].children.map((col) => col.width),
+    ["33.33", "33.33", "33.33"]);
+});
 
 test("imported titles and steps use the same editable nodes as streaming generation", () => {
   const xml = `<PRESENTATION>

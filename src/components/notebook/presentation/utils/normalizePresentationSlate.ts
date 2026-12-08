@@ -13,7 +13,7 @@ const COLUMN_TYPE = "column";
 const TABLE_TYPE = "table";
 const TABLE_ROW_TYPE = "tr";
 const TABLE_CELL_TYPES = new Set(["td", "th"]);
-const MIN_COLUMN_WIDTH_PERCENT = 10;
+export const MIN_COLUMN_WIDTH_PERCENT = 10;
 
 const emptyText = (): TText => ({ text: "" });
 
