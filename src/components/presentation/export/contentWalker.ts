@@ -6,6 +6,7 @@ import { toPng } from "html-to-image";
 import { KEYS } from "platejs";
 
 import { type PlateNode } from "@/components/notebook/presentation/utils/parser";
+import { blobToDataUrl } from "@/lib/image-proxy";
 import { extractTextStyles } from "./cssVariableResolver";
 import { getEChartSvgDataUrl } from "./echartSvgExport";
 import {
@@ -237,6 +238,24 @@ async function processNode(
   // 1. Process Table
   if (type === "table") {
     return processTable(node, slideElement);
+  }
+
+  if (type === "excalidraw") {
+    const image = await processImage(node, slideElement);
+    if (!image) return null;
+    const response = await fetch(image.url);
+    if (!response.ok) throw new Error("Unable to export the canvas preview.");
+    image.url = await blobToDataUrl(await response.blob());
+    const preview = findDOMElement(node, slideElement)?.querySelector("img");
+    if (preview) {
+      await preview.decode();
+      image.position = {
+        ...getElementPositionFromDOM(preview, slideElement),
+        aspectRatio: preview.naturalWidth / preview.naturalHeight,
+        centerAspectRatio: true,
+      };
+    }
+    return image;
   }
 
   // 2. Process Image

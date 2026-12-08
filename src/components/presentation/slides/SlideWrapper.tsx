@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
+import { nanoid } from "nanoid";
 import React, { useEffect, useMemo } from "react";
 
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
@@ -294,7 +295,14 @@ export function SlideWrapper({
                 <SlideEditor
                   slideId={id}
                   dragListeners={listeners}
-                  onDuplicate={() => addSlide("after", id, currentSlide)}
+                  onDuplicate={() => {
+                    if (currentSlide) {
+                      addSlide("after", id, {
+                        ...structuredClone(currentSlide),
+                        id: nanoid(),
+                      });
+                    }
+                  }}
                   onDelete={deleteSlide}
                 />
               </div>

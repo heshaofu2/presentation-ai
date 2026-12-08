@@ -73,6 +73,10 @@ export function usePresentationHistory() {
       const isModKey = event.ctrlKey || event.metaKey;
 
       if (!isModKey) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-canvas-dialog]")
+      ) return;
       // Plate's shadow input represents selected slide blocks.
       if (
         event.target instanceof HTMLElement &&

@@ -41,7 +41,13 @@ export function MoreOptionsDropdown() {
         align="start"
         className={cn(PRESENTATION_PORTAL_CONTENT_CLASS, "w-48")}
       >
-        <DropdownMenuItem onClick={onDuplicate} className="cursor-pointer">
+        <DropdownMenuItem
+          onClick={() => {
+            setIsMenuOpen(false);
+            onDuplicate?.();
+          }}
+          className="cursor-pointer"
+        >
           <Copy className="mr-2 size-4" />
           Duplicate card
         </DropdownMenuItem>
