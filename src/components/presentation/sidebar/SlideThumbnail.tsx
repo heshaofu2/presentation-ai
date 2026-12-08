@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type MouseEventHandler } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type MouseEventHandler,
+} from "react";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { getSlideBaseWidth } from "@/config/slideFormats";
 import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
 import { cn } from "@/lib/utils";
 
-interface SlideThumbnailProps {
+interface SlideThumbnailProps extends ComponentPropsWithRef<"button"> {
   index: number;
   slideId?: string;
   isActive: boolean;
@@ -27,6 +33,8 @@ export function SlideThumbnail({
   containerWidth,
   formatCategory = "presentation",
   aspectRatio = DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO,
+  className,
+  ...buttonProps
 }: SlideThumbnailProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -138,12 +146,14 @@ export function SlideThumbnail({
 
   return (
     <button
+      {...buttonProps}
       type="button"
       data-slide-thumbnail={slideId}
       aria-current={slideId && isActive ? true : undefined}
       className={cn(
-        "group relative cursor-pointer overflow-hidden rounded-md border transition-all hover:border-primary",
+        "group relative cursor-pointer overflow-hidden rounded-md border transition-colors hover:border-primary",
         isActive ? "border-primary ring ring-primary" : "border-muted",
+        className,
       )}
       onClick={onClick}
     >

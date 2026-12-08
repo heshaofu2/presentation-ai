@@ -1,5 +1,21 @@
 "use client";
 
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, {
@@ -46,11 +62,7 @@ function SlideSidebarBase({
   variant = "docked",
   className,
 }: SlideSidebarProps) {
-  // Only subscribe to slide IDs to prevent re-render when content changes
-  // shallow ensures array comparison is shallow (same values = no re-render)
-  const slideIds = usePresentationState((s) =>
-    s.slides.map((slide) => slide.id),
-  );
+  const { slideIds, handleDragEnd, scrollToSlide } = usePresentationSlides();
   const slidesCount = slideIds.length;
   const stateCurrentSlideId = usePresentationState((s) => s.currentSlideId);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
@@ -70,9 +82,23 @@ function SlideSidebarBase({
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const slideListRef = useRef<HTMLDivElement>(null);
   const pastedSlideIdRef = useRef<string | null>(null);
-  const { scrollToSlide } = usePresentationSlides();
   const { addSlide, addFirstSlide } = useSlideOperations();
   const canPaste = !readOnly && !isGeneratingPresentation;
+  const canReorder = canPaste && slidesCount > 1;
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: {
+        start: ["Space"],
+        cancel: ["Escape"],
+        end: ["Space"],
+      },
+    }),
+  );
 
   // Load sidebar width from localStorage on mount
   useLayoutEffect(() => {
@@ -192,16 +218,31 @@ function SlideSidebarBase({
               <Skeleton className="h-full w-full"></Skeleton>
             </div>
           )}
-          {slideIds.map((slideId, index) => (
-            <MemoPreviewItem
-              key={slideId}
-              index={index}
-              isActive={effectiveCurrentSlideId === slideId}
-              onClick={handleSlideClick}
-              slideId={slideId}
-              containerWidth={isSheetVariant ? undefined : sidebarWidth - 32}
-            />
-          ))}
+          <DndContext
+            id="slide-sidebar"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={canReorder ? handleDragEnd : undefined}
+          >
+            <SortableContext
+              items={slideIds}
+              strategy={verticalListSortingStrategy}
+            >
+              {slideIds.map((slideId, index) => (
+                <MemoPreviewItem
+                  key={slideId}
+                  index={index}
+                  isActive={effectiveCurrentSlideId === slideId}
+                  onClick={handleSlideClick}
+                  slideId={slideId}
+                  containerWidth={
+                    isSheetVariant ? undefined : sidebarWidth - 32
+                  }
+                  canReorder={canReorder}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         </div>
       </div>
     </div>
@@ -351,17 +392,27 @@ const MemoPreviewItem = React.memo(
     onClick,
     slideId,
     containerWidth,
+    canReorder,
   }: {
     index: number;
     isActive: boolean;
     onClick: (slideId: string) => void;
     slideId: string;
     containerWidth?: number;
+    canReorder: boolean;
   }) {
     // Each item fetches its own slide - stable reference unless THIS slide changes
     const slide = usePresentationState((s) =>
       s.slides.find((slide) => slide.id === slideId),
     );
+    const {
+      attributes,
+      listeners,
+      setNodeRef,
+      transform,
+      transition,
+      isDragging,
+    } = useSortable({ id: slideId, disabled: !canReorder });
 
     const handleClick = useCallback(
       (event: MouseEvent<HTMLButtonElement>) => {
@@ -381,6 +432,17 @@ const MemoPreviewItem = React.memo(
 
     return (
       <SlideThumbnail
+        {...(canReorder ? attributes : undefined)}
+        {...listeners}
+        ref={setNodeRef}
+        className={cn(
+          canReorder && "cursor-grab",
+          isDragging && "z-20 cursor-grabbing",
+        )}
+        style={{
+          transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
+          transition,
+        }}
         index={index} // For showing the slide number
         slideId={slideId}
         isActive={isActive}
@@ -405,6 +467,7 @@ const MemoPreviewItem = React.memo(
     if (prev.isActive !== next.isActive) return false;
     if (prev.slideId !== next.slideId) return false;
     if (prev.containerWidth !== next.containerWidth) return false;
+    if (prev.canReorder !== next.canReorder) return false;
     // Note: We don't need to compare slide anymore since each item fetches its own
     // and React will re-render when the selector returns a new reference
     return true;

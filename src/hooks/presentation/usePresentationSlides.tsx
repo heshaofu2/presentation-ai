@@ -10,12 +10,7 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useMemo } from "react";
 
-import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { usePresentationState } from "@/states/presentation-state";
-
-interface SlideWithId extends PlateSlide {
-  id: string;
-}
 
 export function usePresentationSlides() {
   // Subscribe to slide IDs only for rendering - prevents re-render when content changes
@@ -23,7 +18,6 @@ export function usePresentationSlides() {
   const slideIds = usePresentationState((s) =>
     s.slides.map((slide) => slide.id),
   );
-  // Keep full slides reference for drag operations only
   const slides = usePresentationState((s) => s.slides);
   const setSlides = usePresentationState((s) => s.setSlides);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
@@ -47,29 +41,21 @@ export function usePresentationSlides() {
   // Memoize slide IDs for stable reference
   const items = useMemo(() => slideIds, [slideIds]);
 
-  // Handle drag end - needs full slides for reordering
   const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      if (isPresenting) return; // Prevent drag when presenting
-
-      const { active, over } = event;
-
-      if (over && active.id !== over.id) {
-        const oldIndex = slides.findIndex(
-          (item: SlideWithId) => item.id === active.id,
-        );
-        const newIndex = slides.findIndex(
-          (item: SlideWithId) => item.id === over.id,
-        );
-        const newArray = arrayMove(slides, oldIndex, newIndex);
-        setSlides([...newArray]);
-        // Update current slide to the dragged slide's ID (not new position index)
-        setCurrentSlideId(active.id as string);
-      }
-      // Clear reordering flag at end
+    ({ active, over }: DragEndEvent) => {
       setIsReorderingSlides(false);
+      const { slides, isPresenting } = usePresentationState.getState();
+      if (isPresenting || !over || active.id === over.id) return;
+
+      const oldIndex = slides.findIndex((slide) => slide.id === active.id);
+      const newIndex = slides.findIndex((slide) => slide.id === over.id);
+      const draggedSlide = slides[oldIndex];
+      if (!draggedSlide || newIndex === -1) return;
+
+      setSlides(arrayMove(slides, oldIndex, newIndex));
+      setCurrentSlideId(draggedSlide.id);
     },
-    [slides, isPresenting, setSlides, setCurrentSlideId, setIsReorderingSlides],
+    [setSlides, setCurrentSlideId, setIsReorderingSlides],
   );
 
   // Expose a start handler to set reordering flag (to be wired in DndContext)
