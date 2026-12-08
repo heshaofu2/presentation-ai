@@ -171,7 +171,16 @@ try {
     .locator("[draggable=true]")
     .first();
   await inlineImage.hover();
-  await handle.dragTo(img.locator("div.top-16.right-0.bottom-0").last());
+  const rightEdge = img.locator("div.top-16.right-0.bottom-0").last();
+  const transfer = await img.evaluateHandle(() => new DataTransfer());
+  await handle.dispatchEvent("dragstart", { dataTransfer: transfer });
+  await img.waitForFunction(() => document.body.classList.contains("dragging"));
+  await rightEdge.dispatchEvent("dragenter", { dataTransfer: transfer });
+  await rightEdge.dispatchEvent("dragover", { dataTransfer: transfer });
+  await rightEdge.dispatchEvent("drop", { dataTransfer: transfer });
+  // The drop removes the original block and its drag handle.
+  await img.locator("body").dispatchEvent("dragend", { dataTransfer: transfer });
+  await transfer.dispose();
   await until(() => {
     const slide = JSON.parse(value("test-7")).slides[0];
     return (
