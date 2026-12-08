@@ -9,6 +9,7 @@ import {
 } from "@/components/notebook/presentation/utils/normalizePresentationSlate";
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { type ImageModelList } from "@/constants/image-models";
+import { type CardEditRequest } from "@/lib/presentation/card-edit-contract";
 import { type NotebookAgentToolCall } from "@/lib/notebook/agent-activity";
 import {
   type NotebookAttachment,
@@ -373,14 +374,8 @@ interface PresentationState {
     applyLayout?: LayoutEditorApplyLayout,
   ) => void;
 
-  // Pending agent message (for slide-specific editing from Magic Menu)
-  pendingAgentMessage: {
-    message: string;
-    slideContext: string; // Serialized XML of the slide
-  } | null;
-  setPendingAgentMessage: (
-    pending: { message: string; slideContext: string } | null,
-  ) => void;
+  cardEditRequest: CardEditRequest | null;
+  setCardEditRequest: (request: CardEditRequest | null) => void;
 
   // Image editor state for root image editing
   imageEditorInitialMode: ImageEditorMode | null;
@@ -801,10 +796,8 @@ export const usePresentationState = create<PresentationState>()(
           layoutEditorApplyLayout: applyLayout ?? null,
         }),
 
-      // Pending agent message
-      pendingAgentMessage: null,
-      setPendingAgentMessage: (pending) =>
-        set({ pendingAgentMessage: pending }),
+      cardEditRequest: null,
+      setCardEditRequest: (request) => set({ cardEditRequest: request }),
 
       // Image editor state
       imageEditorInitialMode: null,
@@ -1347,7 +1340,7 @@ export const usePresentationState = create<PresentationState>()(
           layoutEditorElement: null,
           layoutEditorApplyLayout: null,
           paletteDropTarget: null,
-          pendingAgentMessage: null,
+          cardEditRequest: null,
           imageEditorInitialMode: null,
           presentationImageElementId: null,
           presentationImageEditorInitialMode: null,

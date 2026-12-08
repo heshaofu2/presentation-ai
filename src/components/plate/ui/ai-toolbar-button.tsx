@@ -13,6 +13,7 @@ export function AIToolbarButton(
 
   return (
     <ToolbarButton
+      aria-label="AI commands"
       {...props}
       onClick={() => {
         api.aiChat.show();
