@@ -10,7 +10,7 @@ compose=(docker compose --project-name presentation-ai --project-directory "$PWD
 base=( "${compose[@]}" -f compose.yaml )
 override=compose.override.yaml
 previous=compose.release.previous.yaml
-registry_image=ghcr.io/heshaofu2/presentation-ai
+image_name=presentation-ai-release
 candidate=presentation-ai-release-check
 public_url=https://42.121.128.193
 
@@ -21,19 +21,19 @@ if [[ "$revision" == status ]]; then
   exit
 fi
 
-read -r -t 15 digest
-read -r -t 15 registry_user
-read -r -t 15 registry_token
-[[ "$revision" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-[[ "$registry_user" =~ ^[A-Za-z0-9_-]+(\[bot\])?$ && "$registry_token" =~ ^[A-Za-z0-9_.-]+$ ]]
+read -r -t 15 image_id
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ || ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  echo 'Expected a main commit SHA and Docker image ID.' >&2
+  exit 1
+fi
 
 exec 9>.ark-deploy.lock
 flock --timeout 60 9
 work=$(mktemp -d .cicd.XXXXXX)
-export DOCKER_CONFIG="$PWD/$work/docker"
-mkdir "$DOCKER_CONFIG"
 rollout_started=0
 candidate_started=0
+incoming_image=
+image=
 
 check_http() {
   local attempt
@@ -73,6 +73,12 @@ cleanup() {
       result=1
     fi
   fi
+  if [[ -n "$incoming_image" ]] && docker image inspect "$incoming_image" >/dev/null 2>&1; then
+    docker image rm "$incoming_image" >/dev/null || true
+  fi
+  if [[ -n "$image" ]] && ! grep -Fqs "$image" "$override" "$previous"; then
+    docker image rm "$image" >/dev/null || true
+  fi
   rm -rf "$work"
   exit "$result"
 }
@@ -87,6 +93,8 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 head=$(main_head)
 if [[ "$revision" != "$head" ]]; then
+  # Drain the streamed archive so the sender can complete without a broken pipe.
+  cat >/dev/null
   echo "Skipping $revision because main is now $head."
   exit 0
 fi
@@ -99,12 +107,15 @@ if [[ -f "$override" ]]; then
   cp "$override" "$work/restore.yaml"
 fi
 
-image="$registry_image@$digest"
-printf '%s\n' "$registry_token" | docker login ghcr.io --username "$registry_user" --password-stdin
-unset registry_token
-docker pull "$image"
-docker logout ghcr.io >/dev/null
-[[ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" == "$revision" ]]
+incoming_image="$image_name:$revision"
+docker image load
+actual=$(docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$incoming_image")
+if [ "$actual" != "$image_id $revision" ]; then
+  echo 'The transferred image ID or revision did not match the build.' >&2
+  exit 1
+fi
+image="$image_name:${image_id#sha256:}"
+docker image tag "$incoming_image" "$image"
 
 cat > "$work/release.yaml" <<EOF
 # Managed by deploy-aliyun.sh
@@ -160,7 +171,7 @@ fi
 if [[ -f "$work/restore.yaml" ]]; then
   mv "$work/restore.yaml" "$previous"
 fi
-if [[ "$retired_image" == "$registry_image"@sha256:* && "$retired_image" != "$image" ]] &&
+if [[ "$retired_image" =~ ^presentation-ai-release:[0-9a-f]{64}$ && "$retired_image" != "$image" ]] &&
    ! grep -Fq "$retired_image" "$previous"; then
   docker image rm "$retired_image" || echo "Could not remove retired image $retired_image." >&2
 fi
