@@ -1,0 +1,130 @@
+import { BlockSelectionPlugin } from "@platejs/selection/react";
+import { createJiti } from "jiti";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { createPlateEditor } from "platejs/react";
+
+const load = createJiti(import.meta.url, {
+  alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
+  jsx: { runtime: "automatic" },
+});
+const { BoxGroupPlugin, BoxItemPlugin } = await load.import(
+  "@/components/notebook/presentation/editor/plugins/box-plugin",
+);
+const { copyPresentationBlocks, pastePresentationBlocks } = await load.import(
+  "@/components/notebook/presentation/editor/utils/presentation-clipboard",
+);
+
+const paragraph = (id, text) => ({ type: "p", id, children: [{ text }] });
+const boxes = {
+  type: "boxes",
+  id: "boxes",
+  boxType: "outline",
+  alignment: "center",
+  children: [
+    {
+      type: "box-item",
+      id: "left",
+      children: [paragraph("left-text", "Left")],
+    },
+    {
+      type: "box-item",
+      id: "right",
+      icon: "star",
+      children: [paragraph("right-text", "Right")],
+    },
+  ],
+};
+
+const createEditor = (...value) =>
+  createPlateEditor({
+    value: structuredClone(value),
+    plugins: [BlockSelectionPlugin, BoxGroupPlugin, BoxItemPlugin],
+  });
+
+const blockSelection = (editor) =>
+  editor.getApi(BlockSelectionPlugin).blockSelection;
+
+function createClipboard() {
+  const contents = new Map();
+  return {
+    getData: (type) => contents.get(type) ?? "",
+    setData: (type, value) => contents.set(type, value),
+  };
+}
+
+test("copies boxes to another slide as a block without merging into existing text", () => {
+  const source = createEditor(boxes);
+  const destination = createEditor(
+    paragraph("before", "Keep this text"),
+    paragraph("after", "Keep this too"),
+  );
+  const clipboard = createClipboard();
+  blockSelection(source).set("boxes");
+  assert.equal(copyPresentationBlocks(source, clipboard), true);
+
+  destination.tf.select({ path: [0, 0], offset: 5 });
+  assert.equal(pastePresentationBlocks(destination, clipboard, false), true);
+
+  const [before, pasted, after] = destination.children;
+  assert.deepEqual(before, paragraph("before", "Keep this text"));
+  assert.deepEqual(after, paragraph("after", "Keep this too"));
+  assert.equal(pasted.type, "boxes");
+  assert.equal(pasted.boxType, "outline");
+  assert.equal(pasted.alignment, "center");
+  assert.notEqual(pasted.id, boxes.id);
+  assert.equal(pasted.children.length, 2);
+  assert.equal(pasted.children[1].icon, "star");
+  assert.equal(pasted.children[1].children[0].children[0].text, "Right");
+  assert.notEqual(pasted.children[1].id, boxes.children[1].id);
+  assert.deepEqual(source.children, [boxes]);
+});
+
+test("can paste repeatedly into an empty paragraph or after a selected block", () => {
+  const source = createEditor(boxes);
+  const destination = createEditor(paragraph("empty", ""));
+  const clipboard = createClipboard();
+  blockSelection(source).set("boxes");
+  copyPresentationBlocks(source, clipboard);
+
+  destination.tf.select(destination.api.start([0]));
+  assert.equal(pastePresentationBlocks(destination, clipboard, false), true);
+  assert.equal(destination.children.length, 1);
+
+  blockSelection(destination).set(destination.children[0].id);
+  assert.equal(pastePresentationBlocks(destination, clipboard, true), true);
+  assert.equal(destination.children.length, 2);
+  assert.notEqual(destination.children[0].id, destination.children[1].id);
+});
+
+test("a copied box item pastes as a sibling inside Boxes or as its own group elsewhere", () => {
+  const source = createEditor(boxes);
+  const clipboard = createClipboard();
+  blockSelection(source).set("right");
+  assert.equal(copyPresentationBlocks(source, clipboard), true);
+
+  source.tf.select(source.api.end([0, 0]));
+  assert.equal(pastePresentationBlocks(source, clipboard, false), true);
+  const items = source.children[0].children;
+  assert.equal(items.length, 3);
+  assert.equal(items[1].icon, "star");
+  assert.notEqual(items[1].id, items[2].id);
+
+  const destination = createEditor(paragraph("empty", ""));
+  destination.tf.select(destination.api.start([0]));
+  assert.equal(pastePresentationBlocks(destination, clipboard, false), true);
+  assert.equal(destination.children[0].boxType, "outline");
+  assert.equal(destination.children[0].children.length, 1);
+  assert.equal(destination.children[0].children[0].icon, "star");
+});
+
+test("leaves regular text copy and paste to the existing editor", () => {
+  const editor = createEditor(paragraph("paragraph", "Text"));
+  const clipboard = createClipboard();
+  blockSelection(editor).set("paragraph");
+  assert.equal(copyPresentationBlocks(editor, clipboard), false);
+  clipboard.setData("text/plain", "Regular clipboard data");
+  assert.equal(pastePresentationBlocks(editor, clipboard, true), false);
+  assert.deepEqual(editor.children, [paragraph("paragraph", "Text")]);
+});
