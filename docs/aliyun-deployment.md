@@ -35,4 +35,4 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 
 在服务器的部署目录运行 `/usr/local/sbin/presentation-history list <文稿ID>` 可查看历史记录。按 `previousAt` 选择要恢复的版本，执行 `/usr/local/sbin/presentation-history restore <文稿ID> <requestId>`，在原账号下打开返回的私有副本核对。图片使用备份中相同的对象键。`presentation-history-prune.timer` 每小时清理历史，24 小时内保留全部，超过 24 小时保留每天最后一次写入前的快照，7 天后清理。
 
-本地回归可在已安装项目依赖的工作区执行 `tests/browser/run-autosave.sh`。它使用一次性 PostgreSQL 和 MinIO 容器，优先测试已有生产构建。可用 `pnpm exec playwright-core install chromium` 安装浏览器，也可以通过 `CHROMIUM_PATH` 指定本机 Chromium 可执行文件。
+本地回归可在已安装项目依赖的工作区执行 `tests/browser/run-autosave.sh`。它使用一次性 PostgreSQL 和 rclone S3 容器，优先测试已有生产构建。可用 `pnpm exec playwright-core install chromium` 安装浏览器，也可以通过 `CHROMIUM_PATH` 指定本机 Chromium 可执行文件。

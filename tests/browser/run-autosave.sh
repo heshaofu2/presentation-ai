@@ -13,7 +13,7 @@ cleanup() {
 }
 trap cleanup EXIT
 docker run -d --name "$AUTOSAVE_TEST_DB" --tmpfs /var/lib/postgresql/data -p 127.0.0.1::5432 -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test postgres:16-alpine >/dev/null
-docker run -d --name "$store" --tmpfs /data -p 127.0.0.1::9000 -e MINIO_ROOT_USER=testuser -e MINIO_ROOT_PASSWORD=test-pass-123 quay.io/minio/minio:latest server /data >/dev/null
+docker run -d --name "$store" --tmpfs /data -p 127.0.0.1::9000 rclone/rclone:1.76.0 serve s3 /data --addr :9000 --auth-key testuser,test-pass-123 >/dev/null
 export DATABASE_URL="postgresql://test:test@127.0.0.1:$(docker port "$AUTOSAVE_TEST_DB" 5432/tcp | cut -d: -f2)/test"
 export S3_ENDPOINT="http://127.0.0.1:$(docker port "$store" 9000/tcp | cut -d: -f2)"
 export S3_BUCKET=test-bucket S3_REGION=us-east-1 S3_ACCESS_KEY_ID=testuser S3_SECRET_ACCESS_KEY=test-pass-123 S3_FORCE_PATH_STYLE=true
@@ -23,7 +23,7 @@ export PRESENTATION_PASSWORD_LOGIN=1 SKIP_ENV_VALIDATION=1 AUTH_SECRET=disposabl
 psql_test() { docker exec -i "$AUTOSAVE_TEST_DB" psql -X -v ON_ERROR_STOP=1 -U test "$@"; }
 for i in $(seq 1 30); do docker exec "$AUTOSAVE_TEST_DB" pg_isready -U test >/dev/null && break; sleep 1; done
 node_modules/.bin/prisma db push
-docker exec "$store" sh -c 'mc alias set local http://localhost:9000 testuser test-pass-123 >/dev/null && mc mb local/test-bucket'
+docker exec "$store" mkdir -p /data/test-bucket
 psql_test < prisma/maintenance/presentation-revisions.sql
 psql_test < prisma/maintenance/guard-presentation-writes.sql
 psql_test <<'SQL'
