@@ -22,7 +22,6 @@ function removeNodeById(editor: PlateEditor, element: TElement) {
 
   if (!path) return;
   editor.tf.removeNodes({ at: path });
-  return element;
 }
 
 export default function LayoutImageDrop({ slideId }: { slideId: string }) {
@@ -50,13 +49,11 @@ export default function LayoutImageDrop({ slideId }: { slideId: string }) {
 
     if (isImage) {
       // Handle image drop
-      let imageUrl = item.element.url as string;
-      let imageQuery = item.element.query as string;
+      const imageUrl = item.element.url as string;
+      const imageQuery = typeof item.element.query === "string" ? item.element.query : "";
 
       // Check if the image is from the editor and needs to be removed
-      const element = removeNodeById(editor, item.element);
-      if (element?.url) imageUrl = element.url as string;
-      if (element?.query) imageQuery = element.query as string;
+      removeNodeById(editor, item.element);
 
       // Update the slides array with the new root image and layout type
       // When dropping an image, we keep any existing chart data but set the image URL

@@ -224,3 +224,22 @@ test("copies a selected uploaded image into another document without changing it
   assert.deepEqual({ ...destination.children[1], id: image.id }, image);
   assert.deepEqual(source.children, [image]);
 });
+
+test("uploaded edge images without a prompt keep their asset and layout on load", () => {
+  const url = "/api/slides/images/owner/asset";
+  for (const layoutType of ["right", "left", "vertical"]) {
+    const rootImage = { url, size: { w: "50%" } };
+    const [slide] = normalizePresentationSlides([
+      { id: "slide", layoutType, rootImage, content: [paragraph("p", "Body")] },
+    ]);
+    assert.deepEqual(slide.rootImage, { ...rootImage, query: "" });
+    assert.equal(slide.layoutType, layoutType);
+    assert.equal(slide.content[0].children[0].text, "Body");
+    assert.deepEqual(rootImage, { url, size: { w: "50%" } });
+  }
+  const rootImage = { url, query: "existing prompt" };
+  const [slide] = normalizePresentationSlides([
+    { id: "slide", rootImage, content: [paragraph("p", "Body")] },
+  ]);
+  assert.deepEqual(slide.rootImage, rootImage);
+});
