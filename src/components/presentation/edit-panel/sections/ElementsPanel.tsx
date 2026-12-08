@@ -26,6 +26,7 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
+import { KEYS, type Path } from "platejs";
 import { useEditorRef } from "platejs/react";
 import {
   useCallback,
@@ -90,6 +91,14 @@ const BASIC_BLOCK_ICON_MAP: Record<string, LucideIcon> = {
 
 function createPaletteNode(item: PaletteItem): PaletteItem["node"] {
   return structuredClone(item.node) as PaletteItem["node"];
+}
+
+function focusCalloutText(editor: MyEditor, path: Path) {
+  const { setActiveRightPanel, setPaletteDropTarget } =
+    usePresentationState.getState();
+  setActiveRightPanel(null);
+  setPaletteDropTarget(null);
+  editor.tf.select(path, { focus: true });
 }
 
 function getElementFilterValue(item: PaletteItem): string {
@@ -200,6 +209,11 @@ export function PaletteItemsPanel({
       });
 
       const updatedEntry = editor.api.node({ id: insertedElementId, at: [] });
+      if (updatedEntry && node.type === KEYS.callout) {
+        focusCalloutText(editor, updatedEntry[1]);
+        return;
+      }
+
       const [updatedElement] = updatedEntry ?? [];
 
       setPaletteDropTarget({
@@ -289,7 +303,7 @@ function TrackedElementsPanel({
   const editor = useEditorRef<MyEditor>(paletteDropTarget.editorId);
 
   const replaceTrackedDrop = useCallback(
-    (item: PaletteItem) => {
+    (item: PaletteItem, editCalloutText: boolean) => {
       const node = createPaletteNode(item);
       const replaced = replaceElementById(
         editor,
@@ -310,6 +324,11 @@ function TrackedElementsPanel({
         id: paletteDropTarget.elementId,
         at: [],
       });
+      if (editCalloutText && updatedEntry && node.type === KEYS.callout) {
+        focusCalloutText(editor, updatedEntry[1]);
+        return;
+      }
+
       const [updatedElement] = updatedEntry ?? [];
 
       setPaletteDropTarget({
@@ -360,7 +379,7 @@ function ElementsPanelContent({
   paletteItems: PaletteItem[];
   initialSelectedIndex?: number;
   insertFocusedItem?: (item: PaletteItem) => void;
-  replaceTrackedDrop?: (item: PaletteItem) => void;
+  replaceTrackedDrop?: (item: PaletteItem, editCalloutText: boolean) => void;
   searchPlaceholder: string;
   source: PalettePanelSource;
 }) {
@@ -401,14 +420,20 @@ function ElementsPanelContent({
     return groups;
   }, [filteredPaletteItems]);
 
-  const focusCard = useCallback((index: number) => {
-    cardRefs.current[index]?.focus();
-  }, []);
+  const focusCard = useCallback(
+    (index: number) => {
+      if (usePresentationState.getState().activeRightPanel === source) {
+        cardRefs.current[index]?.focus();
+      }
+    },
+    [source],
+  );
 
   useEffect(() => {
-    window.requestAnimationFrame(() => {
+    const frameId = window.requestAnimationFrame(() => {
       focusCard(initialSelectedIndex);
     });
+    return () => window.cancelAnimationFrame(frameId);
   }, [focusCard, initialSelectedIndex]);
 
   useEffect(() => {
@@ -429,13 +454,13 @@ function ElementsPanelContent({
   );
 
   const commitSelection = useCallback(
-    (index: number) => {
+    (index: number, editCalloutText: boolean) => {
       const item = filteredPaletteItems[index];
 
       if (!item) return;
 
       if (replaceTrackedDrop) {
-        replaceTrackedDrop(item);
+        replaceTrackedDrop(item, editCalloutText);
         return;
       }
 
@@ -452,7 +477,7 @@ function ElementsPanelContent({
       }
 
       setSelectedIndex(index);
-      commitSelection(index);
+      commitSelection(index, true);
     },
     [commitSelection],
   );
@@ -465,7 +490,7 @@ function ElementsPanelContent({
 
       applyTimeoutRef.current = setTimeout(() => {
         applyTimeoutRef.current = null;
-        commitSelection(index);
+        commitSelection(index, false);
 
         window.requestAnimationFrame(() => {
           focusCard(index);
