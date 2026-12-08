@@ -1,7 +1,7 @@
 "use client";
 
 import { BlockSelectionPlugin } from "@platejs/selection/react";
-import { type Value } from "platejs";
+import { KEYS, type Value } from "platejs";
 import { Plate, type PlateEditor } from "platejs/react";
 import {
   useCallback,
@@ -9,6 +9,7 @@ import {
   useRef,
   type ClipboardEvent,
   type CSSProperties,
+  type MouseEvent,
 } from "react";
 
 import { Editor } from "@/components/plate/ui/editor";
@@ -152,6 +153,42 @@ export function EditablePlate({
     }
   };
 
+  const handleClickBelowContent = (event: MouseEvent<HTMLDivElement>) => {
+    if (
+      isReadOnlyMode ||
+      isPreview ||
+      isGenerating ||
+      event.button !== 0 ||
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !(event.target instanceof Element) ||
+      event.target.closest(
+        '[data-slate-node="element"], [contenteditable="false"]',
+      )
+    ) {
+      return;
+    }
+
+    const lastBlock = editor.children.at(-1);
+    if (!lastBlock) return;
+
+    // The drag wrapper can extend below the visible block.
+    const bounds = editor.api.toDOMNode(lastBlock)?.getBoundingClientRect();
+    if (!bounds || event.clientY < bounds.bottom) return;
+
+    event.preventDefault();
+    let paragraphIndex = editor.children.length - 1;
+    if (lastBlock.type !== KEYS.p || !editor.api.isEmpty([paragraphIndex])) {
+      paragraphIndex += 1;
+      editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p }), {
+        at: [paragraphIndex],
+      });
+    }
+    editor.tf.select([paragraphIndex], { focus: true });
+  };
+
   return (
     <Plate
       editor={editor}
@@ -203,6 +240,7 @@ export function EditablePlate({
             onFocus={() =>
               initialContent?.id && onFocusSlide(initialContent.id)
             }
+            onMouseDown={handleClickBelowContent}
           />
         </div>
       </div>
