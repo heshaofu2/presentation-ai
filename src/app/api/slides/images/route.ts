@@ -4,6 +4,7 @@ import {
   getSlideImageUrl,
   slideImageOwnerId,
 } from "@/lib/presentation/slide-image";
+import { getSessionIdentity } from "@/server/share/authorization";
 import { getSlideImageType, putSlideImage } from "@/server/slide-image-storage";
 import {
   getSlidesToken,
@@ -13,10 +14,15 @@ import {
 
 export async function POST(request: Request) {
   const token = getSlidesToken(request);
-  const user = token ? await getSlidesUser(token) : null;
-  if (!user || !slideImageOwnerId.test(user.id)) {
+  // Browser uploads require a custom header. Cross-origin forms cannot set it.
+  const userId = request.headers.has("authorization")
+    ? token && (await getSlidesUser(token))?.id
+    : request.headers.get("x-slide-upload") === "1"
+      ? (await getSessionIdentity()).userId
+      : null;
+  if (!userId || !slideImageOwnerId.test(userId)) {
     return Response.json(
-      { code: "AUTH_REQUIRED", message: "Sign in with a Slides CLI token." },
+      { code: "AUTH_REQUIRED", message: "Sign in to upload a slide image." },
       { status: 401 },
     );
   }
@@ -38,10 +44,10 @@ export async function POST(request: Request) {
 
   const assetId = createHash("sha256").update(body).digest("hex");
   try {
-    if (await putSlideImage(user.id, assetId, body, type)) {
+    if (await putSlideImage(userId, assetId, body, type)) {
       return Response.json({
         assetId,
-        url: getSlideImageUrl(user.id, assetId),
+        url: getSlideImageUrl(userId, assetId),
         contentType: type,
       });
     }

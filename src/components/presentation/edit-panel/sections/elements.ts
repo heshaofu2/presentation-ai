@@ -1294,6 +1294,12 @@ export const paletteItems: PaletteItem[] = [
 
   // INTERACTIVE & MEDIA
   {
+    key: "excalidraw",
+    label: "自由画布",
+    description: "Excalidraw freehand drawing",
+    node: { type: "excalidraw", children: [text("")] },
+  },
+  {
     key: "image",
     label: "Image",
     node: {

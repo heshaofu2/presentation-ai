@@ -26,7 +26,7 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
-import { KEYS, type Path } from "platejs";
+import { KEYS, nanoid, type Path } from "platejs";
 import { useEditorRef } from "platejs/react";
 import {
   useCallback,
@@ -145,7 +145,7 @@ function getElementFilterValue(item: PaletteItem): string {
   ) {
     return "data";
   }
-  if (["image", "media-embed", "infographic"].includes(item.key)) {
+  if (["image", "media-embed", "infographic", "excalidraw"].includes(item.key)) {
     return "media";
   }
   return "utility";
@@ -194,7 +194,14 @@ export function PaletteItemsPanel({
       if (!currentSlideId) return;
 
       const node = createPaletteNode(item);
-      const insertedElement = replaceFocusedEmptyParagraph(editor, node);
+      let insertedElement = replaceFocusedEmptyParagraph(editor, node);
+      if (!insertedElement && item.key === "excalidraw") {
+        insertedElement = { ...node, id: nanoid() };
+        const index = editor.selection?.focus.path[0];
+        editor.tf.insertNodes(insertedElement, {
+          at: [index === undefined ? editor.children.length : index + 1],
+        });
+      }
       const insertedElementId = getElementId(insertedElement ?? undefined);
 
       if (!insertedElementId) return;

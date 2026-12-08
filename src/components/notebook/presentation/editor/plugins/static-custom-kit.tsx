@@ -9,6 +9,7 @@ import { createTPlatePlugin } from "platejs/react";
 
 import VisualizationItemElementStatic from "../custom-elements/legacy/visualization-item-static";
 import VisualizationListElementStatic from "../custom-elements/legacy/visualization-list-static";
+import { CanvasStatic } from "../custom-elements/canvas-preview";
 import AntvInfographicStatic from "../custom-elements/static/antv-infographic-static";
 import { ArrowItemStatic } from "../custom-elements/static/arrow-item-static";
 import ArrowListStatic from "../custom-elements/static/arrow-list-static";
@@ -143,6 +144,10 @@ import {
 } from "./chart-plugin";
 
 export const PresentationStaticCustomKit = [
+  createTPlatePlugin({
+    key: "excalidraw",
+    node: { isElement: true, isVoid: true, component: CanvasStatic },
+  }),
   // Image
   createTPlatePlugin({
     key: KEYS.img,
