@@ -2,14 +2,26 @@
 
 import { GripVertical, PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import React, { useCallback, useLayoutEffect, useState } from "react";
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type MouseEvent,
+} from "react";
 
 import { Resizable } from "@/components/ui/resizable";
 import { usePresentationSlides } from "@/hooks/presentation/usePresentationSlides";
+import { useSlideOperations } from "@/hooks/presentation/useSlideOperations";
 import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import StaticPresentationEditor from "../../notebook/presentation/editor/presentation-editor-static";
+import {
+  copyPresentationSlide,
+  readPresentationSlide,
+} from "../../notebook/presentation/editor/utils/presentation-clipboard";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
 import { SlideThumbnail } from "./SlideThumbnail";
@@ -21,6 +33,7 @@ interface SlideSidebarProps {
   onSlideClick?: (slideId: string) => void;
   currentSlideId?: string;
   showSidebar?: boolean;
+  readOnly?: boolean;
   variant?: "docked" | "sheet";
   className?: string;
 }
@@ -29,6 +42,7 @@ function SlideSidebarBase({
   onSlideClick,
   currentSlideId: currentSlideIdProp,
   showSidebar = true,
+  readOnly = false,
   variant = "docked",
   className,
 }: SlideSidebarProps) {
@@ -54,7 +68,11 @@ function SlideSidebarBase({
   const isSheetVariant = variant === "sheet";
 
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const slideListRef = useRef<HTMLDivElement>(null);
+  const pastedSlideIdRef = useRef<string | null>(null);
   const { scrollToSlide } = usePresentationSlides();
+  const { addSlide, addFirstSlide } = useSlideOperations();
+  const canPaste = !readOnly && !isGeneratingPresentation;
 
   // Load sidebar width from localStorage on mount
   useLayoutEffect(() => {
@@ -80,6 +98,53 @@ function SlideSidebarBase({
     [onSlideClick, scrollToSlide, setCurrentSlideId],
   );
 
+  useLayoutEffect(() => {
+    const slideId = pastedSlideIdRef.current;
+    if (!slideId) return;
+
+    pastedSlideIdRef.current = null;
+    slideListRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-slide-thumbnail="${slideId}"]`)
+      ?.focus();
+    scrollToSlide(slideId);
+  }, [slideIds, scrollToSlide]);
+
+  const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    const { slideThumbnail } = event.target.dataset;
+    const { slides } = usePresentationState.getState();
+    const slide = slides.find(({ id }) => id === slideThumbnail);
+    if (!slide) return;
+
+    copyPresentationSlide(slide, event.clipboardData);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (!canPaste) return;
+    const { slides } = usePresentationState.getState();
+    const anchorId =
+      event.target instanceof HTMLButtonElement
+        ? event.target.dataset.slideThumbnail
+        : undefined;
+    const isEmptyList =
+      slides.length === 0 && document.activeElement === event.currentTarget;
+    if (!isEmptyList && !slides.some(({ id }) => id === anchorId)) return;
+
+    const slide = readPresentationSlide(event.clipboardData);
+    if (!slide) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    pastedSlideIdRef.current = slide.id;
+    if (anchorId) {
+      addSlide("after", anchorId, slide);
+    } else {
+      addFirstSlide(slide);
+    }
+  };
+
   const handleResize = useCallback(
     (_e: unknown, _direction: unknown, _ref: unknown, d: { width: number }) => {
       setSidebarWidth((prev) => {
@@ -93,6 +158,12 @@ function SlideSidebarBase({
 
   const slideList = (
     <div
+      ref={slideListRef}
+      data-slide-sidebar=""
+      tabIndex={slidesCount === 0 && canPaste ? 0 : undefined}
+      aria-label="Slides"
+      onCopy={handleCopy}
+      onPaste={handlePaste}
       className={
         isSheetVariant
           ? "scrollbar-thin h-full overflow-auto pr-1 scrollbar-thumb-muted scrollbar-track-transparent"
@@ -292,7 +363,13 @@ const MemoPreviewItem = React.memo(
       s.slides.find((slide) => slide.id === slideId),
     );
 
-    const handleClick = useCallback(() => onClick(slideId), [onClick, slideId]);
+    const handleClick = useCallback(
+      (event: MouseEvent<HTMLButtonElement>) => {
+        event.currentTarget.focus({ preventScroll: true });
+        onClick(slideId);
+      },
+      [onClick, slideId],
+    );
 
     if (!slide) return null;
 
@@ -305,6 +382,7 @@ const MemoPreviewItem = React.memo(
     return (
       <SlideThumbnail
         index={index} // For showing the slide number
+        slideId={slideId}
         isActive={isActive}
         onClick={handleClick}
         widthSize={(slide.width ?? "M") as "S" | "M" | "L"}

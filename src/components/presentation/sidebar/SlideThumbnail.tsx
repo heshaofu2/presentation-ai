@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEventHandler } from "react";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { getSlideBaseWidth } from "@/config/slideFormats";
@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 
 interface SlideThumbnailProps {
   index: number;
+  slideId?: string;
   isActive: boolean;
-  onClick: () => void;
+  onClick: MouseEventHandler<HTMLButtonElement>;
   children: React.ReactNode;
   widthSize?: "S" | "M" | "L";
   containerWidth?: number;
@@ -18,6 +19,7 @@ interface SlideThumbnailProps {
 
 export function SlideThumbnail({
   index,
+  slideId,
   isActive,
   onClick,
   children,
@@ -137,6 +139,8 @@ export function SlideThumbnail({
   return (
     <button
       type="button"
+      data-slide-thumbnail={slideId}
+      aria-current={slideId && isActive ? true : undefined}
       className={cn(
         "group relative cursor-pointer overflow-hidden rounded-md border transition-all hover:border-primary",
         isActive ? "border-primary ring ring-primary" : "border-muted",

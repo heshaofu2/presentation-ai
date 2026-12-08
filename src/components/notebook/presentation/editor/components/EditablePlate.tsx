@@ -37,6 +37,7 @@ interface EditablePlateProps {
   isPresenting: boolean;
   initialContent?: PlateSlide;
   onFocusSlide: (slideId: string) => void;
+  onBlur: () => void;
   onDebouncedChange: (value: Value) => void;
 }
 
@@ -50,6 +51,7 @@ export function EditablePlate({
   isPresenting,
   initialContent,
   onFocusSlide,
+  onBlur,
   onDebouncedChange,
 }: EditablePlateProps) {
   const isReadOnlyMode = readOnly || isPresenting;
@@ -202,6 +204,9 @@ export function EditablePlate({
       <div
         ref={setEditorRegionRefs}
         data-presentation-editor-region="true"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) onBlur();
+        }}
         onCopyCapture={handleCopy}
         onPasteCapture={handlePaste}
         className={cn(

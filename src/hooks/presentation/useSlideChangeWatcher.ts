@@ -45,7 +45,7 @@ export const useSlideChangeWatcher = (
       return;
     }
 
-    if (!currentPresentationId || slides.length === 0) {
+    if (!currentPresentationId) {
       baselineKeyRef.current = null;
       prevSlidesRef.current = slides;
       return;
@@ -63,7 +63,7 @@ export const useSlideChangeWatcher = (
     }
 
     prevSlidesRef.current = slides;
-    save();
+    if (slides.length > 0) save();
   }, [contentVersion, currentPresentationId, enabled, save, slides]);
 
   return {

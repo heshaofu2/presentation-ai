@@ -1,4 +1,5 @@
 import { BlockSelectionPlugin } from "@platejs/selection/react";
+import { nanoid } from "nanoid";
 import {
   type Descendant,
   ElementApi,
@@ -10,10 +11,12 @@ import {
 } from "platejs";
 import { type PlateEditor } from "platejs/react";
 
+import { type PlateSlide } from "../../utils/parser";
 import { updateSiblingsAfterDrop } from "../dnd/utils/updateSiblingsForcefully";
 import { BOX_GROUP, BOX_ITEM, isLayoutParentType } from "../lib";
 
 const BLOCKS_MIME = "application/x-presentation-blocks";
+const SLIDE_MIME = "application/x-presentation-slide";
 
 function isClipboardNode(node: unknown): boolean {
   return (
@@ -29,6 +32,46 @@ function removeClipboardIds(node: Descendant): Descendant {
   if (!ElementApi.isElement(node)) return node;
   const { id: _id, _id: _previousId, ...element } = node;
   return { ...element, children: node.children.map(removeClipboardIds) };
+}
+
+export function copyPresentationSlide(
+  slide: PlateSlide,
+  clipboard: DataTransfer,
+) {
+  clipboard.setData(SLIDE_MIME, JSON.stringify(slide));
+  clipboard.setData("text/plain", slide.content.map(NodeApi.string).join("\n"));
+}
+
+export function readPresentationSlide(
+  clipboard: DataTransfer,
+): PlateSlide | null {
+  const data = clipboard.getData(SLIDE_MIME);
+  if (!data) return null;
+
+  let slide: PlateSlide | null;
+  try {
+    slide = JSON.parse(data);
+  } catch {
+    return null;
+  }
+
+  if (
+    !slide ||
+    typeof slide.id !== "string" ||
+    !Array.isArray(slide.content) ||
+    !slide.content.every(
+      (node) => ElementApi.isElement(node) && isClipboardNode(node),
+    ) ||
+    (slide.rootImage && typeof slide.rootImage.query !== "string")
+  ) {
+    return null;
+  }
+
+  return {
+    ...slide,
+    id: nanoid(),
+    content: slide.content.map(removeClipboardIds) as PlateSlide["content"],
+  };
 }
 
 export function copyPresentationBlocks(

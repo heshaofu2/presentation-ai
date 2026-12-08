@@ -137,6 +137,7 @@ const PresentationEditor = React.memo(
             isPresenting={Boolean(isPresenting)}
             initialContent={initialContent}
             onFocusSlide={(slideId) => setCurrentSlideId(slideId)}
+            onBlur={debouncedOnChange.flush}
             onDebouncedChange={(value) => debouncedOnChange(value)}
           />
         </PresentationRoot>

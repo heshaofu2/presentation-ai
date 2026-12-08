@@ -212,7 +212,10 @@ export default function PresentationPage({
 
           <div className="grid h-full w-full min-w-0 lg:grid-cols-[auto_minmax(0,1fr)]">
             <div className="relative z-10 hidden lg:flex">
-              <SlideSidebar showSidebar={showSlideSidebar} />
+              <SlideSidebar
+                showSidebar={showSlideSidebar}
+                readOnly={effectiveReadOnly}
+              />
             </div>
             <div
               ref={handleViewportRef}
