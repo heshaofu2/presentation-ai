@@ -2,6 +2,7 @@
 
 import { Image, useMediaState } from "@platejs/media/react";
 import { ResizableProvider, ResizeHandle } from "@platejs/resizable";
+import { Copy } from "lucide-react";
 import { type TImageElement } from "platejs";
 import {
   PlateElement,
@@ -16,6 +17,12 @@ import {
   mediaResizeHandleVariants,
   Resizable,
 } from "@/components/plate/ui/resize-handle";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { Spinner } from "@/components/ui/spinner";
 import {
   getElementImageGenerationTarget,
@@ -30,6 +37,7 @@ import {
 } from "@/states/presentation-state";
 import { type ImageCropSettings } from "../../utils/types";
 import { useDraggable } from "../dnd/hooks/useDraggable";
+import { copyPresentationImage } from "../utils/presentation-clipboard";
 import { getPresentationImageCropStyles } from "./presentation-image-layout";
 import { PresentationImagePlaceholder } from "./presentation-image-placeholder";
 
@@ -278,51 +286,70 @@ export const PresentationImageElement = withHOC(
               </div>
             ) : (
               <div className="my-4 flex-1 text-center">
-                <Image
-                  ref={handleRef}
-                  className={cn(
-                    "h-auto w-full",
-                    "cursor-pointer",
-                    focused && selected && "ring-2 ring-ring ring-offset-2",
-                    isDragging && "opacity-50",
-                  )}
-                  alt={props.element.query ?? ""}
-                  src={computedImageUrl}
-                  loading="lazy"
-                  decoding="async"
-                  onClick={(event) => {
-                    if (!presentationImageEditorInitialMode) {
-                      return;
-                    }
+                <ContextMenu>
+                  <ContextMenuTrigger asChild>
+                    <Image
+                      ref={handleRef}
+                      className={cn(
+                        "h-auto w-full",
+                        "cursor-pointer",
+                        focused && selected && "ring-2 ring-ring ring-offset-2",
+                        isDragging && "opacity-50",
+                      )}
+                      alt={props.element.query ?? ""}
+                      src={computedImageUrl}
+                      loading="lazy"
+                      decoding="async"
+                      onClick={(event) => {
+                        if (!presentationImageEditorInitialMode) {
+                          const path = editor.api.findPath(props.element);
+                          if (path) editor.tf.select(path, { focus: true });
+                          return;
+                        }
 
-                    event.preventDefault();
-                    event.stopPropagation();
-                    handleOpenEditor(presentationImageEditorInitialMode);
-                  }}
-                  onDoubleClick={() => {
-                    const mode: ImageEditorMode =
-                      props.element.imageSource === "search"
-                        ? "search"
-                        : props.element.imageSource === "gif"
-                          ? "gif"
-                          : "generate";
-                    handleOpenEditor(mode);
-                  }}
-                  style={{
-                    ...imageStyles,
-                    borderRadius: "var(--presentation-border-radius, 0.5rem)",
-                    boxShadow:
-                      "var(--presentation-card-shadow, 0 1px 3px rgba(0,0,0,0.12))",
-                  }}
-                  onError={(e) => {
-                    console.error(
-                      "Presentation image failed to load:",
-                      e,
-                      computedImageUrl,
-                    );
-                  }}
-                  {...nodeProps}
-                />
+                        event.preventDefault();
+                        event.stopPropagation();
+                        handleOpenEditor(presentationImageEditorInitialMode);
+                      }}
+                      onDoubleClick={() => {
+                        const mode: ImageEditorMode =
+                          props.element.imageSource === "search"
+                            ? "search"
+                            : props.element.imageSource === "gif"
+                              ? "gif"
+                              : "generate";
+                        handleOpenEditor(mode);
+                      }}
+                      style={{
+                        ...imageStyles,
+                        borderRadius: "var(--presentation-border-radius, 0.5rem)",
+                        boxShadow:
+                          "var(--presentation-card-shadow, 0 1px 3px rgba(0,0,0,0.12))",
+                      }}
+                      onError={(e) => {
+                        console.error(
+                          "Presentation image failed to load:",
+                          e,
+                          computedImageUrl,
+                        );
+                      }}
+                      {...nodeProps}
+                    />
+                  </ContextMenuTrigger>
+                  <ContextMenuContent>
+                    <ContextMenuItem
+                      onSelect={() => {
+                        void copyPresentationImage({
+                          ...props.element,
+                          url: computedImageUrl,
+                        });
+                      }}
+                    >
+                      <Copy className="mr-2 size-4" />
+                      Copy image
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
               </div>
             )}
             <ResizeHandle

@@ -66,6 +66,7 @@ import {
   getPaletteDragSource,
   getPaletteMutableSignature,
 } from "../utils/paletteDrop";
+import { copyPresentationImage } from "../utils/presentation-clipboard";
 import { ChartRenderer } from "./charts/ChartRenderer";
 import { EmbedRenderer } from "./embeds/EmbedRenderer";
 import { CropModal } from "./image-editor/CropModal";
@@ -231,18 +232,8 @@ export default function RootImage({
   const handleAction = (action: string) => {
     switch (action) {
       case "copy":
-        if (computedImageUrl) {
-          fetch(computedImageUrl)
-            .then((response) => response.blob())
-            .then((blob) => {
-              const item = new ClipboardItem({ [blob.type]: blob });
-              navigator.clipboard.write([item]);
-              toast("Image copied to clipboard");
-            })
-            .catch((err) => {
-              console.error("Failed to copy image:", err);
-              toast("Failed to copy image");
-            });
+        if (computedImageUrl && !image.embedType) {
+          void copyPresentationImage({ ...image, url: computedImageUrl });
         }
         break;
       case "copyAddress":
@@ -853,10 +844,12 @@ export default function RootImage({
         </ContextMenuTrigger>
         {!readOnly && (
           <ContextMenuContent className="w-64">
-            <ContextMenuItem onClick={() => handleAction("copy")}>
-              <Copy className="mr-2 h-4 w-4" />
-              Copy
-            </ContextMenuItem>
+            {computedImageUrl && !image.embedType && (
+              <ContextMenuItem onSelect={() => handleAction("copy")}>
+                <Copy className="mr-2 h-4 w-4" />
+                Copy image
+              </ContextMenuItem>
+            )}
             <ContextMenuItem onClick={() => handleAction("copyAddress")}>
               <Link2 className="mr-2 h-4 w-4" />
               Copy image address

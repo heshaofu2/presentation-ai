@@ -1,3 +1,4 @@
+import { ImagePlugin } from "@platejs/media/react";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { createJiti } from "jiti";
 import assert from "node:assert/strict";
@@ -48,7 +49,7 @@ const boxes = {
 const createEditor = (...value) =>
   createPlateEditor({
     value: structuredClone(value),
-    plugins: [BlockSelectionPlugin, BoxGroupPlugin, BoxItemPlugin],
+    plugins: [BlockSelectionPlugin, BoxGroupPlugin, BoxItemPlugin, ImagePlugin],
   });
 
 const blockSelection = (editor) =>
@@ -193,4 +194,33 @@ test("ordinary text, copied blocks and malformed slide data are not treated as s
     JSON.stringify({ id: "bad", content: [null] }),
   );
   assert.equal(readPresentationSlide(clipboard), null);
+});
+
+test("copies a selected uploaded image into another document without changing its asset URL or crop", () => {
+  const image = {
+    type: "img",
+    id: "uploaded-image",
+    imageSource: "upload",
+    url: `/api/slides/images/source-owner/${"a".repeat(64)}`,
+    width: 320,
+    cropSettings: {
+      objectFit: "cover",
+      objectPosition: { x: 30, y: 70 },
+      zoom: 1.25,
+    },
+    children: [{ text: "" }],
+  };
+  const source = createEditor(image);
+  const destination = createEditor(paragraph("target", "Keep this text"));
+  const clipboard = createClipboard();
+
+  blockSelection(source).set(image.id);
+  assert.equal(copyPresentationBlocks(source, clipboard), true);
+  destination.tf.select(destination.api.end([0]));
+  assert.equal(pastePresentationBlocks(destination, clipboard, false), true);
+
+  assert.deepEqual(destination.children[0], paragraph("target", "Keep this text"));
+  assert.notEqual(destination.children[1].id, image.id);
+  assert.deepEqual({ ...destination.children[1], id: image.id }, image);
+  assert.deepEqual(source.children, [image]);
 });

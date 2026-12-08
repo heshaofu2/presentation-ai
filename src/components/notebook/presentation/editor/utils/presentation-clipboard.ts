@@ -10,6 +10,8 @@ import {
   TextApi,
 } from "platejs";
 import { type PlateEditor } from "platejs/react";
+import { toast } from "sonner";
+import { z } from "zod";
 
 import { type PlateSlide } from "../../utils/parser";
 import { updateSiblingsAfterDrop } from "../dnd/utils/updateSiblingsForcefully";
@@ -17,6 +19,69 @@ import { BOX_GROUP, BOX_ITEM, isLayoutParentType } from "../lib";
 
 const BLOCKS_MIME = "application/x-presentation-blocks";
 const SLIDE_MIME = "application/x-presentation-slide";
+const IMAGE_ATTRIBUTE = "data-presentation-image";
+
+const clipboardImageSchema = z.object({
+  url: z.string().regex(/^(?:https?:\/\/|\/(?![\\/]))[^\s\\]+$/i),
+  query: z.string().optional(),
+  imageSource: z.enum(["generate", "search", "gif", "upload"]).optional(),
+  width: z.union([z.number(), z.string()]).optional(),
+  height: z.number().optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  cropSettings: z
+    .object({
+      objectFit: z.enum(["cover", "contain", "fill", "none", "scale-down"]),
+      objectPosition: z.object({ x: z.number(), y: z.number() }),
+      zoom: z.number().optional(),
+    })
+    .optional(),
+});
+
+export async function copyPresentationImage(image: unknown) {
+  try {
+    const data = clipboardImageSchema.parse(image);
+    // Use HTML so a menu copy can reach the editor in another tab.
+    const template = document.createElement("template");
+    const tag = template.content.ownerDocument.createElement("img");
+    tag.src = new URL(data.url, window.location.origin).href;
+    tag.alt = data.query ?? "";
+    tag.setAttribute(IMAGE_ATTRIBUTE, JSON.stringify(data));
+    template.content.append(tag);
+
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/html": new Blob([template.innerHTML], { type: "text/html" }),
+      }),
+    ]);
+    toast("Image copied to clipboard");
+  } catch {
+    toast.error("Failed to copy image");
+  }
+}
+
+function readClipboardImage(clipboard: DataTransfer): TElement | undefined {
+  const html = clipboard.getData("text/html");
+  if (!html.includes(IMAGE_ATTRIBUTE)) return;
+
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const image = template.content.querySelector(`img[${IMAGE_ATTRIBUTE}]`);
+  const serialized = image?.getAttribute(IMAGE_ATTRIBUTE);
+  if (!serialized) return;
+
+  try {
+    const data = clipboardImageSchema.safeParse(JSON.parse(serialized));
+    if (data.success) {
+      return { type: KEYS.img, ...data.data, children: [{ text: "" }] };
+    }
+  } catch {
+    return;
+  }
+}
+
+function isImageBlock(node: TElement) {
+  return node.type === KEYS.img && typeof node.url === "string" && !!node.url;
+}
 
 function isClipboardNode(node: unknown): boolean {
   return (
@@ -77,14 +142,22 @@ export function readPresentationSlide(
 export function copyPresentationBlocks(
   editor: PlateEditor,
   clipboard: DataTransfer,
+  isBlockSelection = true,
 ): boolean {
-  const entries = editor
-    .getApi(BlockSelectionPlugin)
-    .blockSelection.getNodes({ sort: true });
+  const caretBlock =
+    !isBlockSelection && editor.api.isCollapsed()
+      ? editor.api.block()
+      : undefined;
+  const entries = isBlockSelection
+    ? editor.getApi(BlockSelectionPlugin).blockSelection.getNodes({ sort: true })
+    : caretBlock && isImageBlock(caretBlock[0])
+      ? [caretBlock]
+      : [];
   let blocks: TElement[] = entries.map(([node]) => node);
   const firstPath = entries[0]?.[1];
   if (!firstPath) return false;
 
+  const singleImage = blocks.length === 1 && isImageBlock(blocks[0]!);
   // A copied box item can also be pasted outside a Box group.
   const parentPath = PathApi.parent(firstPath);
   const parent = editor.api.node(parentPath)?.[0];
@@ -99,8 +172,9 @@ export function copyPresentationBlocks(
   if (boxItems) {
     blocks = [{ ...parent, children: blocks }];
   } else if (
-    !entries.every(([, path]) => path.length === 1) ||
-    !blocks.some((node) => isLayoutParentType(node.type))
+    !singleImage &&
+    (!entries.every(([, path]) => path.length === 1) ||
+      !blocks.some((node) => isLayoutParentType(node.type)))
   ) {
     return false;
   }
@@ -115,14 +189,18 @@ export function pastePresentationBlocks(
   clipboard: DataTransfer,
   isBlockSelection: boolean,
 ): boolean {
-  const data = clipboard.getData(BLOCKS_MIME);
-  if (!data) return false;
-
+  const serialized = clipboard.getData(BLOCKS_MIME);
   let payload: unknown;
-  try {
-    payload = JSON.parse(data);
-  } catch {
-    return false;
+  if (serialized) {
+    try {
+      payload = JSON.parse(serialized);
+    } catch {
+      return false;
+    }
+  } else {
+    const image = readClipboardImage(clipboard);
+    if (!image) return false;
+    payload = { blocks: [image] };
   }
 
   if (!payload || typeof payload !== "object" || !("blocks" in payload)) {
@@ -132,7 +210,8 @@ export function pastePresentationBlocks(
   if (
     !Array.isArray(blocks) ||
     !blocks.every((node) => ElementApi.isElement(node) && isClipboardNode(node)) ||
-    !blocks.some((node) => isLayoutParentType(node.type))
+    (!blocks.some((node) => isLayoutParentType(node.type)) &&
+      !(blocks.length === 1 && isImageBlock(blocks[0])))
   ) {
     return false;
   }
