@@ -5,18 +5,27 @@ import { withAIBatch } from "@platejs/ai";
 import {
   AIChatPlugin,
   AIPlugin,
-  applyAISuggestions,
   streamInsertChunk,
   useChatChunk,
   type AIChatPluginConfig,
 } from "@platejs/ai/react";
+import { MarkdownPlugin } from "@platejs/markdown";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { getPluginType, KEYS, PathApi } from "platejs";
+import {
+  ElementApi,
+  getPluginType,
+  KEYS,
+  PathApi,
+  RangeApi,
+  type TIdElement,
+} from "platejs";
 import { usePluginOption } from "platejs/react";
 import { useEffect, useMemo } from "react";
 
 import { AILoadingBar, AIMenu } from "@/components/plate/ui/ai-menu";
 import { AIAnchorElement, AILeaf } from "@/components/plate/ui/ai-node";
+import { getLatestUserMessage, getMessageText } from "@/lib/ai/uiMessageParts";
+import { normalizeAiSelection } from "./ai-selection";
 import { CursorOverlayKit } from "./cursor-overlay-kit";
 import { MarkdownKit } from "./markdown-kit";
 
@@ -42,6 +51,41 @@ const aiChatPlugin = AIChatPlugin.extend({
     const rawChat = useChat<PlateChatMessage>({
       transport: new DefaultChatTransport({
         api: "/api/ai/command",
+        prepareSendMessagesRequest: ({ messages }) => {
+          const userMessage = getLatestUserMessage(messages);
+          const { chatNodes, chatSelection, mode, toolName } =
+            editor.getOptions(AIChatPlugin);
+          const hasSelection = mode === "chat";
+          const range =
+            chatSelection && RangeApi.isExpanded(chatSelection)
+              ? normalizeAiSelection(editor, chatSelection)
+              : null;
+          const selected = range ? editor.api.fragment(range) : chatNodes;
+          if (toolName === "edit" && range) {
+            editor.setOption(AIChatPlugin, "chatSelection", range);
+            editor.setOption(
+              AIChatPlugin,
+              "chatNodes",
+              selected.filter(
+                (node): node is TIdElement =>
+                  ElementApi.isElement(node) && typeof node.id === "string",
+              ),
+            );
+          }
+
+          return {
+            body: {
+              prompt: userMessage ? getMessageText(userMessage) : "",
+              context: editor
+                .getApi(MarkdownPlugin)
+                .markdown.serialize(
+                  hasSelection ? { value: selected } : undefined,
+                ),
+              toolName,
+              hasSelection,
+            },
+          };
+        },
       }),
     });
     const chat = useMemo<UseChatHelpers<PlateChatMessage>>(
@@ -80,11 +124,6 @@ const aiChatPlugin = AIChatPlugin.extend({
       { key: KEYS.aiChat } as AIChatPluginConfig,
       "mode",
     );
-    const toolName = usePluginOption(
-      { key: KEYS.aiChat } as AIChatPluginConfig,
-      "toolName",
-    );
-
     useEffect(() => {
       if (editor.getOption(AIChatPlugin, "chat") === chat) {
         return;
@@ -94,7 +133,7 @@ const aiChatPlugin = AIChatPlugin.extend({
     }, [chat, editor]);
 
     useChatChunk({
-      onChunk: ({ chunk, isFirst, nodes, text }) => {
+      onChunk: ({ chunk, isFirst, nodes }) => {
         if (isFirst && mode == "insert") {
           const focusPath = editor.selection?.focus.path;
           const insertPath = focusPath
@@ -127,16 +166,6 @@ const aiChatPlugin = AIChatPlugin.extend({
                   },
                 });
               });
-            },
-            { split: isFirst },
-          );
-        }
-
-        if (toolName === "edit" && mode === "chat") {
-          withAIBatch(
-            editor,
-            () => {
-              applyAISuggestions(editor, text);
             },
             { split: isFirst },
           );

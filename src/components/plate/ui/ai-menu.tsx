@@ -7,7 +7,6 @@ import {
   useLastAssistantMessage,
 } from "@platejs/ai/react";
 import { BlockSelectionPlugin, useIsSelecting } from "@platejs/selection/react";
-import { getTransientSuggestionKey } from "@platejs/suggestion";
 import { Command as CommandPrimitive } from "cmdk";
 import {
   Album,
@@ -16,6 +15,7 @@ import {
   Check,
   CornerUpLeft,
   FeatherIcon,
+  Languages,
   ListEnd,
   ListMinus,
   ListPlus,
@@ -25,13 +25,7 @@ import {
   Wand,
   X,
 } from "lucide-react";
-import {
-  isHotkey,
-  KEYS,
-  NodeApi,
-  type NodeEntry,
-  type SlateEditor,
-} from "platejs";
+import { isHotkey, NodeApi, type NodeEntry, type SlateEditor } from "platejs";
 import {
   useEditorPlugin,
   useEditorRef,
@@ -40,7 +34,9 @@ import {
   type PlateEditor,
 } from "platejs/react";
 import * as React from "react";
+import { toast } from "sonner";
 
+import { replaceAiTextSelection } from "@/components/plate/plugins/ai-selection";
 import { Button } from "@/components/plate/ui/button";
 import {
   Command,
@@ -55,6 +51,7 @@ import {
 } from "@/components/plate/ui/popover";
 import { AILoadingLabel } from "@/components/ui/ai-loading-label";
 import { cn } from "@/lib/utils";
+import { usePresentationState } from "@/states/presentation-state";
 import { AIChatEditor } from "./ai-chat-editor";
 
 type EditorChatState =
@@ -64,14 +61,10 @@ type EditorChatState =
   | "selectionSuggestion";
 
 type AIMenuItemSelectArgs = {
-  aiEditor: SlateEditor;
+  aiEditor: SlateEditor | null;
   editor: PlateEditor;
   input: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 export function AIMenu() {
   const { api, editor } = useEditorPlugin(AIChatPlugin);
@@ -85,7 +78,7 @@ export function AIMenu() {
   const [input, setInput] = React.useState("");
 
   const chat = usePluginOption(AIChatPlugin, "chat");
-  const { messages, status } = chat;
+  const { error, messages, status } = chat;
   const [anchorElement, setAnchorElement] = React.useState<HTMLElement | null>(
     null,
   );
@@ -198,49 +191,7 @@ export function AIMenu() {
 
   const isLoading = status === "streaming" || status === "submitted";
 
-  React.useEffect(() => {
-    if (toolName !== "edit" || mode !== "chat" || isLoading) {
-      return;
-    }
-
-    let anchorNode = editor.api.node({
-      at: [],
-      reverse: true,
-      match: (node) =>
-        isRecord(node) &&
-        Boolean(node[KEYS.suggestion]) &&
-        Boolean(node[getTransientSuggestionKey()]),
-    });
-
-    if (!anchorNode) {
-      anchorNode = editor
-        .getApi(BlockSelectionPlugin)
-        .blockSelection.getNodes({ selectionFallback: true, sort: true })
-        .at(-1);
-    }
-
-    if (!anchorNode) {
-      return;
-    }
-
-    const block = editor.api.block({ at: anchorNode[1] });
-    if (!block?.[0]) {
-      return;
-    }
-
-    const domNode = editor.api.toDOMNode(block[0]);
-    if (!domNode) {
-      return;
-    }
-
-    setAnchorElement(domNode);
-  }, [editor, isLoading, mode, toolName]);
-
   if (isLoading && mode === "insert") {
-    return null;
-  }
-
-  if (toolName === "edit" && mode === "chat" && isLoading) {
     return null;
   }
 
@@ -268,9 +219,11 @@ export function AIMenu() {
           onValueChange={setValue}
         >
           {mode === "chat" &&
-            isSelecting &&
             content &&
-            toolName === "generate" && <AIChatEditor content={content} />}
+            !isLoading &&
+            (toolName === "edit" || toolName === "generate") && (
+              <AIChatEditor content={content} />
+            )}
 
           {isLoading ? (
             <div className="flex grow p-2 select-none">
@@ -292,9 +245,16 @@ export function AIMenu() {
                   api.aiChat.hide();
                 }
 
-                if (isHotkey("enter")(event) && !event.shiftKey && !value) {
+                if (
+                  isHotkey("enter")(event) &&
+                  !event.shiftKey &&
+                  input.trim()
+                ) {
                   event.preventDefault();
-                  void api.aiChat.submit(input);
+                  event.stopPropagation();
+                  void api.aiChat.submit(input.trim(), {
+                    toolName: isSelecting ? "edit" : "generate",
+                  });
                   setInput("");
                 }
               }}
@@ -303,6 +263,12 @@ export function AIMenu() {
               data-plate-focus
               autoFocus
             />
+          )}
+
+          {!isLoading && error && (
+            <p role="alert" className="px-3 py-2 text-sm text-destructive">
+              {error.message}
+            </p>
           )}
 
           {!isLoading && (
@@ -326,12 +292,31 @@ const aiChatItems = {
     label: "Accept",
     value: "accept",
     onSelect: ({ aiEditor, editor }: AIMenuItemSelectArgs) => {
-      const { mode, toolName } = editor.getOptions(AIChatPlugin);
+      const { chatNodes, chatSelection, mode, toolName } =
+        editor.getOptions(AIChatPlugin);
 
-      if (mode === "chat" && toolName === "generate") {
-        void editor
-          .getTransforms(AIChatPlugin)
-          .aiChat.replaceSelection(aiEditor);
+      if (mode === "chat") {
+        if (!aiEditor) return;
+        if (toolName === "edit" && chatSelection) {
+          const current = editor.api.fragment(chatSelection);
+          if (JSON.stringify(current) !== JSON.stringify(chatNodes)) {
+            toast.error(
+              "The selection changed. Select the text and try again.",
+            );
+            editor.getApi(AIChatPlugin).aiChat.hide();
+            return;
+          }
+          if (!replaceAiTextSelection(editor, chatSelection, aiEditor)) {
+            toast.error(
+              "The suggestion changed the selection’s paragraph structure. Try again.",
+            );
+            return;
+          }
+          editor.getApi(AIChatPlugin).aiChat.hide({ focus: false });
+          editor.tf.focus();
+          return;
+        }
+        editor.getTransforms(AIChatPlugin).aiChat.replaceSelection(aiEditor);
         return;
       }
 
@@ -451,6 +436,7 @@ Start writing a new paragraph AFTER <Document> ONLY ONE SENTENCE`
     label: "Insert below",
     value: "insertBelow",
     onSelect: ({ aiEditor, editor }: AIMenuItemSelectArgs) => {
+      if (!aiEditor) return;
       void editor
         .getTransforms(AIChatPlugin)
         .aiChat.insertBelow(aiEditor, { format: "none" });
@@ -485,6 +471,7 @@ Start writing a new paragraph AFTER <Document> ONLY ONE SENTENCE`
     label: "Replace selection",
     value: "replace",
     onSelect: ({ aiEditor, editor }: AIMenuItemSelectArgs) => {
+      if (!aiEditor) return;
       void editor.getTransforms(AIChatPlugin).aiChat.replaceSelection(aiEditor);
     },
   },
@@ -496,6 +483,30 @@ Start writing a new paragraph AFTER <Document> ONLY ONE SENTENCE`
       void editor.getApi(AIChatPlugin).aiChat.submit(input, {
         prompt:
           "Simplify the language using clearer and more straightforward wording within each block only, without changing meaning.",
+        toolName: "edit",
+      });
+    },
+  },
+  translate: {
+    icon: <Languages />,
+    label: "Translate",
+    value: "translate",
+    onSelect: ({ editor }: AIMenuItemSelectArgs) => {
+      const language = usePresentationState.getState().language;
+      void editor.getApi(AIChatPlugin).aiChat.submit("", {
+        prompt: `Translate the selection into the presentation language (${language}). Preserve its meaning and formatting.`,
+        toolName: "edit",
+      });
+    },
+  },
+  reorganize: {
+    icon: <ListEnd />,
+    label: "Reorganize text",
+    value: "reorganize",
+    onSelect: ({ editor }: AIMenuItemSelectArgs) => {
+      void editor.getApi(AIChatPlugin).aiChat.submit("", {
+        prompt:
+          "Reorganize the selected text so its ideas follow a clearer order. Preserve all points, existing Markdown blocks, and surrounding text.",
         toolName: "edit",
       });
     },
@@ -569,6 +580,8 @@ const menuStateItems: Record<
         aiChatItems.makeShorter,
         aiChatItems.fixSpelling,
         aiChatItems.simplifyLanguage,
+        aiChatItems.translate,
+        aiChatItems.reorganize,
       ],
     },
   ],
@@ -594,17 +607,19 @@ const AIMenuItems = ({
   setValue: (value: string) => void;
 }) => {
   const editor = useEditorRef();
-  const { messages } = usePluginOption(AIChatPlugin, "chat");
+  const { error, messages } = usePluginOption(AIChatPlugin, "chat");
+  const mode = usePluginOption(AIChatPlugin, "mode");
+  const toolName = usePluginOption(AIChatPlugin, "toolName");
   const aiEditor = usePluginOption(AIChatPlugin, "aiEditor");
   const isSelecting = useIsSelecting();
 
   const menuState = React.useMemo(() => {
     if (messages && messages.length > 0) {
-      return isSelecting ? "selectionSuggestion" : "cursorSuggestion";
+      return mode === "chat" ? "selectionSuggestion" : "cursorSuggestion";
     }
 
     return isSelecting ? "selectionCommand" : "cursorCommand";
-  }, [isSelecting, messages]);
+  }, [isSelecting, messages, mode]);
 
   const menuGroups = React.useMemo(() => {
     return menuStateItems[menuState];
@@ -619,32 +634,36 @@ const AIMenuItems = ({
     setValue(defaultItem.value);
   }, [menuGroups, setValue]);
 
-  if (!aiEditor) {
-    return null;
-  }
-
   return (
     <>
       {menuGroups.map((group, index) => (
         <CommandGroup key={index} heading={group.heading}>
-          {group.items.map((menuItem) => (
-            <CommandItem
-              key={menuItem.value}
-              className="[&_svg]:text-muted-foreground"
-              value={menuItem.value}
-              onSelect={() => {
-                menuItem.onSelect?.({
-                  aiEditor,
-                  editor,
-                  input,
-                });
-                setInput("");
-              }}
-            >
-              {menuItem.icon}
-              <span>{menuItem.label}</span>
-            </CommandItem>
-          ))}
+          {group.items
+            .filter((item) => {
+              if (item === aiChatItems.insertBelow)
+                return toolName === "generate" && Boolean(aiEditor) && !error;
+              if (item === aiChatItems.accept)
+                return !error && (mode !== "chat" || Boolean(aiEditor));
+              return true;
+            })
+            .map((menuItem) => (
+              <CommandItem
+                key={menuItem.value}
+                className="[&_svg]:text-muted-foreground"
+                value={menuItem.value}
+                onSelect={() => {
+                  menuItem.onSelect?.({
+                    aiEditor,
+                    editor,
+                    input,
+                  });
+                  setInput("");
+                }}
+              >
+                {menuItem.icon}
+                <span>{menuItem.label}</span>
+              </CommandItem>
+            ))}
         </CommandGroup>
       ))}
     </>

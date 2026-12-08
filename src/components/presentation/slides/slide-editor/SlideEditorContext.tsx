@@ -4,7 +4,7 @@ import type React from "react";
 import { createContext, useCallback, useContext, useState } from "react";
 
 import { type LayoutType } from "@/components/notebook/presentation/utils/parser";
-import { serializeSlidesToXml } from "@/components/notebook/presentation/utils/slide-serializer";
+import { type CardEditRequest } from "@/lib/presentation/card-edit-contract";
 import { usePresentationState } from "@/states/presentation-state";
 import {
   layoutMap,
@@ -46,7 +46,10 @@ interface SlideEditorContextValue {
   updateSlide: (updates: SlideUpdatePayload) => void;
   handleImageEdit: () => void;
   handleLayoutChange: (idx: number) => void;
-  handleMagicPrompt: (prompt: string) => void;
+  handleMagicPrompt: (
+    prompt: string,
+    operation?: CardEditRequest["operation"],
+  ) => void;
   handleAiSubmit: () => void;
   handleAiKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }
@@ -80,9 +83,7 @@ export function SlideEditorProvider({
 }: SlideEditorProviderProps) {
   const openImageEditor = usePresentationState((s) => s.openImageEditor);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
-  const setPendingAgentMessage = usePresentationState(
-    (s) => s.setPendingAgentMessage,
-  );
+  const setCardEditRequest = usePresentationState((s) => s.setCardEditRequest);
   const setActiveRightPanel = usePresentationState(
     (s) => s.setActiveRightPanel,
   );
@@ -157,23 +158,20 @@ export function SlideEditorProvider({
   );
 
   const handleMagicPrompt = useCallback(
-    (prompt: string) => {
+    (prompt: string, operation: CardEditRequest["operation"] = "rewrite") => {
       const trimmedPrompt = prompt.trim();
       if (!trimmedPrompt) return;
 
-      const { slides } = usePresentationState.getState();
-      const slideToEdit = slides.find((s) => s.id === slideId);
-      if (!slideToEdit) return;
-
-      const slideXml = serializeSlidesToXml([slideToEdit], false);
       setCurrentSlideId(slideId);
-      setPendingAgentMessage({
-        message: trimmedPrompt,
-        slideContext: slideXml,
+      setCardEditRequest({
+        id: crypto.randomUUID(),
+        slideId,
+        prompt: trimmedPrompt,
+        operation,
       });
       setActiveRightPanel("agent");
     },
-    [setActiveRightPanel, setCurrentSlideId, setPendingAgentMessage, slideId],
+    [setActiveRightPanel, setCardEditRequest, setCurrentSlideId, slideId],
   );
 
   const handleAiSubmit = useCallback(() => {

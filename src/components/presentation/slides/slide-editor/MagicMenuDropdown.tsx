@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { type CardEditRequest } from "@/lib/presentation/card-edit-contract";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { useSlideEditorContext } from "./SlideEditorContext";
@@ -50,8 +51,11 @@ export function MagicMenuDropdown() {
     handleMagicPrompt,
   } = useSlideEditorContext();
 
-  const runMagicAction = (prompt: string) => {
-    handleMagicPrompt(prompt);
+  const runMagicAction = (
+    prompt: string,
+    operation?: CardEditRequest["operation"],
+  ) => {
+    handleMagicPrompt(prompt, operation);
     setIsOpen(false);
   };
 
@@ -66,7 +70,7 @@ export function MagicMenuDropdown() {
       icon: Check,
       label: "Fix spelling",
       prompt:
-        "Fix spelling, grammar, punctuation, and awkward phrasing on this card without changing the meaning or layout.",
+        "Fix only spelling, grammar, and punctuation errors. Keep the wording wherever it needs no correction.",
     },
     {
       icon: Globe,
@@ -87,6 +91,7 @@ export function MagicMenuDropdown() {
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Edit card with AI"
           className="size-8! gap-1 rounded-full border border-white/20 bg-background/50 shadow backdrop-blur-md transition-all hover:border-primary/40 hover:bg-background/90 hover:text-primary"
         >
           <Sparkles className="size-4 text-muted-foreground" />
@@ -139,6 +144,7 @@ export function MagicMenuDropdown() {
             onClick={() =>
               runMagicAction(
                 "Try a new layout for this card. Keep the same message, but improve the visual balance, hierarchy, and slide structure.",
+                "layout",
               )
             }
             className="mb-3 flex w-full items-center justify-between rounded-lg border border-primary/25 bg-primary/10 px-3 py-2.5 text-left transition hover:border-primary/50 hover:bg-primary/20"
@@ -174,7 +180,9 @@ export function MagicMenuDropdown() {
             <div className="grid grid-cols-2 gap-2">
               <MagicActionButton
                 action={makeVisualAction}
-                onClick={() => runMagicAction(makeVisualAction.prompt)}
+                onClick={() =>
+                  runMagicAction(makeVisualAction.prompt, "layout")
+                }
               />
               <button
                 type="button"
