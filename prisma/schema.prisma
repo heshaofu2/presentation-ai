@@ -98,9 +98,24 @@ model BaseDocument {
   isPublic     Boolean            @default(false)
   documentType String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  editedAt     DateTime @default(now())
+  revisions    PresentationRevision[]
   slideImport   SlideImport?
   presentation Presentation?
   favorites    FavoriteDocument[]
+}
+
+model PresentationRevision {
+  documentId  String
+  requestId   String
+  previousAt  DateTime
+  committedAt DateTime
+  fingerprint String
+  snapshot    Json
+  document    BaseDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, requestId])
+  @@index([committedAt])
 }
 
 model SlideImport {

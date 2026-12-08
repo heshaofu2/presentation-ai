@@ -130,6 +130,10 @@ EOF
 trial=( "${base[@]}" -f "$work/release.yaml" )
 "${trial[@]}" config --quiet
 
+# The migration is additive and safe to repeat after a failed candidate check.
+docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-revisions.sql |
+  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
 # Exercise the new image with the existing database before changing Caddy's upstream.
 if docker container inspect "$candidate" >/dev/null 2>&1; then
   docker rm --force "$candidate" >/dev/null
@@ -158,11 +162,35 @@ if [[ "$revision" != "$head" ]]; then
   exit 0
 fi
 
+docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/guard-presentation-writes.sql |
+  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 rollout_started=1
 mv "$work/release.yaml" "$override"
 start_live
 check_live
 rollout_started=0
+
+docker run --rm --network none --entrypoint cat "$image" /app/scripts/presentation-history.sh > "$work/history.sh"
+install -m 0750 "$work/history.sh" /usr/local/sbin/presentation-history
+cat > /etc/systemd/system/presentation-history-prune.service <<'UNIT'
+[Unit]
+Description=Prune expired Presentation AI revisions
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/presentation-ai
+ExecStart=/usr/local/sbin/presentation-history prune
+UNIT
+cat > /etc/systemd/system/presentation-history-prune.timer <<'UNIT'
+[Unit]
+Description=Check Presentation AI history retention hourly
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now presentation-history-prune.timer
 
 retired_image=
 if [[ -f "$previous" ]]; then

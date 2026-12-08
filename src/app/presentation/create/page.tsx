@@ -1,4 +1,5 @@
 "use client";
+import { openSaveSession } from "@/lib/presentation/save-client";
 import { createEmptyPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
 import { Spinner } from "@/components/ui/spinner";
@@ -54,6 +55,7 @@ export default function Page() {
 
       if (result.success && result.presentation) {
         // Set the current presentation
+        openSaveSession(result.presentation);
         setCurrentPresentation(
           result.presentation.id,
           result.presentation.title,

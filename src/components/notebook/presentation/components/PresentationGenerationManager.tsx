@@ -3,7 +3,7 @@
 import { generateImageAction } from "@/app/_actions/apps/image-studio/generate";
 import { getImageFromPixabay } from "@/app/_actions/apps/image-studio/pixabay";
 import { getImageFromUnsplash } from "@/app/_actions/apps/image-studio/unsplash";
-import { updatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
+import { updatePresentation } from "@/lib/presentation/save-client";
 import { generateSlideImageAction } from "@/app/_actions/presentation/generate-slide-image";
 import {
   getMessageText,

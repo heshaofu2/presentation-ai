@@ -205,6 +205,7 @@
     "@types/react-dom": "^19.2.3",
     "@types/webpack": "^5.28.5",
     "jiti": "2.6.1",
+    "playwright-core": "1.65.2",
     "postcss": "^8.5.3",
     "prettier": "^3.5.3",
     "prettier-plugin-organize-imports": "^4.3.0",

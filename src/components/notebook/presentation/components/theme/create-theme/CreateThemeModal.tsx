@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { updatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
+import { updatePresentation } from "@/lib/presentation/save-client";
 import {
   createCustomTheme,
   updateAdminPresentationTheme,

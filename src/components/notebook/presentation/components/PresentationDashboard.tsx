@@ -1,16 +1,12 @@
 "use client";
 
+import { openSaveSession, renameFromList } from "@/lib/presentation/save-client";
 import {
   fetchPresentations,
   type PresentationDocumentTypeFilter,
 } from "@/app/_actions/notebook/presentation/fetchPresentations";
 import { togglePresentationFavorite } from "@/app/_actions/notebook/presentation/presentationFavoriteActions";
-import {
-  createEmptyPresentation,
-  deletePresentation,
-  duplicatePresentation,
-  updatePresentationTitle,
-} from "@/app/_actions/notebook/presentation/presentationActions";
+import { createEmptyPresentation, deletePresentation, duplicatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { ModelPicker } from "@/components/notebook/presentation/components/ModelPicker";
 import { useBlankPresentationCreator } from "@/hooks/presentation/useBlankPresentationCreator";
 import {
@@ -1202,11 +1198,15 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     mutationFn: async ({
       documentId,
       title,
+      editedAt,
+      userId,
     }: {
       documentId: string;
+      editedAt: Date;
+      userId: string;
       title: string;
     }) => {
-      const result = await updatePresentationTitle(documentId, title);
+      const result = await renameFromList(documentId, title, editedAt, userId);
 
       if (!result.success) {
         throw new Error(result.message || "Failed to rename presentation");
@@ -1359,6 +1359,8 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
         await renameMutation.mutateAsync({
           documentId: item.id,
           title: nextName,
+          editedAt: item.editedAt,
+          userId: item.userId,
         });
         return true;
       } catch {
@@ -1438,6 +1440,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
         return;
       }
 
+      openSaveSession(result.presentation);
       setCurrentPresentation(result.presentation.id, result.presentation.title);
       startOutlineGeneration();
       router.push(`/presentation/generate/${result.presentation.id}`);

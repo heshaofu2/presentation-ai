@@ -1,7 +1,5 @@
-import {
-  getPresentation,
-  updatePresentation,
-} from "@/app/_actions/notebook/presentation/presentationActions";
+import { hydrateForEditing, activateSaveSession, updatePresentation } from "@/lib/presentation/save-client";
+import { getPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { updatePresentationThumbnailUrl } from "@/app/_actions/presentation/presentation-thumbnail-actions";
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
@@ -40,7 +38,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
   );
 
   const setOutline = usePresentationState((s) => s.setOutline);
-  const setSlides = usePresentationState((s) => s.setSlides);
+  const setSlides = usePresentationState((s) => s.hydrateSlides);
   const setThumbnailUrl = usePresentationState((s) => s.setThumbnailUrl);
   const isGeneratingPresentation = usePresentationState(
     (s) => s.isGeneratingPresentation,
@@ -101,7 +99,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
   const router = useRouter();
 
   // Use React Query to fetch presentation data
-  const { data: presentationData, isLoading } = useQuery({
+  const { data: serverDocument, isLoading } = useQuery({
     queryKey: ["presentation", id],
     queryFn: async () => {
       const result = await getPresentation(id);
@@ -113,7 +111,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       const canEdit = Boolean(result.canEdit);
       canPersistThumbnailRef.current = !forcedReadOnly && canEdit;
       setIsReadOnly(forcedReadOnly || !canEdit);
-      return result.presentation;
+      return result.presentation ? {...result.presentation, canEdit: Boolean(result.canEdit)} : null;
     },
     // Only fetch if not generating and we don't already have slides
     enabled:
@@ -131,7 +129,8 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       return;
     }
 
-    if (presentationData) {
+    if (serverDocument) {
+      const presentationData = hydrateForEditing(serverDocument);
       const customization = getPresentationCustomization(
         presentationData.presentation?.customization,
       );
@@ -139,6 +138,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       // Record the theme as it exists in the DB so initial hydration doesn't trigger a save
       dbThemeRef.current = customizationThemeId;
       setCurrentPresentation(presentationData.id, presentationData.title);
+      activateSaveSession(presentationData.id);
       setPresentationInput(
         presentationData.presentation?.prompt ?? presentationData.title,
       );
@@ -276,7 +276,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       clearHistory();
     }
   }, [
-    presentationData,
+    serverDocument,
     isGeneratingPresentation,
     slides.length, // Add slides.length to dependencies to check if we already have slides
     setCurrentPresentation,
@@ -372,7 +372,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
   })();
 
   return {
-    presentationData,
+    presentationData: serverDocument,
     isLoading,
     currentThemeData,
   };

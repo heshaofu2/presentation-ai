@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Requires installed project dependencies, Docker and a Playwright Chromium binary.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+fixture=$(mktemp -d)
+export AUTOSAVE_TEST_DB="presentation-save-test-${fixture##*.}"
+store="$AUTOSAVE_TEST_DB-store"
+server_pid=
+cleanup() {
+  if [[ -n "$server_pid" ]]; then kill "$server_pid" 2>/dev/null || true; fi
+  docker rm -f "$store" "$AUTOSAVE_TEST_DB" >/dev/null 2>&1 || true
+  find "$fixture" -depth -delete
+}
+trap cleanup EXIT
+docker run -d --name "$AUTOSAVE_TEST_DB" --tmpfs /var/lib/postgresql/data -p 127.0.0.1::5432 -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test postgres:16-alpine >/dev/null
+docker run -d --name "$store" --tmpfs /data -p 127.0.0.1::9000 -e MINIO_ROOT_USER=testuser -e MINIO_ROOT_PASSWORD=test-pass-123 quay.io/minio/minio:latest server /data >/dev/null
+export DATABASE_URL="postgresql://test:test@127.0.0.1:$(docker port "$AUTOSAVE_TEST_DB" 5432/tcp | cut -d: -f2)/test"
+export S3_ENDPOINT="http://127.0.0.1:$(docker port "$store" 9000/tcp | cut -d: -f2)"
+export S3_BUCKET=test-bucket S3_REGION=us-east-1 S3_ACCESS_KEY_ID=testuser S3_SECRET_ACCESS_KEY=test-pass-123 S3_FORCE_PATH_STYLE=true
+port=$(node -e 'const s=require("net").createServer();s.listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+export AUTOSAVE_TEST_ORIGIN="http://localhost:$port" NEXTAUTH_URL="http://localhost:$port"
+export PRESENTATION_PASSWORD_LOGIN=1 SKIP_ENV_VALIDATION=1 AUTH_SECRET=disposable-local-browser-test-secret NEXT_TELEMETRY_DISABLED=1
+psql_test() { docker exec -i "$AUTOSAVE_TEST_DB" psql -X -v ON_ERROR_STOP=1 -U test "$@"; }
+for i in $(seq 1 30); do docker exec "$AUTOSAVE_TEST_DB" pg_isready -U test >/dev/null && break; sleep 1; done
+node_modules/.bin/prisma db push
+docker exec "$store" sh -c 'mc alias set local http://localhost:9000 testuser test-pass-123 >/dev/null && mc mb local/test-bucket'
+psql_test < prisma/maintenance/presentation-revisions.sql
+psql_test < prisma/maintenance/guard-presentation-writes.sql
+psql_test <<'SQL'
+INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
+INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,8) n;
+INSERT INTO "Presentation" (id,content,outline) SELECT id,'{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}','{}' FROM "BaseDocument";
+SQL
+echo local-only-test-password | node scripts/set-password.js test@example.test
+# Exercise the compiled app when a local production build is available.
+if [[ -f .next/BUILD_ID ]]; then
+  LOCAL_PRODUCTION=1 node_modules/.bin/next start --hostname 127.0.0.1 --port "$port" >"$fixture/server.log" 2>&1 &
+else
+  node_modules/.bin/next dev --turbo --hostname 127.0.0.1 --port "$port" >"$fixture/server.log" 2>&1 &
+fi
+server_pid=$!
+for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
+node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' LIMIT 1")
+psql_test -v document_id=test-2 -v request_id="$revision" < prisma/maintenance/restore-revision.sql
+psql_test <<'SQL'
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM "BaseDocument" b JOIN "Presentation" p USING(id)
+    WHERE NOT b."isPublic" AND b."userId"='test-owner' AND b.title='Test 2（恢复副本）'
+      AND p.content->'slides'->0->'content'->1->'children'->0->>'text'='Paragraph') THEN
+    RAISE EXCEPTION 'Private revision restore did not match original content';
+  END IF;
+  BEGIN
+    UPDATE "Presentation" SET content='{}' WHERE id='test-2';
+    RAISE EXCEPTION 'Unversioned write accepted';
+  EXCEPTION WHEN serialization_failure THEN NULL; END;
+END $$;
+SQL

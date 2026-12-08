@@ -28,3 +28,11 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 当前镜像记录在 `/opt/presentation-ai/compose.override.yaml`。上一版自动部署的配置保存在 `compose.release.previous.yaml`。需要回到上一版时，在服务器以管理员身份持有 `.ark-deploy.lock`，先另存当前覆盖文件，再将上一版配置复制为 `compose.override.yaml`。要恢复首次自动部署前的版本，则移走覆盖文件，Compose 会使用原有的 `compose.yaml`。
 
 用 `docker compose up --detach --no-deps --no-build --pull never app` 更新应用，随后检查 HTTPS 登录页。修改服务器解包或切换逻辑时，同时更新仓库中的脚本和服务器上的已安装脚本。
+
+## 文稿版本与恢复
+
+首次启用版本化保存前，备份数据库与对象存储，并在隔离实例验证恢复。将本版发布脚本安装到服务器原有路径后再发版。提醒仍在编辑的用户复制尚未保存的修改。发布脚本在候选检查前增加版本字段和历史表，切换时开启数据库写入保护。回退到旧镜像后文稿编辑受保护，应恢复支持版本校验的镜像再开放编辑。
+
+在服务器的部署目录运行 `/usr/local/sbin/presentation-history list <文稿ID>` 可查看历史记录。按 `previousAt` 选择要恢复的版本，执行 `/usr/local/sbin/presentation-history restore <文稿ID> <requestId>`，在原账号下打开返回的私有副本核对。图片使用备份中相同的对象键。`presentation-history-prune.timer` 每小时清理历史，24 小时内保留全部，超过 24 小时保留每天最后一次写入前的快照，7 天后清理。
+
+本地回归可在已安装项目依赖的工作区执行 `tests/browser/run-autosave.sh`。它使用一次性 PostgreSQL 和 MinIO 容器，优先测试已有生产构建。可用 `pnpm exec playwright-core install chromium` 安装浏览器，也可以通过 `CHROMIUM_PATH` 指定本机 Chromium 可执行文件。
