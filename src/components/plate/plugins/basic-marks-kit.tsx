@@ -11,18 +11,21 @@ import {
   SuperscriptPlugin,
   UnderlinePlugin,
 } from "@platejs/basic-nodes/react";
+import { IS_APPLE } from "platejs";
 
 import { CodeLeaf } from "@/components/plate/ui/code-node";
 import { HighlightLeaf } from "@/components/plate/ui/highlight-node";
 import { KbdLeaf } from "@/components/plate/ui/kbd-node";
 
 export const BasicMarksKit = [
-  BoldPlugin,
+  IS_APPLE
+    ? BoldPlugin.configure({ shortcuts: { toggle: { keys: "meta+b" } } })
+    : BoldPlugin,
   ItalicPlugin,
   UnderlinePlugin,
   CodePlugin.configure({
     node: { component: CodeLeaf },
-    shortcuts: { toggle: { keys: "mod+e" } },
+    shortcuts: { toggle: { keys: IS_APPLE ? "meta+e" : "mod+e" } },
   }),
   StrikethroughPlugin.configure({
     shortcuts: { toggle: { keys: "mod+shift+x" } },

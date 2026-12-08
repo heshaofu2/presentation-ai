@@ -259,13 +259,20 @@ export function RightPanelRenderer() {
 
       if (!panel || !(targetNode instanceof Node)) return;
       if (panel.contains(targetNode)) return;
+      if (
+        targetNode instanceof HTMLElement &&
+        (targetNode.isContentEditable ||
+          targetNode.matches("input, textarea, select"))
+      ) {
+        return;
+      }
+
+      const panelTarget = focusPanelArrowTarget();
+      if (!panelTarget) return;
 
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
-
-      const panelTarget = focusPanelArrowTarget();
-      if (!panelTarget) return;
 
       panelTarget.dispatchEvent(
         new KeyboardEvent("keydown", {

@@ -73,6 +73,13 @@ export function usePresentationHistory() {
       const isModKey = event.ctrlKey || event.metaKey;
 
       if (!isModKey) return;
+      // Plate's shadow input represents selected slide blocks.
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches("input:not(.slate-shadow-input), textarea")
+      ) {
+        return;
+      }
 
       const key = event.key.toLowerCase();
 
