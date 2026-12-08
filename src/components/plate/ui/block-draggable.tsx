@@ -258,8 +258,9 @@ function Draggable(props: PlateElementProps) {
 
   const isInColumn = path.length === 3 || isChildOfColumnItem;
   const isInTable = path.length === 4;
+  const isColumnGroup = element.type === COLUMN_GROUP;
   const isContentHeightElement =
-    element.type === QUOTE_ELEMENT || element.type === COLUMN_GROUP;
+    element.type === QUOTE_ELEMENT || isColumnGroup;
   const elementRenderToken = (element as ElementWithRenderToken).lastUpdate;
   const childrenRenderKey = `${String(element.id ?? element.type)}:${path.join(
     ".",
@@ -461,6 +462,7 @@ function Draggable(props: PlateElementProps) {
         {!isInTable && !editor.dom.readOnly && (
           <Gutter
             active={isGutterActive || isAboutToDrag || isDragging}
+            className={isColumnGroup ? "-left-4" : undefined}
             orientation={orientation}
             onPointerEnter={showGutter}
             onPointerLeave={hideGutter}

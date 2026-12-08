@@ -226,6 +226,8 @@ export function EditablePlate({
             className={cn(
               className,
               "@container/presentation-slide-content flex flex-1 flex-col overflow-clip border-none bg-transparent! py-8 outline-hidden",
+              // Reserve room for the outer column-group handles on narrow slides.
+              !isReadOnlyMode && "max-md:has-[[data-presentation-column-grid]]:px-4",
               isReadOnlyMode && "px-4 md:px-8",
               isPresenting && shouldCapRootImage && "self-start",
               getAlignmentClass(initialContent?.alignment),
