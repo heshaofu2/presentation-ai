@@ -161,6 +161,38 @@ try {
     "image reload",
   );
   console.log("PASS image failure, retry and reload");
+
+  const inlineImage = img
+    .locator('[contenteditable=true] img[src*="/api/slides/images/"]')
+    .first();
+  const assetUrl = await inlineImage.getAttribute("src");
+  const handle = inlineImage
+    .locator("xpath=ancestor::*[@data-dnd-wrapper][1]")
+    .locator("[draggable=true]")
+    .first();
+  await inlineImage.hover();
+  await handle.dragTo(img.locator("div.top-16.right-0.bottom-0").last());
+  await until(() => {
+    const slide = JSON.parse(value("test-7")).slides[0];
+    return (
+      slide.layoutType === "right" &&
+      slide.rootImage?.query === "" &&
+      slide.rootImage.url === assetUrl &&
+      !slide.content.some((node) => node.type === "img")
+    );
+  }, "uploaded image saved in the right edge layout");
+  await img.reload();
+  await img.locator("[contenteditable=true]").first().waitFor();
+  await until(
+    () =>
+      img
+        .locator('img[src*="/api/slides/images/"]')
+        .evaluateAll((els) =>
+          els.some((el) => el.complete && el.naturalWidth > 0),
+        ),
+    "right-side image visible after reload",
+  );
+  console.log("PASS uploaded image dragged to edge, saved and reloaded");
   const closed = await open(8);
   await closed.route("**/save", (r) => r.abort());
   await edit(closed, "-closed-tab");

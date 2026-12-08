@@ -286,6 +286,9 @@ function normalizePresentationSlide(slide: unknown): PlateSlide {
 
   return {
     ...slide,
+    ...(isRecord(slide.rootImage) && typeof slide.rootImage.query !== "string"
+      ? { rootImage: { ...slide.rootImage, query: "" } }
+      : {}),
     id,
     content: normalizePresentationValue(slide.content) as PlateSlide["content"],
   } as PlateSlide;
