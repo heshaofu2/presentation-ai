@@ -16,6 +16,7 @@ import { ThemeBackground } from "@/components/notebook/presentation/components/t
 import RecordingControls from "@/components/notebook/presentation/recording/RecordingControls";
 import RecordingPreviewDialog from "@/components/notebook/presentation/recording/RecordingPreviewDialog";
 import WebcamOverlay from "@/components/notebook/presentation/recording/WebcamOverlay";
+import { Toaster } from "@/components/ui/sonner";
 import { usePresentationAutoScroll } from "@/hooks/presentation/usePresentationAutoScroll";
 import { usePresentationData } from "@/hooks/presentation/usePresentationData";
 import { usePresentationHistory } from "@/hooks/presentation/usePresentationHistory";
@@ -206,6 +207,7 @@ export default function PresentationPage({
 
   return (
     <ThemeBackground className="flex h-full w-full">
+      {!effectiveReadOnly && <Toaster />}
       <TouchAwareDndProvider>
         <PlateController>
           {themeData && <ThemeFontLoader themeData={themeData} />}

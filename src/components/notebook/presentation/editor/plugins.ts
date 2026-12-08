@@ -1,6 +1,7 @@
 "use client";
 
 // Create presentation-specific plugins
+import { ExcalidrawPlugin } from "@platejs/excalidraw/react";
 import { ExitBreakPlugin, KEYS } from "platejs";
 import { BlockPlaceholderPlugin } from "platejs/react";
 
@@ -31,6 +32,7 @@ import { SlashKit } from "@/components/plate/plugins/slash-kit";
 import { SuggestionKit } from "@/components/plate/plugins/suggestion-kit";
 import { TocKit } from "@/components/plate/plugins/toc-kit";
 import { ToggleKit } from "@/components/plate/plugins/toggle-kit";
+import { CanvasElement } from "./custom-elements/canvas-element";
 import { AntvInfographicPlugin } from "./plugins/antv-infographic-plugin";
 import { ArrowListItemPlugin, ArrowListPlugin } from "./plugins/arrow-plugin";
 import { BasicBlocksKit } from "./plugins/basic-blocks-kit";
@@ -151,6 +153,7 @@ export const presentationPlugins = [
   ...AIKit,
 
   // Elements
+  ExcalidrawPlugin.withComponent(CanvasElement),
   ...BasicBlocksKit,
   ...CodeBlockKit,
   // Replace default table with themed presentation table

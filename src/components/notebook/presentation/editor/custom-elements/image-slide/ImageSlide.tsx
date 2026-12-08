@@ -29,6 +29,7 @@ import {
   type ImageEditorMode,
 } from "@/states/presentation-state";
 import { type RootImage } from "../../../utils/parser";
+import { copyPresentationImage } from "../../utils/presentation-clipboard";
 
 interface ImageSlideProps {
   image: RootImage;
@@ -64,18 +65,8 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
   const handleAction = (action: string) => {
     switch (action) {
       case "copy":
-        if (computedImageUrl) {
-          fetch(computedImageUrl)
-            .then((response) => response.blob())
-            .then((blob) => {
-              const item = new ClipboardItem({ [blob.type]: blob });
-              navigator.clipboard.write([item]);
-              toast("Image copied to clipboard");
-            })
-            .catch((err) => {
-              console.error("Failed to copy image:", err);
-              toast("Failed to copy image");
-            });
+        if (computedImageUrl && !image.embedType) {
+          void copyPresentationImage({ ...image, url: computedImageUrl });
         }
         break;
       case "copyAddress":
@@ -293,10 +284,12 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-64">
-          <ContextMenuItem onClick={() => handleAction("copy")}>
-            <Copy className="mr-2 size-4" />
-            Copy
-          </ContextMenuItem>
+          {computedImageUrl && !image.embedType && (
+            <ContextMenuItem onSelect={() => handleAction("copy")}>
+              <Copy className="mr-2 size-4" />
+              Copy image
+            </ContextMenuItem>
+          )}
           <ContextMenuItem onClick={() => handleAction("copyAddress")}>
             <Link2 className="mr-2 size-4" />
             Copy image address

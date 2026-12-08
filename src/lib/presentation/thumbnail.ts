@@ -34,7 +34,7 @@ function findFirstInlineImageUrl(nodes: unknown[]): string | null {
       continue;
     }
 
-    if (node.type === "img") {
+    if (node.type === "img" || node.type === "excalidraw") {
       const imageUrl = getValidUrl(node.url);
 
       if (imageUrl) {

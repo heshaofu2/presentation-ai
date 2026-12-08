@@ -131,8 +131,9 @@ export function EditablePlate({
     target === editor.getOption(BlockSelectionPlugin, "shadowInputRef")?.current;
 
   const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
-    if (!isBlockSelectionInput(event.target)) return;
-    if (copyPresentationBlocks(editor, event.clipboardData)) {
+    const isBlockSelection = isBlockSelectionInput(event.target);
+    if (!isBlockSelection && event.target !== editorRef.current) return;
+    if (copyPresentationBlocks(editor, event.clipboardData, isBlockSelection)) {
       event.preventDefault();
       event.stopPropagation();
     }
