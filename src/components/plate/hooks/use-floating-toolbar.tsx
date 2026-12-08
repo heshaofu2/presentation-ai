@@ -202,15 +202,22 @@ export const useFloatingToolbar = ({
   }, [setWaitForCollapsedSelection, shouldWaitForCollapsedSelection]);
 
   React.useEffect(() => {
-    const mouseup = () => setMousedown((prev) => (prev ? false : prev));
-    const mousedown = () => setMousedown((prev) => (prev ? prev : true));
-    document.addEventListener("mouseup", mouseup);
+    const mouseup = () => setMousedown(false);
+    const mousedown = (event: MouseEvent) => {
+      // Only the editor where the press began needs to track the selection drag.
+      if (
+        !(event.target instanceof Node) ||
+        !editor.api.toDOMNode(editor)?.contains(event.target)
+      ) return;
+      setMousedown(true);
+      document.addEventListener("mouseup", mouseup, { once: true });
+    };
     document.addEventListener("mousedown", mousedown);
     return () => {
       document.removeEventListener("mouseup", mouseup);
       document.removeEventListener("mousedown", mousedown);
     };
-  }, []);
+  }, [editor, setMousedown]);
 
   // MODIFIED: Updated visibility logic to include block selections and hide during dragging/mouse down
   React.useEffect(() => {
