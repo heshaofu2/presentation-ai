@@ -1,8 +1,15 @@
 "use client";
 
+import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { type Value } from "platejs";
 import { Plate, type PlateEditor } from "platejs/react";
-import { useCallback, useMemo, useRef, type CSSProperties } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  type ClipboardEvent,
+  type CSSProperties,
+} from "react";
 
 import { Editor } from "@/components/plate/ui/editor";
 import ImageGenerationModel from "@/components/plate/ui/image-generation-model";
@@ -14,6 +21,10 @@ import { useEditorSurfaceDrop } from "../dnd/hooks/useEditorSurfaceDrop";
 import { usePresentModeEditorScale } from "../hooks/usePresentModeEditorScale";
 import { useRootImageHeight } from "../hooks/useRootImageHeight";
 import { getAlignmentClass, getAlignmentStyle } from "../utils/alignment-utils";
+import {
+  copyPresentationBlocks,
+  pastePresentationBlocks,
+} from "../utils/presentation-clipboard";
 
 interface EditablePlateProps {
   editor: PlateEditor;
@@ -113,6 +124,34 @@ export function EditablePlate({
         }
       : undefined;
 
+  const isBlockSelectionInput = (target: EventTarget) =>
+    target === editor.getOption(BlockSelectionPlugin, "shadowInputRef")?.current;
+
+  const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (!isBlockSelectionInput(event.target)) return;
+    if (copyPresentationBlocks(editor, event.clipboardData)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (isReadOnlyMode || isPreview || isGenerating) return;
+    const isBlockSelection = isBlockSelectionInput(event.target);
+    const editable =
+      event.target instanceof Element
+        ? event.target.closest("input, textarea, [contenteditable]")
+        : null;
+    if (!isBlockSelection && (!editable || editable !== editorRef.current)) {
+      return;
+    }
+    if (pastePresentationBlocks(editor, event.clipboardData, isBlockSelection)) {
+      event.preventDefault();
+      event.stopPropagation();
+      editor.tf.focus();
+    }
+  };
+
   return (
     <Plate
       editor={editor}
@@ -126,6 +165,8 @@ export function EditablePlate({
       <div
         ref={setEditorRegionRefs}
         data-presentation-editor-region="true"
+        onCopyCapture={handleCopy}
+        onPasteCapture={handlePaste}
         className={cn(
           "flex flex-1 flex-col transition-shadow",
           shouldUsePresentModeEditorScale ? "min-h-0" : "min-h-max",
