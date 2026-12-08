@@ -31,6 +31,7 @@ import {
   LABEL_ELEMENT,
   PRESENTATION_TITLE_ELEMENT,
 } from "../lib";
+import { PresentationHeadingBreakPlugin } from "./presentation-heading-break-plugin";
 
 const presentationTitleRules = {
   break: { empty: "reset" as const },
@@ -66,6 +67,7 @@ const ContributorPlugin = createPlatePlugin({
 
 export const BasicBlocksKit = [
   ParagraphPlugin.withComponent(PresentationParagraphElement),
+  PresentationHeadingBreakPlugin,
   PresentationTitlePlugin,
   LabelPlugin,
   ContributorPlugin,

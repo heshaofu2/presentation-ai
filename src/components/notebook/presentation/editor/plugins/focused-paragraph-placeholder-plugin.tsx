@@ -229,23 +229,6 @@ function getCategoryIcon(label: string) {
   return null;
 }
 
-function isSelectionInsidePath(
-  selectionPath: readonly number[] | undefined,
-  elementPath: readonly number[],
-) {
-  if (!selectionPath || selectionPath.length < elementPath.length) {
-    return false;
-  }
-
-  for (let index = 0; index < elementPath.length; index += 1) {
-    if (elementPath[index] !== selectionPath[index]) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 function isElementNode(node: unknown): node is TElement {
   return (
     typeof node === "object" &&
@@ -494,12 +477,12 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
   const [moreBlocksOpen, setMoreBlocksOpen] = React.useState(false);
   const isRootLevel = path.length === 1;
   const isCurrentElementEmpty = NodeApi.string(element).trim().length === 0;
-  const isFocusedInside = useEditorSelector(
-    (editor) =>
-      isSelectionInsidePath(editor.selection?.focus.path, path) &&
-      !editor.api.isReadOnly(),
-    [path],
-  );
+  const isFocusedInside = useEditorSelector((editor) => {
+    const focus = editor.selection?.focus;
+    if (!focus || editor.api.isReadOnly()) return false;
+
+    return editor.api.block({ at: focus })?.[0] === element;
+  }, [element]);
   const isInsideTableCell = useEditorSelector(
     (editor) =>
       Boolean(
