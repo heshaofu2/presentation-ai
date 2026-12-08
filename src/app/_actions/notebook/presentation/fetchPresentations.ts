@@ -100,6 +100,8 @@ export async function fetchPresentations(
         storedThumbnailUrl: isObjectStorageConfigured ? getStoredThumbnailUrl(item.id) : null,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
+        editedAt: item.editedAt,
+        userId: item.userId,
         isOwnedByCurrentUser: true,
         favorites: item.favorites,
         hasSlides: hasSlideContent(item.presentation?.content ?? null),

@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  getPresentation,
-  updatePresentation,
-} from "@/app/_actions/notebook/presentation/presentationActions";
+import { hydrateForEditing, activateSaveSession, updatePresentation } from "@/lib/presentation/save-client";
+import { getPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { getCustomThemeById } from "@/app/_actions/presentation/theme-actions";
 import { Header } from "@/components/notebook/presentation/components/outline/Header";
 import { OutlineList } from "@/components/notebook/presentation/components/outline/OutlineList";
@@ -98,7 +96,7 @@ export default function PresentationGenerateWithIdPage() {
         : "Generate Outline";
 
   // Use React Query to fetch presentation data
-  const { data: presentationData, isLoading: isLoadingPresentation } = useQuery(
+  const { data: serverDocument, isLoading: isLoadingPresentation } = useQuery(
     {
       queryKey: ["presentation", id],
       queryFn: async () => {
@@ -106,7 +104,7 @@ export default function PresentationGenerateWithIdPage() {
         if (!result.success) {
           throw new Error(result.message ?? "Failed to load presentation");
         }
-        return result.presentation;
+        return result.presentation ? {...result.presentation, canEdit: Boolean(result.canEdit)} : null;
       },
       enabled:
         currentPresentationId !== id ||
@@ -120,10 +118,14 @@ export default function PresentationGenerateWithIdPage() {
     }
   }, [id, setPendingCreateRequest]);
 
+  const applied = useRef<typeof serverDocument>(undefined);
   // Update presentation state when data is fetched
   useLayoutEffect(() => {
-    if (presentationData && !isLoadingPresentation && !isGeneratingOutline) {
+    if (serverDocument && !isLoadingPresentation && !isGeneratingOutline && applied.current !== serverDocument) {
+      applied.current = serverDocument;
+      const presentationData = hydrateForEditing(serverDocument);
       setCurrentPresentation(presentationData.id, presentationData.title);
+      activateSaveSession(presentationData.id);
       setPresentationInput(
         presentationData.presentation?.prompt ?? presentationData.title,
       );
@@ -251,7 +253,7 @@ export default function PresentationGenerateWithIdPage() {
 
     }
   }, [
-    presentationData,
+    serverDocument,
     isLoadingPresentation,
     setCurrentPresentation,
     setPresentationInput,

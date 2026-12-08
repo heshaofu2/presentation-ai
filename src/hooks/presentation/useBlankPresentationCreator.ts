@@ -1,3 +1,4 @@
+import { openSaveSession } from "@/lib/presentation/save-client";
 import { createBlankPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { usePresentationState } from "@/states/presentation-state";
 import { useTheme } from "next-themes";
@@ -26,6 +27,7 @@ export function useBlankPresentationCreator() {
 
       if (result.success && result.presentation) {
         setTheme(theme);
+        openSaveSession(result.presentation);
         setCurrentPresentation(
           result.presentation.id,
           result.presentation.title,

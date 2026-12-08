@@ -1,11 +1,7 @@
 "use server";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
-import { type NotebookAgentToolCall } from "@/lib/notebook/agent-activity";
-import { type NotebookSelectedChunk } from "@/lib/notebook/attachments";
 import { type PresentationCustomization } from "@/lib/presentation/customization";
-import { getPresentationThumbnailUrl } from "@/lib/presentation/thumbnail";
-import { isPresentationAutoTheme } from "@/lib/presentation/theme-resolution";
 import { auth } from "@/server/auth";
 import { createUserPresentation, type NewPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
@@ -87,103 +83,6 @@ export async function createBlankPresentation(
   });
 }
 
-export async function updatePresentation({
-  id,
-  content,
-  prompt,
-  title,
-  theme,
-  outline,
-  searchResults,
-  toolCalls,
-  selectedChunks,
-  imageSource,
-  presentationStyle,
-  customization,
-  language,
-  thumbnailUrl,
-}: {
-  id: string;
-  content?: {
-    slides: PlateSlide[];
-    config?: Record<string, unknown>;
-  };
-  title?: string;
-  theme?: string;
-  prompt?: string;
-  outline?: string[];
-  searchResults?: Array<{ query: string; results: unknown[] }>;
-  toolCalls?: NotebookAgentToolCall[];
-  selectedChunks?: NotebookSelectedChunk[];
-  imageSource?: string;
-  presentationStyle?: string;
-  customization?: PresentationCustomization;
-  language?: string;
-  thumbnailUrl?: string | null;
-}) {
-  const session = await auth();
-  if (!session?.user) {
-    throw new Error("Unauthorized");
-  }
-
-  const canEdit = await canEditDocument(id, {
-    userId: session.user.id,
-    userEmail: normalizeShareEmail(session.user.email),
-  });
-  if (!canEdit) {
-    return {
-      success: false,
-      message: "You do not have permission to edit this presentation",
-    };
-  }
-
-  try {
-    const shouldPersistTheme =
-      theme !== undefined && !isPresentationAutoTheme(theme);
-
-    const presentation = await db.baseDocument.update({
-      where: { id },
-      data: {
-        title,
-        thumbnailUrl:
-          content !== undefined
-            ? getPresentationThumbnailUrl(content.slides)
-            : thumbnailUrl,
-        presentation: {
-          update: {
-            prompt,
-            content: content as unknown as InputJsonValue,
-            ...(shouldPersistTheme ? { theme } : {}),
-            imageSource,
-            presentationStyle,
-            customization: customization as InputJsonValue | undefined,
-            language,
-            outline,
-            searchResults: searchResults as unknown as InputJsonValue,
-            toolCalls: toolCalls as unknown as InputJsonValue,
-            selectedChunks: selectedChunks as unknown as InputJsonValue,
-          },
-        },
-      },
-      include: {
-        presentation: true,
-      },
-    });
-
-    return {
-      success: true,
-      message: "Presentation updated successfully",
-      presentation,
-    };
-  } catch (error) {
-    console.error(error);
-    return {
-      success: false,
-      message: "Failed to update presentation",
-    };
-  }
-}
-
 export async function getPresentationOwner(id: string): Promise<
   | {
       success: true;
@@ -233,46 +132,6 @@ export async function getPresentationOwner(id: string): Promise<
     success: true,
     owner: presentation.user,
   };
-}
-
-export async function updatePresentationTitle(id: string, title: string) {
-  const session = await auth();
-  if (!session?.user) {
-    throw new Error("Unauthorized");
-  }
-
-  const canEdit = await canEditDocument(id, {
-    userId: session.user.id,
-    userEmail: normalizeShareEmail(session.user.email),
-  });
-  if (!canEdit) {
-    return {
-      success: false,
-      message: "You do not have permission to edit this presentation",
-    };
-  }
-
-  try {
-    const presentation = await db.baseDocument.update({
-      where: { id },
-      data: { title },
-      include: {
-        presentation: true,
-      },
-    });
-
-    return {
-      success: true,
-      message: "Presentation title updated successfully",
-      presentation,
-    };
-  } catch (error) {
-    console.error(error);
-    return {
-      success: false,
-      message: "Failed to update presentation title",
-    };
-  }
 }
 
 export async function deletePresentation(id: string) {
@@ -404,10 +263,6 @@ export async function getPresentationContent(id: string) {
       message: "Failed to fetch presentation",
     };
   }
-}
-
-export async function updatePresentationTheme(id: string, theme: string) {
-  return updatePresentation({ id, theme });
 }
 
 export async function duplicatePresentation(id: string, newTitle?: string) {

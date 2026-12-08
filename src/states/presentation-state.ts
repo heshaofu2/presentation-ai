@@ -162,7 +162,7 @@ interface PresentationState {
     | "teaching-training"
     | "promotional-materials"
     | "public-speeches";
-  savingStatus: "idle" | "saving" | "saved";
+  savingStatus: "idle" | "saving" | "saved" | "conflict" | "error" | "login";
   isPresenting: boolean;
   isPresentingLoading: boolean;
   presentingScaleLocks: Record<string, boolean>;
@@ -198,6 +198,7 @@ interface PresentationState {
   setIsSidebarCollapsed: (update: boolean) => void;
   isRightPanelCollapsed: boolean;
   setIsRightPanelCollapsed: (update: boolean) => void;
+  hydrateSlides: (slides: PlateSlide[]) => void;
   setSlides: (
     slides: PlateSlide[] | ((slides: PlateSlide[]) => PlateSlide[]),
     type?: HistoryType,
@@ -307,7 +308,7 @@ interface PresentationState {
       | "promotional-materials"
       | "public-speeches",
   ) => void;
-  setSavingStatus: (status: "idle" | "saving" | "saved") => void;
+  setSavingStatus: (status: "idle" | "saving" | "saved" | "conflict" | "error" | "login") => void;
   setIsPresenting: (isPresenting: boolean) => void;
   setIsPresentingLoading: (isLoading: boolean) => void;
   setPresentingScaleLock: (slideId: string, locked: boolean) => void;
@@ -733,6 +734,7 @@ export const usePresentationState = create<PresentationState>()(
       completedGenerationPresentationId: null,
       pendingCreateRequest: null,
 
+      hydrateSlides: (slides) => set(state => ({slides: normalizePresentationSlides(slides), contentVersion: state.contentVersion + 1})),
       setSlides: (slides, type) => {
         set((state) => ({
           slides: normalizePresentationSlides(

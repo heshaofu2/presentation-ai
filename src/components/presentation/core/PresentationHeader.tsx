@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // Import our new components
-import { updatePresentationTitle } from "@/app/_actions/notebook/presentation/presentationActions";
+import { updatePresentation } from "@/lib/presentation/save-client";
 import AllweoneText from "@/components/globals/allweone-logo";
 import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
@@ -122,27 +122,15 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
             type="text"
             id="presentation-title-input"
             value={presentationTitle}
-            onChange={(e) => setPresentationTitle(e.target.value)}
-            disabled={isReadOnly}
-            onBlur={async () => {
-              if (isReadOnly) {
-                return;
-              }
-              if (
-                presentationTitle &&
-                currentPresentationTitle !== presentationTitle &&
-                currentPresentationId
-              ) {
-                try {
-                  await updatePresentationTitle(
-                    currentPresentationId,
-                    presentationTitle,
-                  );
-                } catch {
-                  setPresentationTitle(currentPresentationTitle || "");
-                }
+            onChange={(event) => {
+              const title = event.target.value;
+              setPresentationTitle(title);
+              if (currentPresentationId && !isReadOnly) {
+                usePresentationState.getState().setCurrentPresentation(currentPresentationId, title);
+                void updatePresentation({id: currentPresentationId, title}, 600);
               }
             }}
+            disabled={isReadOnly}
             className="line-clamp-1 h-auto min-w-0 flex-1 cursor-text rounded-xs border-none bg-transparent p-0 font-medium text-ellipsis shadow-none outline-none sm:max-w-96"
             style={{
               appearance: "none",
@@ -162,7 +150,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
       {/* Right section with actions */}
       <div className="scrollbar-hide flex max-w-[56vw] shrink-0 items-center gap-2 overflow-x-auto md:max-w-none md:overflow-visible">
         {/* Saving indicator - Placed right before Theme button */}
-        {isPresentationPage && !isPresenting && !isReadOnly && (
+        {showPresentationTitle && !isPresenting && !isReadOnly && (
           <PresentationSavingIndicator />
         )}
 

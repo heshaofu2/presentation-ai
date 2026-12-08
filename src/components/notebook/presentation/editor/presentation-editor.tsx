@@ -12,7 +12,6 @@ import React, { useEffect, useRef } from "react";
 import { type PlateNode, type PlateSlide } from "../utils/parser";
 import { EditablePlate } from "./components/EditablePlate";
 import { PresentationRoot } from "./components/PresentationRoot";
-import { useDebouncedOnChange } from "./hooks/useDebouncedOnChange";
 import { useEditorFonts } from "./hooks/useEditorFonts";
 import { useHistoryGuard } from "./hooks/useHistoryGuard";
 import { usePresentationEditorInstance } from "./hooks/usePresentationEditorInstance";
@@ -97,7 +96,7 @@ const PresentationEditor = React.memo(
       lastContentRef,
     });
 
-    const handleDebouncedApply = React.useCallback(
+    const applyContent = React.useCallback(
       (value: Value) => {
         updateFontsFromEditor(editor);
         const slideId = initialContent?.id ?? id;
@@ -111,10 +110,6 @@ const PresentationEditor = React.memo(
       [editor, id, initialContent?.id, updateFontsFromEditor],
     );
 
-    const debouncedOnChange = useDebouncedOnChange<Value>({
-      isGenerating,
-      onApply: handleDebouncedApply,
-    });
 
     return (
       <TooltipProvider>
@@ -137,8 +132,7 @@ const PresentationEditor = React.memo(
             isPresenting={Boolean(isPresenting)}
             initialContent={initialContent}
             onFocusSlide={(slideId) => setCurrentSlideId(slideId)}
-            onBlur={debouncedOnChange.flush}
-            onDebouncedChange={(value) => debouncedOnChange(value)}
+            onContentChange={applyContent}
           />
         </PresentationRoot>
       </TooltipProvider>

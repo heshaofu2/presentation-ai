@@ -1,11 +1,9 @@
-import { updatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
+import { updatePresentation } from "@/lib/presentation/save-client";
 import { buildPresentationCustomization } from "@/lib/presentation/customization";
 import { usePresentationState } from "@/states/presentation-state";
 
 const PERSIST_DELAY_MS = 500;
 
-let persistTimer: ReturnType<typeof setTimeout> | null = null;
-let persistVersion = 0;
 
 function buildCurrentLayoutSelectionPayload() {
   const state = usePresentationState.getState();
@@ -37,48 +35,7 @@ function buildCurrentLayoutSelectionPayload() {
   };
 }
 
-async function persistLatestLayoutSelection(version: number): Promise<void> {
-  const payload = buildCurrentLayoutSelectionPayload();
-
-  if (!payload) {
-    return;
-  }
-
-  usePresentationState.getState().setSavingStatus("saving");
-
-  const result = await updatePresentation(payload);
-
-  if (version !== persistVersion) {
-    return;
-  }
-
-  if (!result.success) {
-    console.error(
-      "Failed to persist outline layout selection:",
-      result.message,
-    );
-    usePresentationState.getState().setSavingStatus("idle");
-    return;
-  }
-
-  usePresentationState.getState().setSavingStatus("saved");
-  setTimeout(() => {
-    if (version === persistVersion) {
-      usePresentationState.getState().setSavingStatus("idle");
-    }
-  }, 2000);
-}
-
 export function persistOutlineLayoutSelection(): void {
-  persistVersion += 1;
-  const version = persistVersion;
-
-  if (persistTimer) {
-    clearTimeout(persistTimer);
-  }
-
-  persistTimer = setTimeout(() => {
-    persistTimer = null;
-    void persistLatestLayoutSelection(version);
-  }, PERSIST_DELAY_MS);
+  const payload = buildCurrentLayoutSelectionPayload();
+  if (payload) void updatePresentation(payload, PERSIST_DELAY_MS);
 }

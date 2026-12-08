@@ -1,4 +1,3 @@
-export * from "./hooks/useDebouncedOnChange";
 export * from "./hooks/useEditorFonts";
 export * from "./hooks/useHistoryGuard";
 export * from "./hooks/usePresentationEditorInstance";

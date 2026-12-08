@@ -1,5 +1,6 @@
 "use client";
 
+import { openSaveSession } from "@/lib/presentation/save-client";
 import {
   createBlankPresentation,
   duplicatePresentation,
@@ -62,6 +63,7 @@ export function PresentationMenu({
       },
       onSuccess: (data) => {
         if (data.success && data.presentation) {
+          openSaveSession(data.presentation);
           setCurrentPresentation(data.presentation.id, data.presentation.title);
           router.push(`/presentation/${data.presentation.id}`);
           return;
@@ -91,6 +93,7 @@ export function PresentationMenu({
     },
     onSuccess: (data) => {
       if (data.success && data.presentation) {
+        openSaveSession(data.presentation);
         setCurrentPresentation(data.presentation.id, data.presentation.title);
         router.push(`/presentation/${data.presentation.id}`);
         return;

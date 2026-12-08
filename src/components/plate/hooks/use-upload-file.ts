@@ -12,12 +12,13 @@ import { uploadFiles } from "@/hooks/globals/useUploadthing";
 
 export type UploadedFile<T = unknown> = ClientUploadedFileData<T>;
 
-interface UseUploadFileProps extends Partial<
-  Pick<
-    UploadFilesOptions<OurFileRouter["editorUploader"]>,
-    "headers" | "input" | "onUploadBegin" | "onUploadProgress" | "skipPolling"
-  >
-> {
+interface UseUploadFileProps
+  extends Partial<
+    Pick<
+      UploadFilesOptions<OurFileRouter["editorUploader"]>,
+      "headers" | "input" | "onUploadBegin" | "onUploadProgress" | "skipPolling"
+    >
+  > {
   onUploadComplete?: (file: UploadedFile) => void;
   onUploadError?: (error: unknown) => void;
 }
@@ -37,63 +38,52 @@ export function useUploadFile({
     setUploadingFile(file);
 
     try {
-      const res = await uploadFiles("editorUploader", {
-        ...props,
-        files: [file],
-        onUploadProgress: (event) => {
-          const { progress } = event;
-          setProgress(Math.min(progress, 100));
-          props.onUploadProgress?.(event);
-        },
-      });
-
-      const nextUploadedFile = res[0];
+      let nextUploadedFile: UploadedFile;
+      if (file.type.startsWith("image/")) {
+        const response = await fetch("/api/slides/images", {
+          method: "POST",
+          headers: { "x-slide-upload": "1" },
+          body: file,
+        });
+        const result = await response.json();
+        if (!response.ok || !result.url)
+          throw new Error(result.message || "图片未上传");
+        nextUploadedFile = {
+          key: result.assetId,
+          name: file.name,
+          type: result.contentType,
+          size: file.size,
+          url: result.url,
+          ufsUrl: result.url,
+          appUrl: result.url,
+        } as UploadedFile;
+      } else {
+        const files = await uploadFiles("editorUploader", {
+          ...props,
+          files: [file],
+          onUploadProgress: (event) => {
+            setProgress(Math.min(event.progress, 100));
+            props.onUploadProgress?.(event);
+          },
+        });
+        if (!files[0]) throw new Error("上传未完成。");
+        nextUploadedFile = files[0];
+      }
       setUploadedFile(nextUploadedFile);
 
-      onUploadComplete?.(nextUploadedFile ?? ({} as UploadedFile));
+      onUploadComplete?.(nextUploadedFile);
 
       return nextUploadedFile;
     } catch (error) {
-      const errorMessage = getErrorMessage(error);
-
-      const message =
-        errorMessage.length > 0
-          ? errorMessage
-          : "Something went wrong, please try again later.";
-
-      toast.error(message);
-
-      // Note: We don't call onUploadError here because we'll fall back to mock upload
-      // The toast already notifies the user of the original error
-
-      // Mock upload for unauthenticated users
-      // toast.info('User not logged in. Mocking upload process.');
-      const mockUploadedFile = {
-        key: "mock-key-0",
-        appUrl: `https://mock-app-url.com/${file.name}`,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        ufsUrl: URL.createObjectURL(file),
-        url: URL.createObjectURL(file),
-      } as UploadedFile;
-
-      // Simulate upload progress
-      let progress = 0;
-
-      const simulateProgress = async () => {
-        while (progress < 100) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          progress += 2;
-          setProgress(Math.min(progress, 100));
-        }
-      };
-
-      await simulateProgress();
-
-      setUploadedFile(mockUploadedFile);
-
-      return mockUploadedFile;
+      onUploadError?.(error);
+      toast.error(
+        file.type.startsWith("image/") ? "图片未上传" : "文件未上传",
+        {
+          description: getErrorMessage(error),
+          action: { label: "重试", onClick: () => void uploadThing(file) },
+        },
+      );
+      return undefined;
     } finally {
       setProgress(0);
       setIsUploading(false);

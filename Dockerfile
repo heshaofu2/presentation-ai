@@ -32,6 +32,9 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=release-build --chown=node:node /app/.next/standalone ./
 COPY --from=release-build --chown=node:node /app/.next/static ./.next/static
 
+COPY --from=release-build --chown=node:node /app/prisma/maintenance ./prisma/maintenance
+COPY --from=release-build --chown=node:node /app/scripts/presentation-history.sh ./scripts/presentation-history.sh
+
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
