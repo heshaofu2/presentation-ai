@@ -1,7 +1,8 @@
 "use client";
 
 import { useBlockSelected } from "@platejs/selection/react";
-import { PlateElement } from "platejs/react";
+import { TextApi } from "platejs";
+import { PlateElement, useReadOnly } from "platejs/react";
 import type * as React from "react";
 
 import { PresentationIcon } from "@/components/notebook/presentation/editor/custom-elements/presentation-icon";
@@ -47,6 +48,11 @@ export function CalloutElement({
   ...props
 }: React.ComponentProps<typeof PlateElement>) {
   const isBlockSelected = useBlockSelected();
+  const readOnly = useReadOnly();
+  const isEmpty = props.element.children.every((child) =>
+    TextApi.isText(child) ? child.text === "" : props.editor.api.isEmpty(child),
+  );
+  const bodyPlaceholder = !readOnly && isEmpty ? "Add text…" : undefined;
   const elementData = getCalloutElementData(props.element);
   const variant = getCalloutVariant(elementData.variant);
   const variantConfig = CALLOUT_VARIANTS[variant];
@@ -70,6 +76,16 @@ export function CalloutElement({
     if (!path) return;
 
     props.editor.tf.setNodes({ icon: iconName }, { at: path });
+  };
+
+  const handleEmptyBodyMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || event.shiftKey) return;
+
+    const path = props.editor.api.findPath(props.element);
+    if (!path) return;
+
+    event.preventDefault();
+    props.editor.tf.select(path, { edge: "start", focus: true });
   };
 
   return (
@@ -107,6 +123,7 @@ export function CalloutElement({
             !textColor && variantConfig.textClassName,
           )}
           style={{ color: textColor }}
+          contentEditable={false}
           defaultIcon={icon}
           onIconSelect={handleIconSelect}
           onIconRemove={() => handleIconSelect(variantConfig.icon)}
@@ -122,8 +139,12 @@ export function CalloutElement({
         <div
           className={cn(
             "min-w-0 max-w-[calc(100%-2rem)]",
+            bodyPlaceholder &&
+              "relative flex-1 cursor-text before:pointer-events-none before:absolute before:inset-x-0 before:opacity-60 before:content-[attr(data-placeholder)]",
             getCalloutTextAlignClass(alignment),
           )}
+          data-placeholder={bodyPlaceholder}
+          onMouseDown={bodyPlaceholder ? handleEmptyBodyMouseDown : undefined}
         >
           {children}
         </div>
