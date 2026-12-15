@@ -16,7 +16,7 @@ import {
   type InfographicOrientation,
   type InfographicSlideLayout,
 } from "@/lib/presentation/infographic-layout";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 
 const INFOGRAPHIC_MODEL = "google/gemini-3-flash-preview";
 
@@ -226,6 +226,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const body: unknown = await req.json();
 

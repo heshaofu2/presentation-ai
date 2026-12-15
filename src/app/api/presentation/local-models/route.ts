@@ -1,5 +1,5 @@
 import { createLogger } from "@/lib/observability/logger";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 import { NextResponse } from "next/server";
 
 interface LocalModelInfo {
@@ -154,6 +154,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!session.user.aiEnabled) return aiForbidden();
 
   const [ollamaModels, lmStudioModels] = await Promise.all([
     fetchOllamaModels(),

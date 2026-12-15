@@ -11,6 +11,8 @@ export function getSlidesToken(request: Request) {
 export function getSlidesUser(token: string) {
   return db.user.findUnique({
     where: {
+      hasAccess: true,
+      closedAt: null,
       slideImportTokenHash: createHash("sha256").update(token).digest("hex"),
     },
     select: { id: true },

@@ -289,10 +289,12 @@ export function InfographicGenerationPanel() {
             </Select>
           </div>
 
+          {!session?.user.aiEnabled && <p className="text-sm">此账号暂未开通 AI 生图。</p>}
           <Button
             className="h-12 w-full rounded-full text-base font-semibold"
             onClick={handleGenerate}
             disabled={
+              !session?.user.aiEnabled ||
               !prompt.trim() ||
               isGenerating ||
               (!currentSlideId && !boundUpdateElement)

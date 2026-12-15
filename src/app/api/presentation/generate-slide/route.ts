@@ -2,7 +2,7 @@ import { createUIMessageStreamResponse } from "ai";
 import { assertModelIsConfigured, modelPicker } from "@/lib/modelPicker";
 import { createLogger } from "@/lib/observability/logger";
 import { toUIMessageStream } from "@ai-sdk/langchain";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 import { PromptTemplate } from "@langchain/core/prompts";
 import { RunnableSequence } from "@langchain/core/runnables";
 import { NextResponse } from "next/server";
@@ -212,6 +212,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const {
       prompt,

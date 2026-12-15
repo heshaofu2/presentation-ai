@@ -3,7 +3,7 @@ import { z } from "zod";
 import { runEditorModel } from "@/lib/ai/editor-model";
 import { logger } from "@/lib/observability/server/logger";
 import { cardLayoutSchema } from "@/lib/presentation/card-edit-contract";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 
 const prompt = z.string().trim().min(1).max(4000);
 const requestSchema = z.discriminatedUnion("operation", [
@@ -29,12 +29,14 @@ const requestSchema = z.discriminatedUnion("operation", [
 ]);
 
 export async function POST(req: Request) {
-  if (!(await auth())?.user?.id) {
+  const session = await auth();
+  if (!session?.user?.id) {
     return Response.json(
       { error: "Sign in to use AI editing." },
       { status: 401 },
     );
   }
+  if (!session.user.aiEnabled) return aiForbidden();
 
   const parsed = requestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success || JSON.stringify(parsed.data).length > 40_000) {

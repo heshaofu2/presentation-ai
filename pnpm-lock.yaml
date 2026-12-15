@@ -19,7 +19,7 @@ importers:
     dependencies:
       '@ai-sdk/langchain':
         specifier: 2.0.122
-        version: 2.0.122(patch_hash=793c33c68014071cdc0c6cecb66d458c61b8eb2945c8db70312aef086859870f)(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76))(zod@3.25.76)
+        version: 2.0.122(patch_hash=793c33c68014071cdc0c6cecb66d458c61b8eb2945c8db70312aef086859870f)(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76))(zod@3.25.76)
       '@ai-sdk/openai':
         specifier: ^3.0.25
         version: 3.0.25(zod@3.25.76)
@@ -35,6 +35,12 @@ importers:
       '@ai-sdk/react':
         specifier: ^3.0.75
         version: 3.0.75(react@19.2.4)(zod@3.25.76)
+      '@alicloud/dypnsapi20170525':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@alicloud/openapi-core':
+        specifier: ^1.0.10
+        version: 1.0.10
       '@antv/infographic':
         specifier: 0.2.19
         version: 0.2.19(canvas@3.2.1)
@@ -88,19 +94,19 @@ importers:
         version: 3.10.0(react-hook-form@7.64.0(react@19.2.4))
       '@langchain/core':
         specifier: 1.1.42
-        version: 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+        version: 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       '@langchain/langgraph':
         specifier: ^1.2.3
-        version: 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
+        version: 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
       '@langchain/langgraph-checkpoint-postgres':
         specifier: ^1.0.1
-        version: 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))))
+        version: 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)))
       '@langchain/openai':
         specifier: 1.4.5
-        version: 1.4.5(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))
+        version: 1.4.5(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)
       '@langchain/pinecone':
         specifier: 1.0.1
-        version: 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@pinecone-database/pinecone@5.0.2)
+        version: 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@pinecone-database/pinecone@5.0.2)
       '@pinecone-database/pinecone':
         specifier: 5.0.2
         version: 5.0.2
@@ -370,7 +376,7 @@ importers:
         version: 3.10.1
       langchain:
         specifier: ^1.2.30
-        version: 1.2.30(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 1.2.30(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(ws@8.23.2)
       lodash.debounce:
         specifier: ^4.0.8
         version: 4.0.8
@@ -515,6 +521,9 @@ importers:
       sonner:
         specifier: ^1.7.4
         version: 1.7.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      svg-captcha:
+        specifier: 1.4.0
+        version: 1.4.0
       tailwind-merge:
         specifier: ^2.6.0
         version: 2.6.1
@@ -691,6 +700,54 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       react: ^18 || ~19.0.1 || ~19.1.2 || ^19.2.1
+
+  '@alicloud/credentials@2.4.8':
+    resolution: {integrity: sha512-KPRnFIF2pxNZTgKs8dvVFHe7uYoPMziCNSu162mej6a0OZ0O4zMoMO+h7htnlph3LXH73MoONlC3ShIKHZs2+g==}
+
+  '@alicloud/darabonba-array@0.1.2':
+    resolution: {integrity: sha512-ZPuQ+bJyjrd8XVVm55kl+ypk7OQoi1ZH/DiToaAEQaGvgEjrTcvQkg71//vUX/6cvbLIF5piQDvhrLb+lUEIPQ==}
+
+  '@alicloud/darabonba-encode-util@0.0.1':
+    resolution: {integrity: sha512-Sl5vCRVAYMqwmvXpJLM9hYoCHOMsQlGxaWSGhGWulpKk/NaUBArtoO1B0yHruJf1C5uHhEJIaylYcM48icFHgw==}
+
+  '@alicloud/darabonba-encode-util@0.0.2':
+    resolution: {integrity: sha512-mlsNctkeqmR0RtgE1Rngyeadi5snLOAHBCWEtYf68d7tyKskosXDTNeZ6VCD/UfrUu4N51ItO8zlpfXiOgeg3A==}
+
+  '@alicloud/darabonba-map@0.0.1':
+    resolution: {integrity: sha512-2ep+G3YDvuI+dRYVlmER1LVUQDhf9kEItmVB/bbEu1pgKzelcocCwAc79XZQjTcQGFgjDycf3vH87WLDGLFMlw==}
+
+  '@alicloud/darabonba-signature-util@0.0.4':
+    resolution: {integrity: sha512-I1TtwtAnzLamgqnAaOkN0IGjwkiti//0a7/auyVThdqiC/3kyafSAn6znysWOmzub4mrzac2WiqblZKFcN5NWg==}
+
+  '@alicloud/darabonba-string@1.0.3':
+    resolution: {integrity: sha512-NyWwrU8cAIesWk3uHL1Q7pTDTqLkCI/0PmJXC4/4A0MFNAZ9Ouq0iFBsRqvfyUujSSM+WhYLuTfakQXiVLkTMA==}
+
+  '@alicloud/dypnsapi20170525@3.0.0':
+    resolution: {integrity: sha512-d8CLIsjwrP7nD+e5BKdrcrMGqFXiS7lJKoNZ2KhVAS9IJGq+AKR628F6q4j3lOmP3DTzJj7CjlSMCpCxfc+SFQ==}
+
+  '@alicloud/endpoint-util@0.0.1':
+    resolution: {integrity: sha512-+pH7/KEXup84cHzIL6UJAaPqETvln4yXlD9JzlrqioyCSaWxbug5FUobsiI6fuUOpw5WwoB3fWAtGbFnJ1K3Yg==}
+
+  '@alicloud/gateway-pop@0.0.6':
+    resolution: {integrity: sha512-KF4I+JvfYuLKc3fWeWYIZ7lOVJ9jRW0sQXdXidZn1DKZ978ncfGf7i0LBfONGk4OxvNb/HD3/0yYhkgZgPbKtA==}
+
+  '@alicloud/gateway-pop@0.0.8':
+    resolution: {integrity: sha512-2vYabazWDmIHgJFOBmYGK7Nrii9dDdbw4Xnl1cehVyB5Ce99RZzjbwYN05DMhr20mOJVbM7N04DyLQucwBJZUA==}
+
+  '@alicloud/gateway-spi@0.0.8':
+    resolution: {integrity: sha512-KM7fu5asjxZPmrz9sJGHJeSU+cNQNOxW+SFmgmAIrITui5hXL2LB+KNRuzWmlwPjnuA2X3/keq9h6++S9jcV5g==}
+
+  '@alicloud/openapi-core@1.0.10':
+    resolution: {integrity: sha512-fcfU2LUEpBA7ocZ3c5Vvldt7ydIyYCZLSyCSJIvAtszGnPGjPpdiWlAV4hz91YmLMc/iTazWfoAtXNdoRB3z9Q==}
+
+  '@alicloud/openapi-util@0.3.3':
+    resolution: {integrity: sha512-vf0cQ/q8R2U7ZO88X5hDiu1yV3t/WexRj+YycWxRutkH/xVXfkmpRgps8lmNEk7Ar+0xnY8+daN2T+2OyB9F4A==}
+
+  '@alicloud/tea-typescript@1.8.0':
+    resolution: {integrity: sha512-CWXWaquauJf0sW30mgJRVu9aaXyBth5uMBCUc+5vKTK1zlgf3hIqRUjJZbjlwHwQ5y9anwcu18r48nOZb7l2QQ==}
+
+  '@alicloud/tea-util@1.4.11':
+    resolution: {integrity: sha512-HyPEEQ8F0WoZegiCp7sVdrdm6eBOB+GCvGl4182u69LDFktxfirGLcAx3WExUr1zFWkq2OSmBroTwKQ4w/+Yww==}
 
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
@@ -907,6 +964,9 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
+
+  '@darabonba/typescript@1.0.7':
+    resolution: {integrity: sha512-HjWbfswEMY0LsXFCpHwD9BL0OFCHsqS4EWZmgjwetTKfaV+dLugQtNwtwinqCkgwPMpGw/susjiGmrXMh9PT8w==}
 
   '@date-fns/tz@1.4.1':
     resolution: {integrity: sha512-P5LUNhtbj6YfI3iJjw5EL9eUAG6OitD0W3fWQcpQjDRc/QIsL0tRNuO1PcDvPccWL1fSTXXdE1ds+l95DV/OFA==}
@@ -3190,6 +3250,9 @@ packages:
   '@types/node-fetch@2.6.12':
     resolution: {integrity: sha512-8nneRWKCg3rMtF69nLQJnOYUcbafYeFSjqkw3jCRLsqkWFlHaoQrr5mXmofFGOx3DKn7UfmBMyov8ySvLRVldA==}
 
+  '@types/node@12.20.55':
+    resolution: {integrity: sha512-J8xLz7q2OFulZ2cyGTLE1TbbZcjpno7FaN6zdJNrgAdrJ+DZzh/uFR6YrTb4C+nXakvud8Q4+rbhoIWlYQbUFQ==}
+
   '@types/node@18.19.82':
     resolution: {integrity: sha512-s6RBC3H0JGG5Xm2IOP2R0KKNZL2s46UGZZ1r21EF3+qL377EwJ+Bnf9PMatFnYtmYMNnzVLodD6EN7FZw0Vbxg==}
 
@@ -3361,6 +3424,10 @@ packages:
 
   ag-charts-types@13.0.0:
     resolution: {integrity: sha512-mqOmKS0q4s2tt/C+CBG2Z+HWrSKYvRUCAlQzcKXKfARE3v/KdnBuxfjafa2c8ivElTTywdVdOe0q52Cow2Oggw==}
+
+  agent-base@6.0.2:
+    resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
+    engines: {node: '>= 6.0.0'}
 
   agent-base@7.1.4:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
@@ -4382,12 +4449,19 @@ packages:
   http-status-codes@2.3.0:
     resolution: {integrity: sha512-RJ8XvFvpPM/Dmc5SV+dC4y5PCeOhT3x1Hq0NU3rjGeg5a/CqlhZ7uudknPwZFz4aeAXDcbAyaeP7GAo9lvngtA==}
 
+  https-proxy-agent@5.0.1:
+    resolution: {integrity: sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA==}
+    engines: {node: '>= 6'}
+
   https-proxy-agent@7.0.6:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
 
   https@1.0.0:
     resolution: {integrity: sha512-4EC57ddXrkaF0x83Oj8sM6SLQHAWXw90Skqu2M4AEWENZ3F02dFJE/GARA8igO79tcgYqGrD7ae4f5L3um2lgg==}
+
+  httpx@2.3.3:
+    resolution: {integrity: sha512-k1qv94u1b6e+XKCxVbLgYlOypVP9MPGpnN5G/vxFf6tDO4V3xpz3d6FUOY/s8NtPgaq5RBVVgSB+7IHpVxMYzw==}
 
   humanize-ms@1.2.1:
     resolution: {integrity: sha512-Fl70vYtsAFb/C06PTS9dZBo7ihau+Tu/DNCk/OyHhea07S+aeMWpFFkUaXRa8fI+ScZbEI8dfSxwY7gxZ9SAVQ==}
@@ -4444,6 +4518,10 @@ packages:
   internmap@2.0.3:
     resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
     engines: {node: '>=12'}
+
+  ip-address@10.7.7:
+    resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
+    engines: {node: '>= 12'}
 
   is-alphabetical@2.0.1:
     resolution: {integrity: sha512-FWyyY60MeTNyeSRpkM2Iry0G9hpr7/9kD40mD/cGQEuilcZYS4okz8SN2Q6rLCJ8gbCt6fN+rC+6tMGS99LaxQ==}
@@ -4606,6 +4684,9 @@ packages:
 
   khroma@2.1.0:
     resolution: {integrity: sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==}
+
+  kitx@2.2.0:
+    resolution: {integrity: sha512-tBMwe6AALTBQJb0woQDD40734NKzb0Kzi3k7wQj9ar3AbP9oqhoVrdXPh7rk2r00/glIgd0YbToIUJsnxWMiIg==}
 
   kleur@4.1.5:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
@@ -5111,6 +5192,12 @@ packages:
   module-details-from-path@1.0.4:
     resolution: {integrity: sha512-EGWKgxALGMgzvxYF1UyGTy0HXX/2vHLkw6+NvDKW2jypWbHpjQuj4UMcqQWXHERJhVGKikolT06G3bcKe4fi7w==}
 
+  moment-timezone@0.5.48:
+    resolution: {integrity: sha512-f22b8LV1gbTO2ms2j2z13MuPogNoh5UzxL3nzNAYKGraILnbGc9NEE6dyiiiLv46DGRb8A4kg8UKWLjPthxBHw==}
+
+  moment@2.31.0:
+    resolution: {integrity: sha512-0acOTfMiWOheYS4eoWb80yYMb/JLvVv9SHbs2PehaDzfUG0Bw855SKyk0IKTnPGa5+U2bmi3W68l1+sGLX/pvw==}
+
   motion-dom@11.18.1:
     resolution: {integrity: sha512-g76KvA001z+atjfxczdRtw/RXOM3OMSdd1f4DL77qCTF/+avrRJiawSG4yDibEQ215sr9kpinSlX2pCTJ9zbhw==}
 
@@ -5330,6 +5417,10 @@ packages:
         optional: true
       zod:
         optional: true
+
+  opentype.js@0.7.3:
+    resolution: {integrity: sha512-Veui5vl2bLonFJ/SjX/WRWJT3SncgiZNnKUyahmXCc2sa1xXW15u3R/3TN5+JFiP7RsjK5ER4HA5eWaEmV9deA==}
+    hasBin: true
 
   optics-ts@2.4.1:
     resolution: {integrity: sha512-HaYzMHvC80r7U/LqAd4hQyopDezC60PO2qF5GuIwALut2cl5rK1VWHsqTp0oqoJJWjiv6uXKqsO+Q2OO0C3MmQ==}
@@ -6116,6 +6207,21 @@ packages:
   slick@1.12.2:
     resolution: {integrity: sha512-4qdtOGcBjral6YIBCWJ0ljFSKNLz9KkhbWtuGvUyRowl1kxfuE1x/Z/aJcaiilpb3do9bl5K7/1h9XC5wWpY/A==}
 
+  sm3@1.0.3:
+    resolution: {integrity: sha512-KyFkIfr8QBlFG3uc3NaljaXdYcsbRy1KrSfc4tsQV8jW68jAktGeOcifu530Vx/5LC+PULHT0Rv8LiI8Gw+c1g==}
+
+  smart-buffer@4.2.0:
+    resolution: {integrity: sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==}
+    engines: {node: '>= 6.0.0', npm: '>= 3.0.0'}
+
+  socks-proxy-agent@6.2.1:
+    resolution: {integrity: sha512-a6KW9G+6B3nWZ1yB8G7pJwL3ggLy1uTzKAgCb7ttblwqdz9fMGJUuTy3uFzEP48FAs9FLILlmzDlE2JJhVQaXQ==}
+    engines: {node: '>= 10'}
+
+  socks@2.8.11:
+    resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
+    engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
+
   sonner@1.7.4:
     resolution: {integrity: sha512-DIS8z4PfJRbIyfVFDVnK9rO3eYDtse4Omcm6bt0oEr5/jtLgysmjuBl1frJ9E/EQZrFmKx2A8m/s5s9CRXIzhw==}
     peerDependencies:
@@ -6182,6 +6288,10 @@ packages:
   supports-color@8.1.1:
     resolution: {integrity: sha512-MpUEN2OodtUzxvKQl72cUF7RQ5EiHsGvSsVG0ia9c5RbWGL2CI4C7EpPS8UTBIplnlzZiNuV56w+FuNxy3ty2Q==}
     engines: {node: '>=10'}
+
+  svg-captcha@1.4.0:
+    resolution: {integrity: sha512-/fkkhavXPE57zRRCjNqAP3txRCSncpMx3NnNZL7iEoyAtYwUjPhJxW6FQTQPG5UPEmCrbFoXS10C3YdJlW7PDg==}
+    engines: {node: '>=4.x'}
 
   swr@2.3.3:
     resolution: {integrity: sha512-dshNvs3ExOqtZ6kJBaAsabhPdHyeY4P2cKwRCniDVifBMoG/SVI7tfLWqPXriVspf2Rg4tPzXJTnwaihIeFw2A==}
@@ -6258,6 +6368,9 @@ packages:
 
   tiktok-video-element@0.1.1:
     resolution: {integrity: sha512-BaiVzvNz2UXDKTdSrXzrNf4q6Ecc+/utYUh7zdEu2jzYcJVDoqYbVfUl0bCfMoOeeAqg28vD/yN63Y3E9jOrlA==}
+
+  tiny-inflate@1.0.3:
+    resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
 
   tiny-invariant@1.3.1:
     resolution: {integrity: sha512-AD5ih2NlSssTCwsMznbvwMZpJ1cbhkGd2uueNxzv2jDlEeZdU04JQfRnggJQ8DrcVBGjAsCKwFBbDlVNtEMlzw==}
@@ -6619,6 +6732,26 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
+  xml2js@0.6.2:
+    resolution: {integrity: sha512-T4rieHaC1EXcES0Kxxj4JWgaUQHDk+qwHcYOCFHfiwKz7tOVPLq7Hjq9dM1WCMhylqMEfP7hMcOIChvotiZegA==}
+    engines: {node: '>=4.0.0'}
+
+  xmlbuilder@11.0.1:
+    resolution: {integrity: sha512-fDlsI/kFEx7gLvbecc0/ohLG50fugQp8ryHzMTuW9vSa1GJ0XYWKnhsUx7oie3G98+r56aTQIUB4kht42R3JvA==}
+    engines: {node: '>=4.0'}
+
   xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
 
@@ -6699,12 +6832,12 @@ snapshots:
       '@vercel/oidc': 3.1.0
       zod: 3.25.76
 
-  '@ai-sdk/langchain@2.0.122(patch_hash=793c33c68014071cdc0c6cecb66d458c61b8eb2945c8db70312aef086859870f)(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76))(zod@3.25.76)':
+  '@ai-sdk/langchain@2.0.122(patch_hash=793c33c68014071cdc0c6cecb66d458c61b8eb2945c8db70312aef086859870f)(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       ai: 6.0.116(zod@3.25.76)
     optionalDependencies:
-      '@langchain/langgraph': 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
+      '@langchain/langgraph': 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
     transitivePeerDependencies:
       - zod
 
@@ -6773,6 +6906,149 @@ snapshots:
       throttleit: 2.1.0
     transitivePeerDependencies:
       - zod
+
+  '@alicloud/credentials@2.4.8':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      httpx: 2.3.3
+      ini: 1.3.8
+      kitx: 2.2.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/darabonba-array@0.1.2':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/darabonba-encode-util@0.0.1':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      moment: 2.31.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/darabonba-encode-util@0.0.2':
+    dependencies:
+      moment: 2.31.0
+
+  '@alicloud/darabonba-map@0.0.1':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/darabonba-signature-util@0.0.4':
+    dependencies:
+      '@alicloud/darabonba-encode-util': 0.0.1
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/darabonba-string@1.0.3':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/dypnsapi20170525@3.0.0':
+    dependencies:
+      '@alicloud/gateway-pop': 0.0.8
+      '@alicloud/openapi-core': 1.0.10
+      '@darabonba/typescript': 1.0.7
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@alicloud/endpoint-util@0.0.1':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      kitx: 2.2.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/gateway-pop@0.0.6':
+    dependencies:
+      '@alicloud/credentials': 2.4.8
+      '@alicloud/darabonba-array': 0.1.2
+      '@alicloud/darabonba-encode-util': 0.0.2
+      '@alicloud/darabonba-map': 0.0.1
+      '@alicloud/darabonba-signature-util': 0.0.4
+      '@alicloud/darabonba-string': 1.0.3
+      '@alicloud/endpoint-util': 0.0.1
+      '@alicloud/gateway-spi': 0.0.8
+      '@alicloud/openapi-util': 0.3.3
+      '@alicloud/tea-typescript': 1.8.0
+      '@alicloud/tea-util': 1.4.11
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@alicloud/gateway-pop@0.0.8':
+    dependencies:
+      '@alicloud/credentials': 2.4.8
+      '@alicloud/darabonba-array': 0.1.2
+      '@alicloud/darabonba-encode-util': 0.0.2
+      '@alicloud/darabonba-map': 0.0.1
+      '@alicloud/darabonba-signature-util': 0.0.4
+      '@alicloud/darabonba-string': 1.0.3
+      '@alicloud/endpoint-util': 0.0.1
+      '@alicloud/gateway-spi': 0.0.8
+      '@alicloud/openapi-util': 0.3.3
+      '@alicloud/tea-typescript': 1.8.0
+      '@alicloud/tea-util': 1.4.11
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@alicloud/gateway-spi@0.0.8':
+    dependencies:
+      '@alicloud/credentials': 2.4.8
+      '@alicloud/tea-typescript': 1.8.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/openapi-core@1.0.10':
+    dependencies:
+      '@alicloud/credentials': 2.4.8
+      '@alicloud/gateway-pop': 0.0.6
+      '@alicloud/gateway-spi': 0.0.8
+      '@darabonba/typescript': 1.0.7
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@alicloud/openapi-util@0.3.3':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      '@alicloud/tea-util': 1.4.11
+      kitx: 2.2.0
+      sm3: 1.0.3
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
+
+  '@alicloud/tea-typescript@1.8.0':
+    dependencies:
+      '@types/node': 12.20.55
+      httpx: 2.3.3
+    transitivePeerDependencies:
+      - supports-color
+
+  '@alicloud/tea-util@1.4.11':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      '@darabonba/typescript': 1.0.7
+      kitx: 2.2.0
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
 
   '@alloc/quick-lru@5.2.0': {}
 
@@ -7077,6 +7353,22 @@ snapshots:
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
+
+  '@darabonba/typescript@1.0.7':
+    dependencies:
+      '@alicloud/tea-typescript': 1.8.0
+      https-proxy-agent: 5.0.1
+      httpx: 2.3.3
+      lodash: 4.18.1
+      moment: 2.31.0
+      moment-timezone: 0.5.48
+      socks-proxy-agent: 6.2.1
+      ws: 8.23.2
+      xml2js: 0.6.2
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
 
   '@date-fns/tz@1.4.1': {}
 
@@ -7410,7 +7702,7 @@ snapshots:
 
   '@kurkle/color@0.3.4': {}
 
-  '@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))':
+  '@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)':
     dependencies:
       '@cfworker/json-schema': 4.1.1
       '@standard-schema/spec': 1.1.0
@@ -7418,7 +7710,7 @@ snapshots:
       camelcase: 6.3.0
       decamelize: 1.2.0
       js-tiktoken: 1.0.19
-      langsmith: 0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      langsmith: 0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 3.25.76
@@ -7429,35 +7721,35 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint-postgres@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))))':
+  '@langchain/langgraph-checkpoint-postgres@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)))':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
-      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
       pg: 8.20.0
     transitivePeerDependencies:
       - pg-native
 
-  '@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))':
+  '@langchain/langgraph-checkpoint@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       uuid: 10.0.0
 
-  '@langchain/langgraph-sdk@1.7.4(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@langchain/langgraph-sdk@1.7.4(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@types/json-schema': 7.0.15
       p-queue: 9.1.0
       p-retry: 7.1.1
       uuid: 13.0.0
     optionalDependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
 
-  '@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)':
+  '@langchain/langgraph@1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
-      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))
-      '@langchain/langgraph-sdk': 1.7.4(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.7.4(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@standard-schema/spec': 1.1.0
       uuid: 10.0.0
       zod: 3.25.76
@@ -7468,18 +7760,18 @@ snapshots:
       - svelte
       - vue
 
-  '@langchain/openai@1.4.5(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))':
+  '@langchain/openai@1.4.5(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       js-tiktoken: 1.0.19
-      openai: 6.39.1(zod@3.25.76)
+      openai: 6.39.1(ws@8.23.2)(zod@3.25.76)
       zod: 3.25.76
     transitivePeerDependencies:
       - ws
 
-  '@langchain/pinecone@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@pinecone-database/pinecone@5.0.2)':
+  '@langchain/pinecone@1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@pinecone-database/pinecone@5.0.2)':
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       '@pinecone-database/pinecone': 5.0.2
       flat: 5.0.2
       uuid: 10.0.0
@@ -9507,6 +9799,8 @@ snapshots:
       '@types/node': 20.19.19
       form-data: 4.0.2
 
+  '@types/node@12.20.55': {}
+
   '@types/node@18.19.82':
     dependencies:
       undici-types: 5.26.5
@@ -9718,6 +10012,12 @@ snapshots:
       react: 19.2.4
 
   ag-charts-types@13.0.0: {}
+
+  agent-base@6.0.2:
+    dependencies:
+      debug: 4.4.0
+    transitivePeerDependencies:
+      - supports-color
 
   agent-base@7.1.4: {}
 
@@ -10718,6 +11018,13 @@ snapshots:
 
   http-status-codes@2.3.0: {}
 
+  https-proxy-agent@5.0.1:
+    dependencies:
+      agent-base: 6.0.2
+      debug: 4.4.0
+    transitivePeerDependencies:
+      - supports-color
+
   https-proxy-agent@7.0.6:
     dependencies:
       agent-base: 7.1.4
@@ -10726,6 +11033,13 @@ snapshots:
       - supports-color
 
   https@1.0.0: {}
+
+  httpx@2.3.3:
+    dependencies:
+      '@types/node': 20.19.19
+      debug: 4.4.0
+    transitivePeerDependencies:
+      - supports-color
 
   humanize-ms@1.2.1:
     dependencies:
@@ -10769,8 +11083,7 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  ini@1.3.8:
-    optional: true
+  ini@1.3.8: {}
 
   input-otp@1.4.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
@@ -10780,6 +11093,8 @@ snapshots:
   internmap@1.0.1: {}
 
   internmap@2.0.3: {}
+
+  ip-address@10.7.7: {}
 
   is-alphabetical@2.0.1: {}
 
@@ -10896,14 +11211,18 @@ snapshots:
 
   khroma@2.1.0: {}
 
+  kitx@2.2.0:
+    dependencies:
+      '@types/node': 22.18.8
+
   kleur@4.1.5: {}
 
-  langchain@1.2.30(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  langchain@1.2.30(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(ws@8.23.2):
     dependencies:
-      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
-      '@langchain/langgraph': 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
-      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)))
-      langsmith: 0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76))
+      '@langchain/core': 1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/langgraph': 1.2.3(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(zod@3.25.76)
+      '@langchain/langgraph-checkpoint': 1.0.1(@langchain/core@1.1.42(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
+      langsmith: 0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       uuid: 11.1.0
       zod: 3.25.76
     transitivePeerDependencies:
@@ -10919,7 +11238,7 @@ snapshots:
       - ws
       - zod-to-json-schema
 
-  langsmith@0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(zod@3.25.76)):
+  langsmith@0.5.11(@opentelemetry/api@1.9.0)(openai@6.39.1(ws@8.23.2)(zod@3.25.76))(ws@8.23.2):
     dependencies:
       '@types/uuid': 10.0.0
       chalk: 5.6.2
@@ -10929,7 +11248,8 @@ snapshots:
       uuid: 10.0.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.0
-      openai: 6.39.1(zod@3.25.76)
+      openai: 6.39.1(ws@8.23.2)(zod@3.25.76)
+      ws: 8.23.2
 
   layout-base@1.0.2: {}
 
@@ -11753,6 +12073,12 @@ snapshots:
 
   module-details-from-path@1.0.4: {}
 
+  moment-timezone@0.5.48:
+    dependencies:
+      moment: 2.31.0
+
+  moment@2.31.0: {}
+
   motion-dom@11.18.1:
     dependencies:
       motion-utils: 11.18.1
@@ -11931,9 +12257,14 @@ snapshots:
 
   open-color@1.9.1: {}
 
-  openai@6.39.1(zod@3.25.76):
+  openai@6.39.1(ws@8.23.2)(zod@3.25.76):
     optionalDependencies:
+      ws: 8.23.2
       zod: 3.25.76
+
+  opentype.js@0.7.3:
+    dependencies:
+      tiny-inflate: 1.0.3
 
   optics-ts@2.4.1: {}
 
@@ -12797,6 +13128,23 @@ snapshots:
 
   slick@1.12.2: {}
 
+  sm3@1.0.3: {}
+
+  smart-buffer@4.2.0: {}
+
+  socks-proxy-agent@6.2.1:
+    dependencies:
+      agent-base: 6.0.2
+      debug: 4.4.0
+      socks: 2.8.11
+    transitivePeerDependencies:
+      - supports-color
+
+  socks@2.8.11:
+    dependencies:
+      ip-address: 10.7.7
+      smart-buffer: 4.2.0
+
   sonner@1.7.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
       react: 19.2.4
@@ -12845,6 +13193,10 @@ snapshots:
   supports-color@8.1.1:
     dependencies:
       has-flag: 4.0.0
+
+  svg-captcha@1.4.0:
+    dependencies:
+      opentype.js: 0.7.3
 
   swr@2.3.3(react@19.2.4):
     dependencies:
@@ -12917,6 +13269,8 @@ snapshots:
   throttleit@2.1.0: {}
 
   tiktok-video-element@0.1.1: {}
+
+  tiny-inflate@1.0.3: {}
 
   tiny-invariant@1.3.1: {}
 
@@ -13276,6 +13630,15 @@ snapshots:
 
   wrappy@1.0.2:
     optional: true
+
+  ws@8.23.2: {}
+
+  xml2js@0.6.2:
+    dependencies:
+      sax: 1.2.1
+      xmlbuilder: 11.0.1
+
+  xmlbuilder@11.0.1: {}
 
   xmlchars@2.2.0: {}
 

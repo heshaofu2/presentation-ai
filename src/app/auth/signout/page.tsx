@@ -1,5 +1,6 @@
 "use client";
 
+import { returnPath } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,7 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 export default function SignOut() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/";
+  const callbackUrl = returnPath(searchParams.get("callbackUrl"));
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl });

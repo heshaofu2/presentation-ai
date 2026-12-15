@@ -70,8 +70,8 @@ export async function searchGoogleImages(query: string): Promise<{
 }> {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return { success: false, error: "You must be logged in to get images" };
+    if (!session?.user?.aiEnabled) {
+      return { success: false, error: "Sign in with AI access to search for images" };
     }
 
     if (!env.GOOGLE_CUSTOM_SEARCH_API_KEY || !env.SEARCH_ENGINE_CX) {
@@ -128,8 +128,8 @@ export async function getImageFromGoogle(
 ): Promise<{ success: boolean; imageUrl?: string; error?: string }> {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return { success: false, error: "You must be logged in to get images" };
+    if (!session?.user?.aiEnabled) {
+      return { success: false, error: "Sign in with AI access to search for images" };
     }
 
     const res = await searchGoogleImages(query);

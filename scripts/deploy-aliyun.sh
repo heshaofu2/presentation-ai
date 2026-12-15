@@ -134,6 +134,9 @@ trial=( "${base[@]}" -f "$work/release.yaml" )
 docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-revisions.sql |
   "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
+docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/phone-accounts.sql |
+  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
 # Exercise the new image with the existing database before changing Caddy's upstream.
 if docker container inspect "$candidate" >/dev/null 2>&1; then
   docker rm --force "$candidate" >/dev/null

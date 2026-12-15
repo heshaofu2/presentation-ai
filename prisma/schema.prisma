@@ -47,6 +47,16 @@ model User {
   slideImportTokenHash       String?                     @unique
   password                   String?
   emailVerified              DateTime?
+  phone                      String?                     @unique
+  phoneVerifiedAt            DateTime?
+  locale                     String                      @default("zh-CN")
+  dataRegion                 String                      @default("CN")
+  aiEnabled                  Boolean                     @default(false)
+  sessionVersion             Int                         @default(0)
+  consentVersion             String?
+  consentAt                  DateTime?
+  closureRequestedAt         DateTime?
+  closedAt                   DateTime?
   image                      String?
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @default(now()) @updatedAt
@@ -65,6 +75,24 @@ model User {
   favoritePresentationThemes FavoritePresentationTheme[]
   presentationThemeLikes     PresentationThemeLike[]
   fontPairs                  FontPair[]
+}
+
+model SmsChallenge {
+  id        String   @id
+  phoneKey  String
+  ipKey     String
+  scope     String
+  state     String
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+model SmsCaptcha {
+  key        String   @id
+  answerHash String
+  expiresAt  DateTime @db.Timestamptz(3)
 }
 
 model CredentialLoginAttempt {

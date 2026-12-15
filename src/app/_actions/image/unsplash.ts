@@ -39,8 +39,8 @@ export async function getImageFromUnsplash(
   const session = await auth();
 
   // Check if user is authenticated
-  if (!session?.user?.id) {
-    return { success: false, error: "You must be logged in to get images" };
+  if (!session?.user?.aiEnabled) {
+    return { success: false, error: "Sign in with AI access to search for images" };
   }
 
   const unsplashConfig = requireOptionalIntegration({

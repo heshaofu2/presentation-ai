@@ -10,7 +10,8 @@ import {
 import { createPresentationGraph } from "@/ai/agents/presentation/createAgent";
 import { getLatestUserMessage } from "@/lib/ai/uiMessageParts";
 import { logger } from "@/lib/observability/server/logger";
-import { auth } from "@/server/auth";
+import { canEditDocument } from "@/server/share/authorization";
+import { aiForbidden, auth } from "@/server/auth";
 
 type PresentationStreamOptions = Parameters<
   ReturnType<typeof createPresentationGraph>["stream"]
@@ -53,6 +54,11 @@ export async function POST(req: Request) {
       });
       return new Response("Unauthorized", { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
+
+    if (typeof id !== "string" || !(await canEditDocument(id, {
+      userId: session.user.id, userEmail: session.user.email ?? null,
+    }))) return new Response("Not found", { status: 404 });
 
     span.annotate({
       "allweone.thread.id": `presentation:${id}`,

@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountMenu } from "@/components/account/AccountMenu";
 import { Palette } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useSession } from "next-auth/react";
@@ -43,11 +44,12 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   );
   const pathname = usePathname();
 
-  const isPresentationPage =
+  const isUtility = pathname === "/presentation/cli" || pathname === "/presentation/account";
+  const isPresentationPage = !isUtility &&
     (pathname.startsWith("/presentation/") ||
       pathname.startsWith("/share/presentation/")) &&
     !pathname.includes("generate");
-  const showPresentationTitle = pathname !== "/presentation";
+  const showPresentationTitle = !isUtility && pathname !== "/presentation";
 
   const isLoggedOut = status === "unauthenticated";
   const showBrand = isLoggedOut;
@@ -176,6 +178,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
 
         {/* Present button - Only in presentation page, not outline */}
         {isPresentationPage && <PresentButton />}
+        {!isPresenting && <AccountMenu />}
 
       </div>
     </header>

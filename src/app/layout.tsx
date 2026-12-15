@@ -1,7 +1,7 @@
 import NextAuthProvider from "@/provider/NextAuthProvider";
 import TanStackQueryProvider from "@/provider/TanstackProvider";
 import { ThemeProvider } from "@/provider/theme-provider";
-import { GlobalGenerationManagers } from "@/components/notebook/GlobalGenerationManagers";
+import { AccountBoundary } from "@/provider/AccountBoundary";
 import "@/styles/globals.css";
 import { type Metadata } from "next";
 import { Inter } from "next/font/google";
@@ -25,8 +25,7 @@ export default async function RootLayout({
         <html lang="en" suppressHydrationWarning>
           <body className={`${inter.className} antialiased`}>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-              {children}
-              <GlobalGenerationManagers />
+              <AccountBoundary>{children}</AccountBoundary>
             </ThemeProvider>
           </body>
         </html>

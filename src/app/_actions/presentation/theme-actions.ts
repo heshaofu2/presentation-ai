@@ -4,6 +4,7 @@ import * as z from "zod";
 
 import { presentationThemeStyleDataSchema } from "@/lib/presentation/theme-schema";
 import { auth } from "@/server/auth";
+import { readableTheme } from "@/server/share/authorization";
 import { db } from "@/server/db";
 
 // Schema for creating/updating a theme
@@ -337,8 +338,9 @@ export async function getPublicCustomThemes() {
 // Get a single theme by ID
 export async function getCustomThemeById(themeId: string) {
   try {
+    const session = await auth();
     const theme = await db.presentationTheme.findUnique({
-      where: { id: themeId },
+      where: { id: themeId, ...readableTheme(session?.user.id) },
       include: {
         user: {
           select: {

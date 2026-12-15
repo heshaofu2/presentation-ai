@@ -34,6 +34,7 @@ COPY --from=release-build --chown=node:node /app/.next/static ./.next/static
 
 COPY --from=release-build --chown=node:node /app/prisma/maintenance ./prisma/maintenance
 COPY --from=release-build --chown=node:node /app/scripts/presentation-history.sh ./scripts/presentation-history.sh
+COPY --from=release-build --chown=node:node /app/scripts/account.mjs ./scripts/account.mjs
 
 USER node
 EXPOSE 3000

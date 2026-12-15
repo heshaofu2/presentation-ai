@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { templates } from "@/constants/antv-templates";
 import { modelPicker } from "@/lib/modelPicker";
 import { logger } from "@/lib/observability/server/logger";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 
 const INFOGRAPHIC_MODEL = "google/gemini-3-flash-preview";
 
@@ -203,6 +203,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const { currentSyntax, prompt } = (await req.json()) as {
       currentSyntax: string;
