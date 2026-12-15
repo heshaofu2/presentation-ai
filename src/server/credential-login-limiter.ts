@@ -6,11 +6,15 @@ import { db } from "@/server/db";
 const maxFailures = 5;
 const windowMinutes = 15;
 
-export async function reserveCredentialAttempt(request: Request) {
+export function loginClient(request: Request) {
   const forwardedIp = env.PRESENTATION_TRUST_LOGIN_PROXY === "1"
     ? request.headers.get("x-forwarded-for")?.trim()
     : undefined;
-  const key = forwardedIp && isIP(forwardedIp) ? forwardedIp : "shared";
+  return forwardedIp && isIP(forwardedIp) ? forwardedIp : "shared";
+}
+
+export async function reserveCredentialAttempt(request: Request) {
+  const key = loginClient(request);
 
   // Reserve a slot before hashing so concurrent failures cannot exceed the limit.
   const [attempt] = await db.$queryRaw<{ key: string; expiresAt: Date }[]>`

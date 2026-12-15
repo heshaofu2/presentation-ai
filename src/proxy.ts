@@ -3,15 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
   const session = await auth();
-  const isAuthPage = request.nextUrl.pathname.startsWith("/auth");
+  const isAuthPage = request.nextUrl.pathname.startsWith("/auth/");
 
   // Always redirect from root to /presentation
   if (request.nextUrl.pathname === "/") {
     return NextResponse.redirect(new URL("/presentation", request.url));
   }
 
-  // If user is on auth page but already signed in, redirect to home page
-  if (isAuthPage && session) {
+  if (request.nextUrl.pathname === "/auth/signin" && session) {
     return NextResponse.redirect(new URL("/presentation", request.url));
   }
 
@@ -25,6 +24,12 @@ export async function proxy(request: NextRequest) {
         request.url,
       ),
     );
+  }
+
+  const path = request.nextUrl.pathname;
+  if (session && !session.user.aiEnabled &&
+      (path === "/presentation/create" || path.startsWith("/presentation/generate/"))) {
+    return NextResponse.redirect(new URL("/presentation", request.url));
   }
 
   return NextResponse.next();

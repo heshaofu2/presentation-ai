@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useTheme } from "next-themes";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInView } from "react-intersection-observer";
@@ -1011,6 +1012,7 @@ function PresentationProjectFilesSection({
 export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
   const { resolvedTheme } = useTheme();
   const [documentTypeFilter, setDocumentTypeFilter] =
     useState<PresentationDocumentTypeFilterValue>(
@@ -1453,6 +1455,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
 
   return (
     <NotebookPageLayout>
+      {session?.user.aiEnabled ? <>
       <GreetingSection />
 
       <NotebookInputBox
@@ -1538,6 +1541,13 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
 
         </div>
       </NotebookInputBox>
+      </> : <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6">
+        <div>
+          <h1 className="text-xl font-semibold">我的文稿</h1>
+          <p className="mt-1 text-sm text-muted-foreground">创建空白文稿，或通过 <a className="underline" href="/presentation/cli">Skill 导入</a> 已有内容。</p>
+        </div>
+        <Button disabled={isCreatingBlank} onClick={() => void handleCreateBlank()}>新建空白文稿</Button>
+      </div>}
 
       <PresentationProjectFilesSection
         files={fileItems}

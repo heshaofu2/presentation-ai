@@ -59,3 +59,7 @@ export async function getDocumentAccessForUser(
 
   return { canRead, canEdit };
 }
+
+export function readableTheme(userId?: string) {
+  return { OR: [{ isPublic: true }, { isAdmin: true }, ...(userId ? [{ userId }] : [])] };
+}

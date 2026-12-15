@@ -1381,6 +1381,7 @@ export const usePresentationState = create<PresentationState>()(
     }),
     {
       name: "presentation-state",
+      skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         attachedFiles: state.attachedFiles,

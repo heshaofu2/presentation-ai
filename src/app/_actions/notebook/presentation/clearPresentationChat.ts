@@ -1,6 +1,7 @@
 "use server";
 
 import { logger } from "@/lib/observability/server/logger";
+import { canEditDocument } from "@/server/share/authorization";
 import { auth } from "@/server/auth";
 
 export async function clearPresentationChat(presentationId: string) {
@@ -15,11 +16,12 @@ export async function clearPresentationChat(presentationId: string) {
 
   try {
     const session = await auth();
-    if (!session?.user) {
+    if (!session?.user.aiEnabled || !(await canEditDocument(presentationId, {
+      userId: session.user.id, userEmail: session.user.email ?? null,
+    }))) {
       throw new Error("Unauthorized");
     }
 
-    void presentationId;
     return { success: true };
   } catch (error) {
     span.error(error);

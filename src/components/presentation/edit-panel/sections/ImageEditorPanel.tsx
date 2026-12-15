@@ -1,5 +1,7 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+
 import {
   Clapperboard,
   Globe,
@@ -68,6 +70,7 @@ const TAB_OPTIONS: {
 ];
 
 export function ImageEditorPanel() {
+  const aiEnabled = useSession().data?.user.aiEnabled;
   const { saveImmediately } = useDebouncedSave();
 
   const slides = usePresentationState((s) => s.slides);
@@ -108,9 +111,12 @@ export function ImageEditorPanel() {
   };
 
   // Local state for current tab
-  const [currentMode, setCurrentMode] = useState<ImageEditorMode>(
+  const [selectedMode, setCurrentMode] = useState<ImageEditorMode>(
     initialMode ?? (element.embedType ? "embed" : "generate"),
   );
+
+  const currentMode = !aiEnabled && (selectedMode === "generate" || selectedMode === "search")
+    ? "your-images" : selectedMode;
 
   // Sync mode when imageEditorInitialMode changes
   useEffect(() => {
@@ -411,7 +417,7 @@ export function ImageEditorPanel() {
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            {TAB_OPTIONS.map((tab) => (
+            {TAB_OPTIONS.filter(tab => aiEnabled || (tab.value !== "generate" && tab.value !== "search")).map((tab) => (
               <SelectItem
                 key={tab.value}
                 value={tab.value}

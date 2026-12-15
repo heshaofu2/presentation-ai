@@ -23,8 +23,8 @@ export async function generateImageAction(
   const session = await auth();
 
   // Check if user is authenticated
-  if (!session?.user?.id) {
-    throw new Error("You must be logged in to generate images");
+  if (!session?.user?.aiEnabled) {
+    throw new Error("Sign in with AI access to generate images");
   }
 
   try {

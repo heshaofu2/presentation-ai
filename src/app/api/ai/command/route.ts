@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { runEditorModel } from "@/lib/ai/editor-model";
 import { logger } from "@/lib/observability/server/logger";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 
 const requestSchema = z.object({
   prompt: z.string().trim().min(1).max(4000),
@@ -13,9 +13,11 @@ const requestSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!(await auth())?.user?.id) {
+  const session = await auth();
+  if (!session?.user?.id) {
     return new Response("Sign in to use AI editing.", { status: 401 });
   }
+  if (!session.user.aiEnabled) return aiForbidden();
 
   const parsed = requestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

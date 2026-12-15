@@ -75,14 +75,14 @@ export async function generateInfographicImageAction({
 
   const session = await auth();
 
-  if (!session?.user?.id) {
+  if (!session?.user?.aiEnabled) {
     span.annotate({
       "allweone.server.image_generation.authorized": false,
     });
     span.end();
     return {
       success: false,
-      error: "You must be logged in to generate infographics",
+      error: "Sign in with AI access to generate infographics",
     };
   }
 

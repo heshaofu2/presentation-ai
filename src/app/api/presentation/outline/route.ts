@@ -10,7 +10,7 @@ import {
 } from "@/lib/modelPicker";
 import { createLogger } from "@/lib/observability/logger";
 import { logger } from "@/lib/observability/server/logger";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 import { toBaseMessages, toUIMessageStream } from "@ai-sdk/langchain";
 import {
   createUIMessageStreamResponse,
@@ -197,6 +197,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const request = (await req.json()) as OutlineRequest;
     const { messages = [] } = request;

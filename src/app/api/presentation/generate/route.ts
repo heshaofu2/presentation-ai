@@ -14,7 +14,7 @@ import {
   presentationGenerationPromptTemplate,
   type PresentationGenerationPromptInput,
 } from "@/lib/presentation/generation-prompt";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 
 type SlidesRequest = Omit<PresentationGenerationPromptInput, "currentDate"> & {
   modelId?: string;
@@ -35,6 +35,7 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const request = (await req.json()) as SlidesRequest;
     const { modelId, modelProvider = "openai" } = request;

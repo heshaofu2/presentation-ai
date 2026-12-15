@@ -41,7 +41,7 @@ const until = async (check, msg) => {
 try {
   const ctx = await browser.newContext();
   const login = await ctx.newPage();
-  await login.goto(origin + "/auth/signin?callbackUrl=/presentation/test-1");
+  await login.goto(origin + "/auth/signin?lang=en&callbackUrl=/presentation/test-1");
   await login.getByLabel("Email").fill("test@example.test");
   await login.getByLabel("Password").fill("local-only-test-password");
   await login.getByRole("button", { name: "Sign in", exact: true }).click();

@@ -1,6 +1,7 @@
 "use server";
 
 import { getImageFromUnsplash as getSingleUnsplashImage } from "@/app/_actions/image/unsplash";
+import { auth } from "@/server/auth";
 import { env } from "@/env";
 import { requireOptionalIntegration } from "@/lib/env/optional-integrations";
 
@@ -39,6 +40,7 @@ export async function searchUnsplashImages(
   perPage = 30,
   page = 1,
 ): Promise<{ success: boolean; images?: UnsplashImageResult[]; error?: string }> {
+  if (!(await auth())?.user.aiEnabled) return { success: false, error: "AI access required" };
   const unsplashConfig = requireOptionalIntegration({
     integration: "Unsplash",
     envVar: "UNSPLASH_ACCESS_KEY",
@@ -91,6 +93,9 @@ export async function searchUnsplashImages(
 }
 
 export async function triggerUnsplashDownload(downloadLocation: string) {
+  if (!(await auth())?.user.aiEnabled || !downloadLocation.startsWith("https://api.unsplash.com/")) {
+    return { success: false };
+  }
   const unsplashConfig = requireOptionalIntegration({
     integration: "Unsplash",
     envVar: "UNSPLASH_ACCESS_KEY",
@@ -119,6 +124,7 @@ export async function getTrendingUnsplashImages(
   perPage = 30,
   page = 1,
 ): Promise<{ success: boolean; images?: UnsplashImageResult[]; error?: string }> {
+  if (!(await auth())?.user.aiEnabled) return { success: false, error: "AI access required" };
   const unsplashConfig = requireOptionalIntegration({
     integration: "Unsplash",
     envVar: "UNSPLASH_ACCESS_KEY",

@@ -1,3 +1,6 @@
+import { maskedPhone } from "@/lib/account";
+import { smsEnabled } from "@/server/aliyun-sms";
+import { loginWithSms } from "@/server/sms";
 import { env } from "@/env";
 import {
   releaseCredentialAttempt,
@@ -10,7 +13,6 @@ import NextAuth, {
   CredentialsSignin,
   type DefaultSession,
   type NextAuthConfig,
-  type Session,
 } from "next-auth";
 import { type Adapter } from "next-auth/adapters";
 import Credentials from "next-auth/providers/credentials";
@@ -23,12 +25,17 @@ declare module "next-auth" {
       location?: string;
       role: string;
       isAdmin: boolean;
+      aiEnabled: boolean;
+      maskedPhone: string | null;
+      locale: string;
+      sessionVersion: number;
     } & DefaultSession["user"];
   }
 
   interface User {
     hasAccess: boolean;
     role: string;
+    sessionVersion?: number;
   }
 }
 
@@ -37,11 +44,34 @@ class CredentialLoginRateLimit extends CredentialsSignin {
 }
 
 const providers: NextAuthConfig["providers"] = [];
-if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+if (
+  process.env.PRESENTATION_GOOGLE_LOGIN === "1" &&
+  env.GOOGLE_CLIENT_ID &&
+  env.GOOGLE_CLIENT_SECRET
+) {
   providers.push(
     GoogleProvider({
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
+    }),
+  );
+}
+
+if (smsEnabled()) {
+  providers.push(
+    Credentials({
+      id: "sms",
+      name: "SMS",
+      credentials: { phone: {}, challenge: {}, code: {}, locale: {}, policy: {} },
+      async authorize(input) {
+        try {
+          return await loginWithSms(input);
+        } catch {
+          // Auth.js normally logs the original exception, which may contain PII.
+          console.warn("SMS sign-in failed");
+          return null;
+        }
+      },
     }),
   );
 }
@@ -81,11 +111,13 @@ if (env.PRESENTATION_PASSWORD_LOGIN === "1") {
             role: true,
             hasAccess: true,
             password: true,
+            closedAt: true,
+            sessionVersion: true,
           },
         });
 
         const matches = await verifyPassword(password, user?.password);
-        if (!matches || !user?.hasAccess) return null;
+        if (!matches || !user?.hasAccess || user.closedAt) return null;
 
         await releaseCredentialAttempt(attempt);
         return {
@@ -95,6 +127,7 @@ if (env.PRESENTATION_PASSWORD_LOGIN === "1") {
           image: user.image,
           role: user.role,
           hasAccess: user.hasAccess,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -107,69 +140,74 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
-      if (user) {
-        token.id = user.id;
-        token.hasAccess = user.hasAccess;
-        token.name = user.name;
-        token.image = user.image;
-        token.picture = user.image;
-        token.location = (user as Session["user"]).location;
-        token.role = user.role;
-        token.isAdmin = user.role === "ADMIN";
-      }
-
-      // Handle updates
-      if (trigger === "update" && (session as Session)?.user) {
-        const user = await db.user.findUnique({
-          where: { id: token.id as string },
-          select: { hasAccess: true, role: true },
-        });
-        if (session) {
-          token.name = (session as Session).user.name;
-          token.image = (session as Session).user.image;
-          token.picture = (session as Session).user.image;
-          token.location = (session as Session).user.location;
-          token.role = (session as Session).user.role;
-          token.isAdmin = (session as Session).user.role === "ADMIN";
-        }
-        if (user) {
-          token.hasAccess = user?.hasAccess ?? false;
-          token.role = user.role;
-          token.isAdmin = user.role === "ADMIN";
-        }
-      }
-
+    async jwt({ token, user, account }) {
+      const id = user?.id ?? token.id;
+      if (typeof id !== "string") return null;
+      const current = await db.user.findUnique({
+        where: { id },
+        select: {
+          sessionVersion: true,
+          role: true,
+          hasAccess: true,
+          aiEnabled: true,
+          phone: true,
+          locale: true,
+          closedAt: true,
+          name: true,
+          image: true,
+          location: true,
+        },
+      });
+      if (!current?.hasAccess || current.closedAt) return null;
+      // Tokens issued before the migration belong to version zero only.
+      if ((user?.sessionVersion ?? token.sessionVersion ?? 0) !== current.sessionVersion)
+        return null;
+      const method = account?.provider ?? token.method;
+      if (current.role === "ADMIN" && method && method !== "credentials") return null;
+      token.id = id;
+      token.method = method;
+      token.sessionVersion = current.sessionVersion;
+      token.role = current.role;
+      token.aiEnabled = current.aiEnabled || current.role === "ADMIN";
+      token.maskedPhone = maskedPhone(current.phone);
+      token.locale = current.locale;
+      token.name = current.name;
+      token.picture = current.image;
+      token.location = current.location;
       return token;
     },
     async session({ session, token }) {
       session.user.id = token.id as string;
-      session.user.hasAccess = token.hasAccess as boolean;
+      session.user.hasAccess = true;
       session.user.location = token.location as string;
       session.user.role = token.role as string;
       session.user.isAdmin = token.role === "ADMIN";
+      session.user.aiEnabled = token.aiEnabled === true;
+      session.user.maskedPhone = token.maskedPhone as string | null;
+      session.user.locale = token.locale as string;
+      session.user.sessionVersion = token.sessionVersion as number;
       return session;
     },
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        const dbUser = await db.user.findUnique({
-          where: { email: user.email! },
-          select: { id: true, hasAccess: true, role: true },
-        });
-
-        if (dbUser) {
-          user.hasAccess = dbUser.hasAccess;
-          user.role = dbUser.role;
-        } else {
-          user.hasAccess = false;
-          user.role = "USER";
-        }
-      }
-
+      if (account?.provider !== "google") return true;
+      const linked = await db.account.findUnique({
+        where: {
+          provider_providerAccountId: {
+            provider: account.provider,
+            providerAccountId: account.providerAccountId,
+          },
+        },
+        select: { user: { select: { hasAccess: true, role: true, sessionVersion: true } } },
+      });
+      if (!linked?.user.hasAccess || linked.user.role === "ADMIN") return false;
+      user.sessionVersion = linked.user.sessionVersion;
       return true;
     },
   },
-
   adapter: PrismaAdapter(db) as Adapter,
   providers,
 });
+
+export function aiForbidden() {
+  return Response.json({ error: "AI access is disabled for this account." }, { status: 403 });
+}

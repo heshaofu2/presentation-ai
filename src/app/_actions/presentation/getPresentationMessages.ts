@@ -2,6 +2,7 @@
 
 import { createPresentationGraph } from "@/ai/agents/presentation/createAgent";
 import { ensureCheckpointerSetup } from "@/ai/lib/postgres";
+import { canEditDocument } from "@/server/share/authorization";
 import { auth } from "@/server/auth";
 import { toHydratedUiMessages } from "@/server/ai/chatMessages";
 import { type UIMessage } from "ai";
@@ -23,7 +24,9 @@ export async function getPresentationMessages(
 ): Promise<UIMessage[]> {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session?.user.aiEnabled || !(await canEditDocument(presentationId, {
+      userId: session.user.id, userEmail: session.user.email ?? null,
+    }))) {
     throw new Error("Unauthorized");
   }
 

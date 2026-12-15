@@ -192,6 +192,8 @@ export function SharedGenerateControls({
     }
   };
 
+  if (!session?.user.aiEnabled) return <p className="text-sm">此账号暂未开通 AI 生图。</p>;
+
   return (
     <div className={cn("flex h-full flex-col space-y-4", className)}>
       {localError && (

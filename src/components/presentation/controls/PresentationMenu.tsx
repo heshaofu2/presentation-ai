@@ -27,6 +27,7 @@ import {
   Settings,
   Undo,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "sonner";
@@ -50,6 +51,7 @@ export function PresentationMenu({
   const canUndo = usePresentationHistoryState((state) => state.canUndo);
   const canRedo = usePresentationHistoryState((state) => state.canRedo);
   const router = useRouter();
+  const { data: session } = useSession();
 
   const { mutateAsync: duplicatePresentationMutation, isPending: isDuplicating } =
     useMutation({
@@ -203,7 +205,7 @@ export function PresentationMenu({
         <div className="px-2 py-1.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
           View
         </div>
-        {!readOnly ? (
+        {!readOnly && session?.user.aiEnabled ? (
           <DropdownMenuItem
             disabled={!currentPresentationId}
             onClick={() => {

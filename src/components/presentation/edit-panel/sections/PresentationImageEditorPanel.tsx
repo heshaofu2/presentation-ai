@@ -1,5 +1,7 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Clapperboard,
@@ -68,6 +70,7 @@ const TAB_OPTIONS: {
 ];
 
 export function PresentationImageEditorPanel() {
+  const aiEnabled = useSession().data?.user.aiEnabled;
   const presentationImageEditorInitialMode = usePresentationState(
     (s) => s.presentationImageEditorInitialMode,
   );
@@ -96,8 +99,9 @@ export function PresentationImageEditorPanel() {
     mode: ImageEditorMode;
     sourceMode: ImageEditorMode;
   }>(() => ({ mode: initialMode, sourceMode: initialMode }));
-  const currentMode =
-    modeState.sourceMode === initialMode ? modeState.mode : initialMode;
+  const selectedMode = modeState.sourceMode === initialMode ? modeState.mode : initialMode;
+  const currentMode = !aiEnabled && (selectedMode === "generate" || selectedMode === "search")
+    ? "your-images" : selectedMode;
   const editorElementKey = getImageEditorElementKey(
     presentationImageEditorElement,
   );
@@ -441,7 +445,7 @@ export function PresentationImageEditorPanel() {
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            {TAB_OPTIONS.map((tab) => (
+            {TAB_OPTIONS.filter(tab => aiEnabled || (tab.value !== "generate" && tab.value !== "search")).map((tab) => (
               <SelectItem
                 key={tab.value}
                 value={tab.value}

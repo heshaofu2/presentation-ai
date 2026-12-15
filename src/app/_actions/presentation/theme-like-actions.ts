@@ -1,6 +1,7 @@
 "use server";
 
 import { auth } from "@/server/auth";
+import { readableTheme } from "@/server/share/authorization";
 import { db } from "@/server/db";
 
 // Toggle like status for a theme
@@ -18,7 +19,7 @@ export async function toggleLikeTheme(themeId: string) {
 
     // Check if theme exists
     const theme = await db.presentationTheme.findUnique({
-      where: { id: themeId },
+      where: { id: themeId, ...readableTheme(session.user.id) },
     });
 
     if (!theme) {

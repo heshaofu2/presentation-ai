@@ -3,17 +3,17 @@ import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { createHash, randomBytes } from "node:crypto";
 
-async function currentUserId() {
+async function currentUser() {
   const session = await auth();
   if (!session?.user?.id)
     throw new Error("Sign in to manage your Slides CLI token.");
-  return session.user.id;
+  return { id: session.user.id, sessionVersion: session.user.sessionVersion, hasAccess: true };
 }
 export async function issueToken() {
-  const id = await currentUserId();
+  const where = await currentUser();
   const token = "slides_" + randomBytes(32).toString("hex");
   await db.user.update({
-    where: { id },
+    where,
     data: {
       slideImportTokenHash: createHash("sha256").update(token).digest("hex"),
     },
@@ -22,9 +22,9 @@ export async function issueToken() {
   return token;
 }
 export async function revokeToken() {
-  const id = await currentUserId();
+  const where = await currentUser();
   await db.user.update({
-    where: { id },
+    where,
     data: { slideImportTokenHash: null },
     select: { id: true },
   });

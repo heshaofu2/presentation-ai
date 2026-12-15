@@ -1,5 +1,5 @@
 import { search_tool } from "@/ai/tools/search";
-import { auth } from "@/server/auth";
+import { aiForbidden, auth } from "@/server/auth";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
@@ -9,6 +9,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!session.user.aiEnabled) return aiForbidden();
 
     const { query } = (await req.json()) as {
       query?: string;

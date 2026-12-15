@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -25,6 +26,7 @@ type Proposal = {
 };
 
 export function PresentationAgentPanel() {
+  const aiEnabled = useSession().data?.user.aiEnabled;
   const request = usePresentationState((state) => state.cardEditRequest);
 
   function close() {
@@ -49,7 +51,8 @@ export function PresentationAgentPanel() {
           <X className="size-4" />
         </Button>
       </div>
-      {request && (
+      {!aiEnabled && <p className="p-4 text-sm">此账号暂未开通 AI 编辑。</p>}
+      {aiEnabled && request && (
         <CardEditProposal key={request.id} request={request} close={close} />
       )}
     </div>

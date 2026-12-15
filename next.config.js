@@ -7,6 +7,8 @@ await import("./src/env.js");
 /** @type {import("next").NextConfig} */
 const config = {
   output: "standalone",
+  serverExternalPackages: ["svg-captcha", "@alicloud/dypnsapi20170525", "@alicloud/openapi-core"],
+  outputFileTracingIncludes: { "/api/account/sms": ["./node_modules/svg-captcha/fonts/*.ttf"] },
   images: {
     remotePatterns: [
       {
