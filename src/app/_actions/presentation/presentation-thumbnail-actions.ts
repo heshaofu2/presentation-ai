@@ -53,6 +53,7 @@ export async function updatePresentationThumbnailUrl({
         ? await db.baseDocument.updateMany({
             where: {
               id,
+              trashExpiresAt: null,
               thumbnailUrl: null,
             },
             data: {
@@ -60,7 +61,7 @@ export async function updatePresentationThumbnailUrl({
             },
           })
         : await db.baseDocument.update({
-            where: { id },
+            where: { id, trashExpiresAt: null },
             data: {
               thumbnailUrl,
             },

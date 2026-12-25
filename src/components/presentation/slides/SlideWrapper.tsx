@@ -6,6 +6,10 @@ import { Plus } from "lucide-react";
 import { nanoid } from "nanoid";
 import React, { useEffect, useMemo } from "react";
 
+import {
+  copyPresentationSlide,
+  readPresentationSlide,
+} from "@/components/notebook/presentation/editor/utils/presentation-clipboard";
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
 import { Button } from "@/components/ui/button";
 import { useSlideContentScaling } from "@/hooks/presentation/useSlideContentScaling";
@@ -188,6 +192,46 @@ export function SlideWrapper({
 
   const { addSlide, deleteSlide: deleteSlideWithId } = useSlideOperations();
 
+  const handleCopy = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (
+      document.activeElement !== event.currentTarget ||
+      !currentSlide ||
+      isPresenting ||
+      window.getSelection()?.isCollapsed === false
+    ) {
+      return;
+    }
+
+    copyPresentationSlide(currentSlide, event.clipboardData);
+    event.preventDefault();
+  };
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (
+      isReadOnly ||
+      isPresenting ||
+      usePresentationState.getState().isGeneratingPresentation
+    ) {
+      return;
+    }
+    if (
+      document.activeElement !== event.currentTarget &&
+      !(event.target instanceof Element &&
+        event.target
+          .closest("input, textarea, [contenteditable]")
+          ?.matches('[data-slate-editor="true"][contenteditable="true"]'))
+    ) {
+      return;
+    }
+
+    const slide = readPresentationSlide(event.clipboardData);
+    if (!slide) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    addSlide("after", id, slide);
+  };
+
   const deleteSlide = () => {
     deleteSlideWithId(id);
   };
@@ -209,6 +253,7 @@ export function SlideWrapper({
   return (
     <div
       ref={setNodeRef}
+      data-slide-frame={id}
       style={{
         ...style,
         // Ensure the parent participates in layout with the scaled height
@@ -227,6 +272,13 @@ export function SlideWrapper({
       )}
       onPointerEnter={showSlideControls}
       onPointerLeave={hideSlideControls}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget && !isPresenting) {
+          usePresentationState.getState().setCurrentSlideId(id);
+        }
+      }}
+      onCopy={handleCopy}
+      onPasteCapture={handlePaste}
       {...attributes}
     >
       <div

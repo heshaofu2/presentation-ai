@@ -61,6 +61,71 @@ try {
     );
     await p.keyboard.insertText(text);
   };
+
+  const source = await open(9);
+  const destination = await open(10);
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await source.bringToFront();
+  await source.locator('[data-slide-thumbnail="source"]').click();
+  await source.keyboard.press(`${mod}+c`);
+  await destination.bringToFront();
+  await ed(destination).click();
+  await destination.keyboard.press(`${mod}+v`);
+  const pasted = destination.locator(".slide-wrapper").nth(1);
+  await pasted.waitFor({ timeout: 10000 });
+  assert.match(await pasted.innerText(), /Source card/);
+  const pastedId = await pasted
+    .locator("[data-slide-content]")
+    .getAttribute("id");
+  assert.notEqual(pastedId, "presentation-root-source");
+  await until(() => {
+    const { slides } = JSON.parse(value("test-10"));
+    return (
+      slides[1]?.bgColor === "#ebe9e1" && slides[1].content[1]?.children[0]?.bold
+    );
+  }, "whole card saved with its formatting");
+
+  const frame = destination.locator('[data-slide-frame="a"]');
+  const frameBounds = await frame.boundingBox();
+  await frame.click({
+    position: { x: 2, y: frameBounds.height - 2 },
+  });
+  assert.equal(
+    await frame.evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await destination.keyboard.press(`${mod}+c`);
+  await destination.locator("[data-slide-thumbnail]").nth(1).click();
+  await destination.keyboard.press(`${mod}+v`);
+  const copiedFromCanvas = destination.locator(".slide-wrapper").nth(2);
+  await copiedFromCanvas.waitFor();
+  assert.match(await copiedFromCanvas.innerText(), /Heading/);
+
+  await pasted.locator(".slate-p [data-slate-string]").click();
+  const endOfLine = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
+  await destination.keyboard.press(endOfLine);
+  await destination.keyboard.press("Shift+ArrowLeft");
+  await pasted.getByRole("toolbar").waitFor();
+  assert.equal(
+    await destination.evaluate(() => getSelection()?.toString()),
+    "t",
+  );
+  await destination.keyboard.press(`${mod}+c`);
+  await ed(destination).click();
+  await destination.keyboard.press(endOfLine);
+  await destination.keyboard.press(`${mod}+v`);
+  const paragraph = destination
+    .locator('[contenteditable="true"] .slate-p')
+    .first();
+  await until(
+    async () => (await paragraph.innerText()) === "Paragrapht",
+    "selected text pasted into the current paragraph",
+  );
+  assert.equal(await destination.locator(".slide-wrapper").count(), 3);
+  console.log("PASS whole-card clipboard and regular text clipboard");
+  await source.close();
+  await destination.close();
+
   const [a, b] = await Promise.all([open(2), open(2)]);
   await edit(a, "-confirmed");
   await until(() => value("test-2").includes("-confirmed"), "first save");
@@ -215,6 +280,195 @@ try {
     "closed tab recovery",
   );
   console.log("PASS closed tab draft recovered");
+
+  const dashboard = await ctx.newPage();
+  await dashboard.goto(origin + "/presentation/cli");
+  const issue = async () => {
+    await dashboard.getByRole("button", { name: "Issue token" }).click();
+    const token = await dashboard.getByLabel("Slides CLI token").inputValue();
+    return { Authorization: "Bearer " + token };
+  };
+  const cliUrl = origin + "/api/slides/test-2";
+  const limited = await issue();
+  assert.equal(
+    (await ctx.request.get(cliUrl, { headers: limited })).status(),
+    403,
+  );
+  await dashboard
+    .getByRole("checkbox", { name: /allow reading and editing/ })
+    .check();
+  const headers = await issue();
+  assert.equal(
+    (await ctx.request.get(cliUrl, { headers: limited })).status(),
+    401,
+  );
+  const cliRead = (url = cliUrl) => ctx.request.get(url, { headers });
+  const cliWrite = (data, url = cliUrl) =>
+    ctx.request.patch(url, { headers, data });
+  const detail = await (await cliRead(cliUrl + "?slide=a")).json();
+  const heading = detail.fields.find((field) => field.block === "h1");
+  const editTitle = {
+    slideId: "a",
+    expected: detail.version,
+    requestId: crypto.randomUUID(),
+    operation: {
+      type: "edit",
+      changes: [
+        {
+          kind: "text",
+          slot: heading.slot,
+          before: heading.text,
+          text: "CLI title",
+        },
+      ],
+    },
+  };
+  const saved = await cliWrite(editTitle);
+  assert.equal(saved.status(), 200);
+  const { version: expected } = await saved.json();
+  assert.equal((await (await cliWrite(editTitle)).json()).version, expected);
+  const summary = await (await cliRead()).json();
+  assert.equal(summary.slides[0].title, "CLI title");
+  assert.equal(summary.version, expected);
+  const replacePage = {
+    slideId: "a",
+    expected,
+    requestId: crypto.randomUUID(),
+    operation: {
+      type: "replace",
+      xml: '<PRESENTATION><SECTION id="a"><H1>Replacement</H1></SECTION></PRESENTATION>',
+    },
+  };
+  const beforeTrash = value("test-2");
+  const revisions = () =>
+    query(
+      `SELECT count(*) FROM "PresentationRevision" WHERE "documentId"='test-2'`,
+    );
+  const beforeCount = revisions();
+  console.log(
+    "PASS CLI scope, revocation, document and page reads, edit and retry",
+  );
+
+  const staleSave = () =>
+    ctx.request.put(origin + "/api/presentation/test-2/save", {
+      data: {
+        expected,
+        requestId: crypto.randomUUID(),
+        patch: { title: "stale" },
+      },
+    });
+  query(`
+    UPDATE "BaseDocument" SET "isPublic"=true WHERE id='test-2';
+    INSERT INTO "FavoriteDocument" (id,"userId","documentId") VALUES ('fav','test-owner','test-2');
+    INSERT INTO "User" (id,email) VALUES ('other','other@example.test');
+    INSERT INTO "BaseDocument" (id,title,type,"userId","documentType","updatedAt","trashExpiresAt") VALUES
+      ('other-doc','Other trash','PRESENTATION','other','presentation',now(),now()+interval '1 day'),
+      ('other-active','Other active','PRESENTATION','other','presentation',now(),NULL),
+      ('expired','Expired trash','PRESENTATION','test-owner','presentation',now(),now()-interval '1 minute');
+    INSERT INTO "Presentation" (id,content) VALUES ('expired','{"slides":[]}'),('other-active','{"slides":[]}');
+  `);
+  const otherUrl = origin + "/api/slides/other-active";
+  assert.equal((await cliRead(otherUrl)).status(), 404);
+  assert.equal((await cliWrite(replacePage, otherUrl)).status(), 403);
+  await dashboard.goto(origin + "/presentation");
+  const button = (name) => dashboard.getByRole("button", { name, exact: true });
+  const openTest = button("Open Test 2");
+  await openTest.hover();
+  await openTest
+    .locator("..")
+    .getByRole("button", { name: "Open presentation actions" })
+    .click();
+  await dashboard.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await dashboard
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Move to Trash" })
+    .click();
+  await dashboard.getByRole("alertdialog").waitFor({ state: "hidden" });
+  await openTest.waitFor({ state: "hidden" });
+  assert.equal(
+    query(
+      `SELECT NOT "isPublic" AND "trashExpiresAt" BETWEEN now()+interval '29 days 23 hours' AND now()+interval '30 days 1 minute' FROM "BaseDocument" WHERE id='test-2'`,
+    ),
+    "t",
+  );
+  assert.equal((await staleSave()).status(), 403);
+  assert.equal((await cliRead()).status(), 404);
+  assert.equal((await cliRead(cliUrl + "?slide=a")).status(), 404);
+  assert.equal((await cliWrite(editTitle)).status(), 403);
+  assert.equal(
+    (
+      await cliWrite({ ...editTitle, expected, requestId: crypto.randomUUID() })
+    ).status(),
+    403,
+  );
+  assert.equal((await cliWrite(replacePage)).status(), 403);
+  assert.equal(value("test-2"), beforeTrash);
+  assert.equal(revisions(), beforeCount);
+  console.log(
+    "PASS Trash denies CLI reads, edits, replacement and successful request retries",
+  );
+  assert.equal(
+    (
+      await ctx.request.get(origin + "/api/presentation/test-2/thumbnail")
+    ).status(),
+    404,
+  );
+  await button("Favorites").click();
+  await dashboard.getByText("No presentations yet").waitFor();
+  await button("Trash").click();
+  await button("Restore Test 2").waitFor();
+  assert.equal(
+    await dashboard.getByRole("button", { name: /^Restore / }).count(),
+    1,
+  );
+  await button("Restore Test 2").click();
+  await dashboard.getByText("Trash is empty").waitFor();
+  await button("Favorites").click();
+  await openTest.waitFor();
+  assert.equal(value("test-2"), beforeTrash);
+  assert.equal(
+    query(
+      `SELECT NOT "isPublic" AND "trashExpiresAt" IS NULL FROM "BaseDocument" WHERE id='test-2'`,
+    ),
+    "t",
+  );
+  assert.equal((await staleSave()).status(), 409);
+  assert.equal((await cliWrite(replacePage)).status(), 409);
+  const restored = await (await cliRead()).json();
+  assert.equal(restored.slides[0].title, "CLI title");
+  const replacement = {
+    ...replacePage,
+    expected: restored.version,
+    requestId: crypto.randomUUID(),
+  };
+  assert.equal((await cliWrite(replacement)).status(), 200);
+  assert.equal((await (await cliRead()).json()).slides[0].title, "Replacement");
+  console.log(
+    "PASS trash, access checks, private restore, favorites and stale save protection",
+  );
+
+  // Both documents were restorable at list time. Recheck expiry and ownership on click.
+  query(
+    `UPDATE "BaseDocument" SET "trashExpiresAt"=now()+interval '1 day' WHERE id IN ('test-3','test-4')`,
+  );
+  await dashboard.reload();
+  await button("Trash").click();
+  await button("Restore Test 3").waitFor();
+  query(`UPDATE "BaseDocument" SET "trashExpiresAt"=now() WHERE id='test-3'`);
+  await button("Restore Test 3").click();
+  await button("Restore Test 3").waitFor({ state: "hidden" });
+  query(`UPDATE "BaseDocument" SET "userId"='other' WHERE id='test-4'`);
+  await button("Restore Test 4").click();
+  await dashboard.getByText("Trash is empty").waitFor();
+  assert.equal(
+    query(
+      `SELECT count(*) FROM "BaseDocument" WHERE id IN ('test-3','test-4') AND "trashExpiresAt" IS NOT NULL`,
+    ),
+    "2",
+  );
+  console.log(
+    "PASS stale trash list cannot restore expired or other users' presentations",
+  );
 } finally {
   await browser.close();
 }

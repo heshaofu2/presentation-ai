@@ -19,7 +19,7 @@ export async function canReadDocument(
   identity: SessionIdentity,
 ) {
   const document = await db.baseDocument.findUnique({
-    where: { id: documentId },
+    where: { id: documentId, trashExpiresAt: null },
     select: { userId: true, isPublic: true },
   });
 
@@ -35,7 +35,7 @@ export async function canEditDocument(
   identity: SessionIdentity,
 ) {
   const document = await db.baseDocument.findUnique({
-    where: { id: documentId },
+    where: { id: documentId, trashExpiresAt: null },
     select: { userId: true },
   });
 

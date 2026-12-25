@@ -7,6 +7,7 @@ import {
 } from "@/app/_actions/notebook/presentation/fetchPresentations";
 import { togglePresentationFavorite } from "@/app/_actions/notebook/presentation/presentationFavoriteActions";
 import { createEmptyPresentation, deletePresentation, duplicatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
+import { PresentationTrash } from "./PresentationTrash";
 import { ModelPicker } from "@/components/notebook/presentation/components/ModelPicker";
 import { useBlankPresentationCreator } from "@/hooks/presentation/useBlankPresentationCreator";
 import {
@@ -148,7 +149,7 @@ type FavoriteMutationVariables = {
   isFavorited: boolean;
 };
 
-type LibraryTab = "all" | "recent" | "favorites";
+type LibraryTab = "all" | "recent" | "favorites" | "trash";
 type ViewMode = "grid" | "list";
 type SortBy = "date-desc" | "date-asc" | "name-asc" | "name-desc";
 
@@ -420,7 +421,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Trash2 className="mr-2 size-4" />
             )}
-            Delete
+            Move to Trash
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -466,6 +467,7 @@ function PresentationProjectFilesSection({
     { id: "all", label: "All", icon: Archive },
     { id: "recent", label: "Recently viewed", icon: Clock3 },
     { id: "favorites", label: "Favorites", icon: Star },
+    { id: "trash", label: "Trash", icon: Trash2 },
   ];
   const sortOptions: { id: SortBy; label: string; icon: LucideIcon }[] = [
     { id: "date-desc", label: "Newest first", icon: Clock3 },
@@ -544,7 +546,7 @@ function PresentationProjectFilesSection({
       <div className="max-w-full min-w-0 overflow-x-hidden">
       <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -553,6 +555,7 @@ function PresentationProjectFilesSection({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => onActiveTabChange(tab.id)}
                   className={cn(
                     "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors",
@@ -569,7 +572,7 @@ function PresentationProjectFilesSection({
           </div>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div hidden={activeTab === "trash"} className="min-w-0 flex-1">
             <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:justify-end">
               <div className="order-2 shrink-0 sm:order-1">
                 <div
@@ -739,7 +742,9 @@ function PresentationProjectFilesSection({
       </div>
 
       <div className="max-w-full overflow-x-auto overflow-y-hidden rounded-lg border border-border bg-background">
-          {isLoading ? (
+          {activeTab === "trash" ? (
+            <PresentationTrash />
+          ) : isLoading ? (
             viewMode === "grid" ? (
               <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, index) => (
@@ -971,10 +976,10 @@ function PresentationProjectFilesSection({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete presentation</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete "{deleteTarget?.name}". This action
-              cannot be undone.
+            <AlertDialogTitle>Move to Trash?</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              Sharing will stop immediately. You can restore “{deleteTarget?.name}”
+              as a private presentation for 30 days.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1000,7 +1005,7 @@ function PresentationProjectFilesSection({
               {isDeletePending ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1252,7 +1257,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await deletePresentation(documentId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to delete presentation");
+        throw new Error(result.message || "Failed to move presentation to Trash");
       }
 
       return result;
@@ -1277,11 +1282,12 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to delete presentation",
+          : "Failed to move presentation to Trash",
       );
     },
     onSuccess: () => {
-      toast.success("Presentation deleted");
+      toast.success("Moved to Trash");
+      void queryClient.invalidateQueries({ queryKey: ["presentation-trash"] });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: PRESENTATIONS_QUERY_KEY });
@@ -1568,7 +1574,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
         onShowFavoritesOnlyChange={setShowFavoritesOnly}
       />
 
-      {hasNextPage ? (
+      {libraryTab !== "trash" && hasNextPage ? (
         <div ref={loadMoreRef} className="flex justify-center py-4">
           {isFetchingNextPage ? (
             <div className="size-5 animate-spin rounded-full border-2 border-foreground border-t-transparent" />

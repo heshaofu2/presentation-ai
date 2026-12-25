@@ -61,6 +61,7 @@ export async function fetchPresentations(
       where: {
         userId,
         type: documentType,
+        trashExpiresAt: null,
         ...(options?.favoritesOnly
           ? {
               favorites: {

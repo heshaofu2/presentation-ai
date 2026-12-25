@@ -12,7 +12,7 @@ type PresentationFavoriteResult = {
 
 async function canFavoritePresentation(documentId: string, userId: string) {
   const document = await db.baseDocument.findUnique({
-    where: { id: documentId },
+    where: { id: documentId, trashExpiresAt: null },
     select: {
       isPublic: true,
       type: true,

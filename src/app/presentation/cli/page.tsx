@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { issueToken, revokeToken } from "./actions";
 
 export default function CliAccess() {
+  const [allowEdit, setAllowEdit] = useState(false);
   const [token, setToken] = useState("");
   const [status, setStatus] = useState("");
   const [busy, start] = useTransition();
@@ -11,7 +12,7 @@ export default function CliAccess() {
     setToken("");
     start(async () => {
       try {
-        if (issue) setToken(await issueToken());
+        if (issue) setToken(await issueToken(allowEdit));
         else await revokeToken();
         setStatus(
           issue ? "Copy this token into slides login." : "Token revoked.",
@@ -28,6 +29,19 @@ export default function CliAccess() {
         Use this token to validate slides and create private presentations in
         your account. Issuing a token replaces your previous one.
       </p>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={allowEdit}
+          disabled={busy}
+          onChange={(event) => {
+            setAllowEdit(event.target.checked);
+            setToken("");
+            setStatus("");
+          }}
+        />
+        Also allow reading and editing all presentations I own
+      </label>
       <div className="flex gap-3">
         <Button disabled={busy} onClick={() => run(true)}>
           Issue token

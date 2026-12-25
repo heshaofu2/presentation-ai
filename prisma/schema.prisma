@@ -127,10 +127,13 @@ model BaseDocument {
   documentType String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   editedAt     DateTime @default(now())
+  trashExpiresAt DateTime? @db.Timestamptz(3)
   revisions    PresentationRevision[]
   slideImport   SlideImport?
   presentation Presentation?
   favorites    FavoriteDocument[]
+
+  @@index([trashExpiresAt])
 }
 
 model PresentationRevision {
