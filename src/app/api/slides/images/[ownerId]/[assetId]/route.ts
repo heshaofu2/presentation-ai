@@ -33,7 +33,7 @@ export async function GET(
       FROM "BaseDocument" document
       JOIN "Presentation" presentation ON presentation.id = document.id
       WHERE document."userId" = ${ownerId}
-        AND document."isPublic"
+        AND document."isPublic" AND document."trashExpiresAt" IS NULL
         AND jsonb_path_exists(
           presentation.content,
           'lax $.slides[*].** ? (@.url == $url)',

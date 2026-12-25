@@ -37,6 +37,12 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 
 本地回归可在已安装项目依赖的工作区执行 `tests/browser/run-autosave.sh`。它使用一次性 PostgreSQL 和 rclone S3 容器，优先测试已有生产构建。可用 `pnpm exec playwright-core install chromium` 安装浏览器，也可以通过 `CHROMIUM_PATH` 指定本机 Chromium 可执行文件。
 
+### 文稿回收站
+
+发布脚本通过 `presentation-revisions.sql` 给已有文稿增加可空的 `trashExpiresAt` 字段和索引，存量文稿保持可见。删除操作关闭公开分享，将文稿移入 Trash。所有者可在 30 天内通过 Restore 恢复原文稿及收藏，恢复后文稿为私有，原编辑地址不变。旧编辑页需要刷新。文稿历史仍按原 7 天策略清理。
+
+到期后立即停止提供恢复。现有的 `presentation-history-prune.timer` 每小时清理到期文稿及关联的历史、收藏和导入记录，保留可能由多份文稿共用的存储对象。回退到不识别回收站的旧版应用会让未清理的文稿重新出现在所有者的列表里，旧版删除也会直接物理删除文稿。
+
 ## 国内账号首次发布
 
 1. 先备份数据库与对象存储，并保留原有 `AUTH_SECRET` 或 `NEXTAUTH_SECRET`。从更新后的源码把 `scripts/deploy-aliyun.sh` 安装到发布机的 `/usr/local/sbin/presentation-ai-release`，再发布新镜像。此步骤要在合入自动发布分支前完成。

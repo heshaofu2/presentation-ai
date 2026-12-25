@@ -190,6 +190,11 @@ try {
       (await one('SELECT "userId" FROM "BaseDocument" WHERE id=$1', [presentationId])).userId,
       first.id,
     );
+    await db.query(`UPDATE "BaseDocument" SET "trashExpiresAt"=now()+interval '1 day' WHERE id=$1`, [presentationId]);
+    const replay = await api.post("/api/slides", { headers, data: { xml, title: "Imported" } });
+    assert.equal(replay.status(), 409);
+    assert.equal((await replay.json()).code, "IN_TRASH");
+    await db.query('UPDATE "BaseDocument" SET "trashExpiresAt"=NULL WHERE id=$1', [presentationId]);
     manage("ai-on", first.id);
     assert.equal((await session()).user.aiEnabled, true);
     assert.equal(

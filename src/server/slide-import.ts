@@ -85,7 +85,10 @@ export async function slideImport(request: Request, create: boolean) {
     );
     const key = { userId: user.id, requestKey };
     const findReceipt = () =>
-      db.slideImport.findUnique({ where: { userId_requestKey: key } });
+      db.slideImport.findUnique({
+        where: { userId_requestKey: key },
+        include: { document: { select: { trashExpiresAt: true } } },
+      });
     function result(documentId: string, ids: string[], status: number) {
       return Response.json(
         {
@@ -101,7 +104,10 @@ export async function slideImport(request: Request, create: boolean) {
       documentId: string;
       fingerprint: string;
       slideIds: string[];
+      document: { trashExpiresAt: Date | null };
     }) {
+      if (receipt.document.trashExpiresAt)
+        return error(409, "IN_TRASH", "Restore the presentation from Trash or use a new request key.");
       return receipt.fingerprint === fingerprint
         ? result(receipt.documentId, receipt.slideIds, 200)
         : error(

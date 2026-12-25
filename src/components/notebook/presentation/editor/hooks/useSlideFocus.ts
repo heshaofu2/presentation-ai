@@ -15,10 +15,11 @@ export function useSlideFocus(
     const timer = window.setTimeout(() => {
       const focused = document.activeElement;
       const blockInput = editor.getOption(BlockSelectionPlugin, "shadowInputRef");
-      // Preserve focus on the slide thumbnail, caret, or selected blocks.
+      // Preserve focus on the slide frame, thumbnail, caret, or selected blocks.
       if (
         focused &&
         (focused.closest("[data-slide-sidebar]") ||
+          focused.getAttribute("data-slide-frame") === slideId ||
           focused === blockInput?.current ||
           editor.api.toDOMNode(editor)?.contains(focused))
       ) {

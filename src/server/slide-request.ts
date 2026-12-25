@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { db } from "@/server/db";
 
 export function getSlidesToken(request: Request) {
-  return /^Bearer (slides_[a-f0-9]{64})$/i.exec(
+  return /^Bearer (slides_(?:edit_)?[a-f0-9]{64})$/i.exec(
     request.headers.get("authorization") ?? "",
   )?.[1];
 }

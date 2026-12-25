@@ -12,6 +12,7 @@ export async function getSharedPresentation(id: string) {
     const presentation = await db.baseDocument.findUnique({
       where: {
         id,
+        trashExpiresAt: null,
         isPublic: true, // Only fetch public presentations
       },
       include: {
@@ -74,6 +75,7 @@ export async function togglePresentationPublicStatus(
     const presentation = await db.baseDocument.update({
       where: {
         id,
+        trashExpiresAt: null,
         userId: session.user.id, // Only the owner can change the public status
       },
       data: { isPublic },

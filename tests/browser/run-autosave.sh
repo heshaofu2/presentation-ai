@@ -24,13 +24,19 @@ psql_test() { docker exec -i "$AUTOSAVE_TEST_DB" psql -X -v ON_ERROR_STOP=1 -U t
 for i in $(seq 1 30); do docker exec "$AUTOSAVE_TEST_DB" pg_isready -U test >/dev/null && break; sleep 1; done
 node_modules/.bin/prisma db push
 docker exec "$store" mkdir -p /data/test-bucket
+# Simulate the previous production schema, then replay the deployment migration.
+psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "trashExpiresAt"'
+psql_test < prisma/maintenance/presentation-revisions.sql
 psql_test < prisma/maintenance/presentation-revisions.sql
 psql_test < prisma/maintenance/guard-presentation-writes.sql
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,8) n;
-INSERT INTO "Presentation" (id,content,outline) SELECT id,'{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}','{}' FROM "BaseDocument";
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,10) n;
+INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
+  THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
+  ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
+END)::jsonb, '{}' FROM "BaseDocument";
 SQL
 echo local-only-test-password | node scripts/set-password.js test@example.test
 # Exercise the compiled app when a local production build is available.
@@ -42,7 +48,7 @@ fi
 server_pid=$!
 for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
-revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' LIMIT 1")
+revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' ORDER BY \"committedAt\" LIMIT 1")
 psql_test -v document_id=test-2 -v request_id="$revision" < prisma/maintenance/restore-revision.sql
 psql_test <<'SQL'
 DO $$ BEGIN
@@ -55,5 +61,15 @@ DO $$ BEGIN
     UPDATE "Presentation" SET content='{}' WHERE id='test-2';
     RAISE EXCEPTION 'Unversioned write accepted';
   EXCEPTION WHEN serialization_failure THEN NULL; END;
+END $$;
+SQL
+psql_test < prisma/maintenance/prune-revisions.sql
+psql_test <<'SQL'
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM "BaseDocument" WHERE id='expired')
+    OR EXISTS (SELECT 1 FROM "Presentation" WHERE id='expired')
+    OR (SELECT count(*) FROM "BaseDocument" WHERE id IN ('test-2','other-doc')) <> 2 THEN
+    RAISE EXCEPTION 'Trash retention deleted the wrong presentations';
+  END IF;
 END $$;
 SQL

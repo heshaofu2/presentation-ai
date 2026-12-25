@@ -9,9 +9,11 @@ async function currentUser() {
     throw new Error("Sign in to manage your Slides CLI token.");
   return { id: session.user.id, sessionVersion: session.user.sessionVersion, hasAccess: true };
 }
-export async function issueToken() {
+export async function issueToken(allowEdit = false) {
   const where = await currentUser();
-  const token = "slides_" + randomBytes(32).toString("hex");
+  const token =
+    (allowEdit === true ? "slides_edit_" : "slides_") +
+    randomBytes(32).toString("hex");
   await db.user.update({
     where,
     data: {

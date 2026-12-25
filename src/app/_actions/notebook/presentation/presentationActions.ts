@@ -109,7 +109,7 @@ export async function getPresentationOwner(id: string): Promise<
   }
 
   const presentation = await db.baseDocument.findUnique({
-    where: { id },
+    where: { id, trashExpiresAt: null },
     select: {
       user: {
         select: {
@@ -145,27 +145,67 @@ export async function deletePresentations(ids: string[]) {
   }
 
   try {
-    const result = await db.baseDocument.deleteMany({
+    if (!Array.isArray(ids) || !ids.length || ids.some((id) => typeof id !== "string" || !id)) {
+      return { success: false, message: "Invalid presentation IDs" };
+    }
+    const result = await db.baseDocument.updateMany({
       where: {
         id: { in: ids },
         userId: session.user.id,
+        type: "PRESENTATION",
+        trashExpiresAt: null,
+      },
+      data: {
+        trashExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        isPublic: false,
       },
     });
 
     return {
       success: result.count > 0,
-      message:
-        ids.length === 1
-          ? "Presentation deleted successfully"
-          : `${result.count} presentations deleted successfully`,
+      message: result.count ? "Moved to Trash" : "Presentation not found",
     };
   } catch (error) {
-    console.error("Failed to delete presentations:", error);
+    console.error("Failed to move presentations to Trash:", error);
     return {
       success: false,
-      message: "Failed to delete presentations",
+      message: "Failed to move presentations to Trash",
     };
   }
+}
+
+export async function fetchPresentationTrash() {
+  const session = await auth();
+  if (!session?.user.id) throw new Error("Unauthorized");
+
+  return db.baseDocument.findMany({
+    where: {
+      userId: session.user.id,
+      type: "PRESENTATION",
+      trashExpiresAt: { gt: new Date() },
+    },
+    select: { id: true, title: true, trashExpiresAt: true },
+    orderBy: { trashExpiresAt: "desc" },
+  });
+}
+
+export async function restorePresentation(id: string) {
+  const session = await auth();
+  if (!session?.user.id) throw new Error("Unauthorized");
+  if (typeof id !== "string" || !id) return false;
+
+  const now = new Date();
+  const result = await db.baseDocument.updateMany({
+    where: {
+      id,
+      userId: session.user.id,
+      type: "PRESENTATION",
+      trashExpiresAt: { gt: now },
+    },
+    // Invalidate pending saves from tabs opened before the move to Trash.
+    data: { trashExpiresAt: null, isPublic: false, editedAt: now },
+  });
+  return result.count === 1;
 }
 
 export async function getPresentation(id: string) {
@@ -181,7 +221,7 @@ export async function getPresentation(id: string) {
 
   try {
     const presentation = await db.baseDocument.findUnique({
-      where: { id },
+      where: { id, trashExpiresAt: null },
       include: {
         presentation: true,
         favorites: session?.user.id
@@ -224,7 +264,7 @@ export async function getPresentationContent(id: string) {
 
   try {
     const presentation = await db.baseDocument.findUnique({
-      where: { id },
+      where: { id, trashExpiresAt: null },
       include: {
         presentation: {
           select: {
@@ -284,7 +324,7 @@ export async function duplicatePresentation(id: string, newTitle?: string) {
 
   try {
     const original = await db.baseDocument.findUnique({
-      where: { id },
+      where: { id, trashExpiresAt: null },
       include: {
         presentation: true,
       },

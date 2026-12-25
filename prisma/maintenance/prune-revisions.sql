@@ -1,3 +1,7 @@
+-- The foreign keys also remove the expired presentation, favorites and revisions.
+DELETE FROM "BaseDocument"
+WHERE type = 'PRESENTATION' AND "trashExpiresAt" <= now();
+
 -- Keep every snapshot from the last 24 hours, then the latest per UTC day.
 WITH ranked AS (
   SELECT "documentId", "requestId", "committedAt",
