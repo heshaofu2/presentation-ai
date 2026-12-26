@@ -5,8 +5,7 @@ import { type PresentationCustomization } from "@/lib/presentation/customization
 import { auth } from "@/server/auth";
 import { createUserPresentation, type NewPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
-import { canEditDocument, canReadDocument } from "@/server/share/authorization";
-import { normalizeShareEmail } from "@/server/share/utils";
+import { readableDocument } from "@/server/share/authorization";
 import { type InputJsonValue } from "@prisma/client/runtime/client";
 import { notFound } from "next/navigation";
 
@@ -94,22 +93,9 @@ export async function getPresentationOwner(id: string): Promise<
     }
 > {
   const session = await auth();
-  const canRead = await canReadDocument(id, {
-    userId: session?.user.id ?? null,
-    userEmail: session?.user.email
-      ? normalizeShareEmail(session.user.email)
-      : null,
-  });
-
-  if (!canRead) {
-    return {
-      success: false,
-      message: "Unauthorized access",
-    };
-  }
 
   const presentation = await db.baseDocument.findUnique({
-    where: { id, trashExpiresAt: null },
+    where: { id, ...readableDocument(session?.user.id ?? null) },
     select: {
       user: {
         select: {
@@ -158,6 +144,7 @@ export async function deletePresentations(ids: string[]) {
       data: {
         trashExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         isPublic: false,
+        presentationShareEnabled: false,
       },
     });
 
@@ -203,25 +190,16 @@ export async function restorePresentation(id: string) {
       trashExpiresAt: { gt: now },
     },
     // Invalidate pending saves from tabs opened before the move to Trash.
-    data: { trashExpiresAt: null, isPublic: false, editedAt: now },
+    data: { trashExpiresAt: null, isPublic: false, presentationShareEnabled: false, editedAt: now },
   });
   return result.count === 1;
 }
 
 export async function getPresentation(id: string) {
   const session = await auth();
-  const canRead = await canReadDocument(id, {
-    userId: session?.user.id ?? null,
-    userEmail: normalizeShareEmail(session?.user.email),
-  });
-  const canEdit = await canEditDocument(id, {
-    userId: session?.user.id ?? null,
-    userEmail: normalizeShareEmail(session?.user.email),
-  });
-
   try {
     const presentation = await db.baseDocument.findUnique({
-      where: { id, trashExpiresAt: null },
+      where: { id, ...readableDocument(session?.user.id ?? null) },
       include: {
         presentation: true,
         favorites: session?.user.id
@@ -237,14 +215,10 @@ export async function getPresentation(id: string) {
       notFound();
     }
 
-    if (!canRead) {
-      notFound();
-    }
-
     return {
       success: true,
       presentation,
-      canEdit,
+      canEdit: presentation.userId === session?.user.id,
     };
   } catch (error) {
     console.error(error);
@@ -257,14 +231,10 @@ export async function getPresentation(id: string) {
 
 export async function getPresentationContent(id: string) {
   const session = await auth();
-  const canRead = await canReadDocument(id, {
-    userId: session?.user.id ?? null,
-    userEmail: normalizeShareEmail(session?.user.email),
-  });
 
   try {
     const presentation = await db.baseDocument.findUnique({
-      where: { id, trashExpiresAt: null },
+      where: { id, ...readableDocument(session?.user.id ?? null) },
       include: {
         presentation: {
           select: {
@@ -282,13 +252,6 @@ export async function getPresentationContent(id: string) {
       return {
         success: false,
         message: "Presentation not found",
-      };
-    }
-
-    if (!canRead) {
-      return {
-        success: false,
-        message: "Unauthorized access",
       };
     }
 
@@ -311,20 +274,9 @@ export async function duplicatePresentation(id: string, newTitle?: string) {
     throw new Error("Unauthorized");
   }
 
-  const canRead = await canReadDocument(id, {
-    userId: session.user.id,
-    userEmail: normalizeShareEmail(session.user.email),
-  });
-  if (!canRead) {
-    return {
-      success: false,
-      message: "You do not have permission to view this presentation",
-    };
-  }
-
   try {
     const original = await db.baseDocument.findUnique({
-      where: { id, trashExpiresAt: null },
+      where: { id, ...readableDocument(session.user.id) },
       include: {
         presentation: true,
       },

@@ -134,6 +134,9 @@ trial=( "${base[@]}" -f "$work/release.yaml" )
 docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-revisions.sql |
   "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
+docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-sharing.sql |
+  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
 docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/phone-accounts.sql |
   "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 

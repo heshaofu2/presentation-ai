@@ -1,4 +1,5 @@
-import { create } from "zustand";
+import { createContext, useContext } from "react";
+import { create, createStore, useStore, type StateCreator, type StoreApi } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { type Image as GeneratedImage } from "@/app/_actions/apps/image-studio/fetch";
@@ -524,9 +525,7 @@ const pushHistorySnapshot = (
   }
 };
 
-export const usePresentationState = create<PresentationState>()(
-  persist(
-    (set, get) => ({
+const createPresentationState: StateCreator<PresentationState> = (set, get) => ({
       currentPresentationId: null,
       currentPresentationTitle: null,
       currentPresentationUpdatedAt: null,
@@ -1378,8 +1377,10 @@ export const usePresentationState = create<PresentationState>()(
             ? state.selectedPresentations.filter((p) => p !== id)
             : [...state.selectedPresentations, id],
         })),
-    }),
-    {
+});
+
+const editorStore = create<PresentationState>()(
+  persist(createPresentationState, {
       name: "presentation-state",
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
@@ -1429,3 +1430,32 @@ export const usePresentationState = create<PresentationState>()(
     },
   ),
 );
+
+export const PresentationStoreContext = createContext<StoreApi<PresentationState> | null>(null);
+
+export function usePresentationStore() {
+  return useContext(PresentationStoreContext) ?? editorStore;
+}
+
+function usePresentationStoreValue(): PresentationState;
+function usePresentationStoreValue<T>(selector: (state: PresentationState) => T): T;
+function usePresentationStoreValue<T>(selector?: (state: PresentationState) => T) {
+  return useStore<StoreApi<PresentationState>, T | PresentationState>(
+    usePresentationStore(),
+    selector ?? ((state) => state),
+  );
+}
+
+export const usePresentationState = Object.assign(usePresentationStoreValue, editorStore);
+
+export function createPlaybackStore(
+  data: Pick<PresentationState, "slides" | "currentPresentationTitle" | "theme" | "customThemeData" | "pageBackground">,
+) {
+  return createStore<PresentationState>()((set, get, store) => ({
+    ...createPresentationState(set, get, store),
+    ...data,
+    currentSlideId: data.slides[0]?.id ?? null,
+    isPresenting: true,
+    isReadOnly: true,
+  }));
+}

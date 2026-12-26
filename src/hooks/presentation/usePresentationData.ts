@@ -7,6 +7,7 @@ import {
   applyPageBackgroundToConfig,
   buildPresentationCustomization,
   getPresentationCustomization,
+  getPresentationThemeCustomization,
 } from "@/lib/presentation/customization";
 import { loadCustomFonts } from "@/lib/presentation/loadCustomFont";
 import { getPresentationThumbnailUrl } from "@/lib/presentation/thumbnail";
@@ -221,8 +222,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       // Set theme if available, or use default based on user's system theme
       if (customizationThemeId) {
         const themeId = customizationThemeId;
-        const customThemeData =
-          customization?.themeData as ThemeProperties | undefined;
+        const customThemeData = getPresentationThemeCustomization(customization, themeId);
 
         if (customThemeData) {
           setTheme(themeId, customThemeData);

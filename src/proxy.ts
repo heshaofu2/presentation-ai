@@ -1,7 +1,18 @@
+import { isPublicPresentationPath } from "@/lib/presentation/share-link";
 import { auth } from "@/server/auth";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  if (isPublicPresentationPath(request.nextUrl.pathname)) {
+    return NextResponse.next({
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+
   const session = await auth();
   const isAuthPage = request.nextUrl.pathname.startsWith("/auth/");
 

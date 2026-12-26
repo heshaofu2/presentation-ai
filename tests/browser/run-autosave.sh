@@ -28,6 +28,9 @@ docker exec "$store" mkdir -p /data/test-bucket
 psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "trashExpiresAt"'
 psql_test < prisma/maintenance/presentation-revisions.sql
 psql_test < prisma/maintenance/presentation-revisions.sql
+psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "presentationShareId", DROP COLUMN "presentationShareEnabled"'
+psql_test < prisma/maintenance/presentation-sharing.sql
+psql_test < prisma/maintenance/presentation-sharing.sql
 psql_test < prisma/maintenance/guard-presentation-writes.sql
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
@@ -47,6 +50,7 @@ else
 fi
 server_pid=$!
 for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
+node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' ORDER BY \"committedAt\" LIMIT 1")
 psql_test -v document_id=test-2 -v request_id="$revision" < prisma/maintenance/restore-revision.sql

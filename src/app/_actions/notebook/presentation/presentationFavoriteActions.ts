@@ -2,7 +2,7 @@
 
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { DocumentType } from "@/prisma/client";
+import { readableDocument } from "@/server/share/authorization";
 
 type PresentationFavoriteResult = {
   success: boolean;
@@ -12,18 +12,10 @@ type PresentationFavoriteResult = {
 
 async function canFavoritePresentation(documentId: string, userId: string) {
   const document = await db.baseDocument.findUnique({
-    where: { id: documentId, trashExpiresAt: null },
-    select: {
-      isPublic: true,
-      type: true,
-      userId: true,
-    },
+    where: { id: documentId, type: "PRESENTATION", ...readableDocument(userId) },
+    select: { id: true },
   });
-
-  return (
-    document?.type === DocumentType.PRESENTATION &&
-    (document.isPublic || document.userId === userId)
-  );
+  return !!document;
 }
 
 export async function addPresentationToFavorites(

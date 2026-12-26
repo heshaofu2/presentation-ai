@@ -8,10 +8,8 @@ import {
 import { Plus, Presentation } from "lucide-react";
 
 import { calculateHeightFromRatio } from "@/config/slideFormats";
-import { usePresentationNavigation } from "@/hooks/presentation/usePresentationNavigation";
 import { usePresentationSlides } from "@/hooks/presentation/usePresentationSlides";
 import { usePresentingLoadingGate } from "@/hooks/presentation/usePresentingLoadingGate";
-import { usePresentModeOrientation } from "@/hooks/presentation/usePresentModeOrientation";
 import { useSlideChangeWatcher } from "@/hooks/presentation/useSlideChangeWatcher";
 import { useSlideContentScaling } from "@/hooks/presentation/useSlideContentScaling";
 import { useSlideOperations } from "@/hooks/presentation/useSlideOperations";
@@ -19,9 +17,7 @@ import { type ThumbnailStorage } from "@/lib/presentation/thumbnail";
 import { usePresentationState } from "@/states/presentation-state";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
-import { PresentModeHeader } from "../present-mode/PresentModeHeader";
-import { PresentModePhoneOverlay } from "../present-mode/PresentModePhoneOverlay";
-import { PresentModeProgressBar } from "../present-mode/PresentModeProgressBar";
+import { PresentModeControls } from "../present-mode/PresentModeControls";
 import { PresentationThumbnailCaptureManager } from "./PresentationThumbnailCaptureManager";
 import { SlideItem } from "./SlideItem";
 
@@ -47,13 +43,6 @@ export const SlidesContainer = ({
   const setIsPresentingLoading = usePresentationState(
     (s) => s.setIsPresentingLoading,
   );
-  const currentPresentationTitle = usePresentationState(
-    (s) => s.currentPresentationTitle,
-  );
-  const shouldShowExitHeader = usePresentationState(
-    (s) => s.shouldShowExitHeader,
-  );
-
   // Use slideIds for rendering to prevent re-renders when slide content changes
   const { slideIds, items, sensors, handleDragStart, handleDragEnd } =
     usePresentationSlides();
@@ -64,10 +53,6 @@ export const SlidesContainer = ({
     debounceDelay: 600,
     enabled: !isGeneratingPresentation && !isReadOnly,
   });
-
-  // Handle presentation navigation (keyboard and mouse)
-  usePresentationNavigation();
-  const { isPhoneViewport } = usePresentModeOrientation(isPresenting);
 
   const slidesCount = slideIds.length;
   const generatingPlaceholderScaling = useSlideContentScaling(
@@ -109,10 +94,6 @@ export const SlidesContainer = ({
         {!isReadOnly && thumbnailStorage && (
           <PresentationThumbnailCaptureManager storage={thumbnailStorage} />
         )}
-        <PresentModeHeader
-          presentationTitle={currentPresentationTitle}
-          showHeader={isPresenting && shouldShowExitHeader}
-        />
         {isGeneratingPresentation && slidesCount === 0 && (
           <div className="flex w-full justify-center">
             <div
@@ -167,13 +148,7 @@ export const SlidesContainer = ({
           />
         ))}
 
-        {isPresenting && (
-          <PresentModePhoneOverlay
-            slideIds={slideIds}
-            isPhoneViewport={isPhoneViewport}
-          />
-        )}
-        {isPresenting && <PresentModeProgressBar slideIds={slideIds} />}
+        <PresentModeControls slideIds={slideIds} />
       </SortableContext>
     </DndContext>
   );

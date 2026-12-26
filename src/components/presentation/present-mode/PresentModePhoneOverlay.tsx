@@ -10,6 +10,7 @@ import { usePresentationState } from "@/states/presentation-state";
 interface PresentModePhoneOverlayProps {
   isPhoneViewport: boolean;
   slideIds: string[];
+  canExit?: boolean;
 }
 
 interface PointerGesture {
@@ -55,6 +56,7 @@ function isPhoneFormattedSlide(slide?: PlateSlide): boolean {
 export function PresentModePhoneOverlay({
   isPhoneViewport,
   slideIds,
+  canExit = true,
 }: PresentModePhoneOverlayProps) {
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const currentSlide = usePresentationState((s) =>
@@ -157,10 +159,10 @@ export function PresentModePhoneOverlay({
         type="button"
         className="pointer-events-auto fixed inset-x-0 top-0 z-999 h-20"
         onClick={() => setShouldShowExitHeader(true)}
-        aria-label="Show presentation exit controls"
+        aria-label={canExit ? "Show presentation exit controls" : "Show presentation title"}
       />
       {/* Navigator area */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 top-20 z-1000">
+      <div className="pointer-events-none fixed inset-x-0 bottom-2 top-20 z-1000">
         <div
           className={cn(
             "pointer-events-auto absolute inset-0 z-2147483646 select-none",

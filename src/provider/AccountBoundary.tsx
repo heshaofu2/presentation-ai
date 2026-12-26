@@ -5,16 +5,24 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GlobalGenerationManagers } from "@/components/notebook/GlobalGenerationManagers";
+import { isPublicPresentationPath } from "@/lib/presentation/share-link";
 import { usePresentationState } from "@/states/presentation-state";
 
 export function AccountBoundary({ children }: { children: ReactNode }) {
-  const { data, status } = useSession();
   const pathname = usePathname();
+  if (isPublicPresentationPath(pathname)) return children;
+  return <SignedInBoundary isAuthPage={pathname.startsWith("/auth/")}>{children}</SignedInBoundary>;
+}
+
+function SignedInBoundary({
+  children,
+  isAuthPage,
+}: { children: ReactNode; isAuthPage: boolean }) {
+  const { data, status } = useSession();
   const userId = data?.user.id;
   const queries = useQueryClient();
   const active = useRef<string | null>(null);
   const [ready, setReady] = useState<string>();
-  const isAuthPage = pathname.startsWith("/auth/");
   useEffect(() => {
     if (status === "loading") return;
     if (active.current && active.current !== userId) {
