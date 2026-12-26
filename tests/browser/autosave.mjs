@@ -469,6 +469,22 @@ try {
   console.log(
     "PASS stale trash list cannot restore expired or other users' presentations",
   );
+
+  await dashboard.goto(origin + "/presentation");
+  await dashboard.getByRole("button", { name: "新建空白文稿" }).click();
+  const blankEditor = dashboard
+    .locator('[data-slide-frame] [contenteditable="true"]')
+    .first();
+  await blankEditor.waitFor();
+  const createdUrl = dashboard.url();
+  await dashboard.goto(origin + "/presentation");
+  await dashboard.getByRole("button", {
+    name: "Open Untitled Presentation",
+    exact: true,
+  }).click();
+  await dashboard.waitForURL(createdUrl);
+  await blankEditor.waitFor();
+  console.log("PASS signed-in dashboard creates, lists and reopens a blank presentation");
 } finally {
   await browser.close();
 }

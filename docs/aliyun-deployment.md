@@ -2,13 +2,21 @@
 
 推送到 `heshaofu2/presentation-ai` 的 `main` 后，GitHub Actions 运行现有测试并构建生产镜像，再通过受限 SSH 连接传输压缩镜像。阿里云核对镜像 ID 和提交，串行执行部署，切换前再次核对 `main` 的提交。
 
-服务器先在临时本地端口启动候选容器，检查登录页以及 Slides 校验和图片接口能否访问生产数据库。候选通过后，Compose 更新 `app`。Caddy 的 HTTPS 登录页检查失败时，脚本恢复上一个应用版本。单实例切换时可能出现短暂中断。
+受限 SSH 入口先比对仓库和主机上两个脚本的联合 SHA-256。版本不一致时部署会在加载镜像前失败。发布机使用新镜像里的 `scripts/release-db.mjs` 检查待执行迁移，必要时建立恢复点，再在事务中执行迁移并检查关键字段、分享索引和写入保护。迁移失败时回滚本次事务，保留现有应用。
 
-PostgreSQL 和对象存储沿用现有容器及持久卷。需要改动数据库时，先执行向后兼容的版本化变更，保证新旧应用都能使用该结构。
+候选容器检查登录页和 Slides 接口，再用随机普通账号在容器内登录，创建私有文稿、保存标题、回读、访问文稿首页并核对数据库列表。探测结束会删除临时用户及关联数据。此检查需要开启邮箱密码登录。切换后复查 HTTPS 和业务探测，失败会恢复上一版应用并验证。首次升级时若旧镜像缺少业务探测脚本，回退后仅检查 HTTPS。应用回退保留已提交的数据库变更，所有迁移必须兼容上一版应用。
 
-## 首次接入
+## 首次接入及发布脚本升级
 
-保留服务器 `/opt/presentation-ai` 下的现有生产 Compose 配置。在阿里云以管理员身份把 `scripts/deploy-aliyun.sh` 安装为 root 所有的 `/usr/local/sbin/presentation-ai-release`。发布机需要 Docker Compose、`curl`、`flock` 和 Python 3。
+在合并本次发布流程变更前，在阿里云以管理员身份从审阅过的同一提交安装两个脚本。安装期间暂停其他发布。保留 `/opt/presentation-ai` 下的生产 Compose 配置。发布机需要 Docker Compose、`curl`、`flock`、`mountpoint` 和 Python 3。
+
+```bash
+install -o root -g root -m 0750 scripts/backup-database.sh /usr/local/sbin/presentation-db-backup
+install -o root -g root -m 0750 scripts/deploy-aliyun.sh /usr/local/sbin/presentation-ai-release
+printf 'status\n' | /usr/local/sbin/presentation-ai-release
+```
+
+后续只有这两个主机脚本发生变化时需要重新同步。应用和新增迁移随镜像发布。
 
 GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据和变量。
 
@@ -19,9 +27,23 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 | `ALIYUN_DEPLOY_USER` | 可运行固定发布命令的 SSH 用户。 |
 | `ALIYUN_DEPLOY_KNOWN_HOSTS` | 从可信 SSH 会话核对的服务器公钥行。 |
 
-在对应用户的 `authorized_keys` 中给部署公钥加上 `restrict,command="sudo -n /usr/local/sbin/presentation-ai-release"`。发布命令从 SSH 标准输入接收提交 SHA、镜像 ID 和压缩镜像。
+在对应用户的 `authorized_keys` 中给部署公钥加上 `restrict,command="sudo -n /usr/local/sbin/presentation-ai-release"`。发布命令从 SSH 标准输入接收提交 SHA、两个脚本的联合校验值、镜像 ID 和压缩镜像。
 
-第一次推送工作流到 `main` 时，同一次推送需要包含已上线的 DeepSeek、Slides 导入和图片上传代码。在 Actions 查看构建和部署结果，并通过 HTTPS 完成一次登录与文稿编辑保存。
+## 添加数据库迁移
+
+在 `prisma/release/` 按连续四位序号追加 SQL 文件。历史文件及顺序由数据库中的 `presentation_release.migrations` 记录并校验。首次接入会执行已有的四个幂等迁移。每个文件只写事务体。对 SQL 的风险分类由提交者和审查者确认。
+
+- 兼容性变更用 `0005-description.safe.sql`，例如新增可空列。部署无需额外全库备份。
+- 数据改写、删除和类型变更用 `0005-description.backup.sql`。同批待执行迁移中有一项需要备份，就在迁移前备份一次。旧版仍依赖的字段要分阶段移除。
+- 新增文件后在本地运行 `bash tests/release-database.sh origin/main`。CI 用 PR 基线的 Prisma 模型建隔离库，经同一入口升级，再用 Prisma 对照目标模型。浏览器测试覆盖登录、新建、列表回读和保存。
+
+## 数据库备份
+
+首次成功切换后启用 `presentation-db-backup.timer`。每天北京时间 03:00 备份 PostgreSQL，和部署共用一把锁。日常备份写到 `backups/daily`，高风险迁移前写到 `backups/pre-migration`。归档以私有权限创建，完整读取验证后才发布，成功备份时清理超过七天的自动归档。图片等对象存储需另行备份。
+
+异机副本使用管理员提供的独立挂载点。先将受限的远程备份存储挂载到发布机，再把挂载点绝对路径单独一行写到 `/opt/presentation-ai/backup-mount`，仅允许管理员修改。程序复制到挂载点下的 `presentation-ai/`，逐字节校验后发布。未指定目标时只生成本机备份并记录提示。配置后若挂载丢失、复制或校验失败，备份任务会报错，高风险发布会在迁移前中止。
+
+在发布目录用 `flock -w 60 .ark-deploy.lock /usr/local/sbin/presentation-db-backup daily` 验证本机和异机副本。用 `journalctl -u presentation-db-backup.service` 查看结果。定期从异机取回归档，在全新隔离库执行 `pg_restore --exit-on-error --single-transaction -d "$RESTORE_DATABASE" < "$DUMP_FILE"` 并核对文稿及历史记录。生产恢复前先确认目标版本及需要保留的新写入。
 
 ## 人工恢复
 
@@ -31,7 +53,7 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 
 ## 文稿版本与恢复
 
-首次启用版本化保存前，备份数据库与对象存储，并在隔离实例验证恢复。将本版发布脚本安装到服务器原有路径后再发版。提醒仍在编辑的用户复制尚未保存的修改。发布脚本在候选检查前增加版本字段和历史表，切换时开启数据库写入保护。回退到旧镜像后文稿编辑受保护，应恢复支持版本校验的镜像再开放编辑。
+首次启用版本化保存前，备份数据库与对象存储，并在隔离实例验证恢复。将本版发布脚本安装到服务器原有路径后再发版。提醒仍在编辑的用户复制尚未保存的修改。发布脚本在候选检查前增加版本字段和历史表，同时开启数据库写入保护。回退到旧镜像后文稿编辑受保护，应恢复支持版本校验的镜像再开放编辑。
 
 在服务器的部署目录运行 `/usr/local/sbin/presentation-history list <文稿ID>` 可查看历史记录。按 `previousAt` 选择要恢复的版本，执行 `/usr/local/sbin/presentation-history restore <文稿ID> <requestId>`，在原账号下打开返回的私有副本核对。图片使用备份中相同的对象键。`presentation-history-prune.timer` 每小时清理历史，24 小时内保留全部，超过 24 小时保留每天最后一次写入前的快照，7 天后清理。
 
@@ -39,14 +61,14 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 
 ### 文稿回收站
 
-发布脚本通过 `presentation-revisions.sql` 给已有文稿增加可空的 `trashExpiresAt` 字段和索引，存量文稿保持可见。删除操作关闭公开分享，将文稿移入 Trash。所有者可在 30 天内通过 Restore 恢复原文稿及收藏，恢复后文稿为私有，原编辑地址不变。旧编辑页需要刷新。文稿历史仍按原 7 天策略清理。
+发布脚本通过 `0001-presentation-revisions.safe.sql` 给已有文稿增加可空的 `trashExpiresAt` 字段和索引，存量文稿保持可见。删除操作关闭公开分享，将文稿移入 Trash。所有者可在 30 天内通过 Restore 恢复原文稿及收藏，恢复后文稿为私有，原编辑地址不变。旧编辑页需要刷新。文稿历史仍按原 7 天策略清理。
 
 到期后立即停止提供恢复。现有的 `presentation-history-prune.timer` 每小时清理到期文稿及关联的历史、收藏和导入记录，保留可能由多份文稿共用的存储对象。回退到不识别回收站的旧版应用会让未清理的文稿重新出现在所有者的列表里，旧版删除也会直接物理删除文稿。
 
 ## 国内账号首次发布
 
-1. 先备份数据库与对象存储，并保留原有 `AUTH_SECRET` 或 `NEXTAUTH_SECRET`。从更新后的源码把 `scripts/deploy-aliyun.sh` 安装到发布机的 `/usr/local/sbin/presentation-ai-release`，再发布新镜像。此步骤要在合入自动发布分支前完成。
-2. 新脚本在启动候选版本之前运行 `prisma/maintenance/phone-accounts.sql`。它首次增加 `aiEnabled` 时保留存量用户的 AI 权限，随后将默认值置为关闭。重复执行不会改变已分配的权限。旧库必须先执行此迁移，不能先用 `db push` 添加字段。
+1. 先备份数据库与对象存储，并保留原有 `AUTH_SECRET` 或 `NEXTAUTH_SECRET`。按首次接入流程安装主机脚本。
+2. 新脚本在启动候选版本之前运行 `prisma/release/0002-phone-accounts.safe.sql`。它首次增加 `aiEnabled` 时保留存量用户的 AI 权限，随后将默认值置为关闭。重复执行不会改变已分配的权限。旧库必须先执行此迁移，不能先用 `db push` 添加字段。
 3. 初次切换保持 `PRESENTATION_PASSWORD_LOGIN=1`、`PRESENTATION_SMS_LOGIN=0`、`PRESENTATION_PUBLIC_SIGNUP=0`、`PRESENTATION_GOOGLE_LOGIN=0`。先用已有账号检查登录、文稿、图片和个人导入密钥。保留密码管理员，不给管理员开放仅凭短信登录的入口。
 4. 在上线短信之前确认域名、HTTPS、`NEXTAUTH_URL`、备案和运营主体。通过 `PRESENTATION_ACCOUNT_CONTACT` 提供真实的运营主体与申诉联系方式。审核 `/auth/policy` 的中英文协议、数据保存及删除流程，协议变更时同步更新 `src/lib/account.ts` 中的版本。现有 `dataRegion=CN` 是账号归属标记，实际存储、模型及上传服务的数据流向需单独核实。
 5. 在服务器配置阿里云号码认证的最小权限凭据 `ALIYUN_SMS_ACCESS_KEY_ID`、`ALIYUN_SMS_ACCESS_KEY_SECRET`，仅授权 `SendSmsVerifyCode` 和 `CheckSmsVerifyCode`。使用配套的赠送签名 `ALIYUN_SMS_SIGN` 和含 `code`、`min` 变量的赠送模板 `ALIYUN_SMS_TEMPLATE`。密钥仅通过部署环境注入。仅当反向代理覆盖转发头且应用禁止直连时，设置 `PRESENTATION_TRUST_LOGIN_PROXY=1`，否则所有来源共用 IP 限额。

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import pg from "pg";
 import { createJiti } from "jiti";
@@ -106,7 +105,7 @@ try {
     assert.equal(user.password, null);
     assert.equal(user.consentVersion, policy);
     assert(user.consentAt && user.phoneVerifiedAt);
-    await db.query(readFileSync("prisma/maintenance/phone-accounts.sql", "utf8"));
+    execFileSync(process.execPath, ["scripts/release-db.mjs", "migrate"]);
     assert.equal((await session()).user.aiEnabled, false);
     const other = await browser.newContext({ baseURL: origin });
     assert.equal(await verify(phone, challenge.id, code, other.request), false);

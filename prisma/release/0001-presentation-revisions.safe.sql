@@ -1,4 +1,3 @@
-BEGIN;
 ALTER TABLE "BaseDocument" ADD COLUMN IF NOT EXISTS "editedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 ALTER TABLE "BaseDocument" ADD COLUMN IF NOT EXISTS "trashExpiresAt" TIMESTAMPTZ(3);
 CREATE INDEX IF NOT EXISTS "BaseDocument_trashExpiresAt_idx" ON "BaseDocument" ("trashExpiresAt");
@@ -12,4 +11,3 @@ CREATE TABLE IF NOT EXISTS "PresentationRevision" (
   PRIMARY KEY ("documentId","requestId")
 );
 CREATE INDEX IF NOT EXISTS "PresentationRevision_committedAt_idx" ON "PresentationRevision" ("committedAt");
-COMMIT;
