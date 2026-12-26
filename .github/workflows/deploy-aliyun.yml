@@ -48,7 +48,9 @@ jobs:
           image="presentation-ai-release:$GITHUB_SHA"
           image_id=$(docker image inspect --format '{{.Id}}' "$image")
           {
-            printf '%s\n' "$GITHUB_SHA" "$image_id"
+            printf '%s\n' "$GITHUB_SHA"
+            cat scripts/deploy-aliyun.sh scripts/backup-database.sh | sha256sum | cut -d' ' -f1
+            printf '%s\n' "$image_id"
             docker image save "$image" | gzip -1
           } |
             ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o ConnectTimeout=15 \

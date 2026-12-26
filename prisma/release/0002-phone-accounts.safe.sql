@@ -1,4 +1,3 @@
-BEGIN;
 -- Adding the column with TRUE preserves legacy access exactly once. A repeat
 -- deployment never grants AI access to users provisioned after the migration.
 ALTER TABLE "User"
@@ -29,4 +28,3 @@ CREATE TABLE IF NOT EXISTS "SmsCaptcha" (
   "answerHash" TEXT NOT NULL,
   "expiresAt" TIMESTAMPTZ(3) NOT NULL
 );
-COMMIT;

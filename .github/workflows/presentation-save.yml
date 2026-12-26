@@ -16,11 +16,16 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: node --test tests/*.test.mjs
+      - name: Verify upgrade from the PR base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash tests/release-database.sh "$BASE_SHA"
       - run: pnpm build
       - run: pnpm exec playwright-core install --with-deps chromium
       - run: tests/browser/run-autosave.sh

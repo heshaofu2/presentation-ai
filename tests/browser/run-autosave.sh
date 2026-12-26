@@ -25,13 +25,9 @@ for i in $(seq 1 30); do docker exec "$AUTOSAVE_TEST_DB" pg_isready -U test >/de
 node_modules/.bin/prisma db push
 docker exec "$store" mkdir -p /data/test-bucket
 # Simulate the previous production schema, then replay the deployment migration.
-psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "trashExpiresAt"'
-psql_test < prisma/maintenance/presentation-revisions.sql
-psql_test < prisma/maintenance/presentation-revisions.sql
-psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "presentationShareId", DROP COLUMN "presentationShareEnabled"'
-psql_test < prisma/maintenance/presentation-sharing.sql
-psql_test < prisma/maintenance/presentation-sharing.sql
-psql_test < prisma/maintenance/guard-presentation-writes.sql
+psql_test -c 'ALTER TABLE "BaseDocument" DROP COLUMN "trashExpiresAt", DROP COLUMN "presentationShareId", DROP COLUMN "presentationShareEnabled"'
+node scripts/release-db.mjs migrate "$(node scripts/release-db.mjs plan)"
+node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
@@ -50,6 +46,7 @@ else
 fi
 server_pid=$!
 for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
+PORT="$port" node scripts/release-smoke.mjs || { tail -30 "$fixture/server.log"; exit 1; }
 node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' ORDER BY \"committedAt\" LIMIT 1")

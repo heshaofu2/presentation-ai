@@ -12,7 +12,8 @@ override=compose.override.yaml
 previous=compose.release.previous.yaml
 image_name=presentation-ai-release
 candidate=presentation-ai-release-check
-public_url=https://42.121.128.193
+public_url=https://ppt.clarkhe.cn
+backup=/usr/local/sbin/presentation-db-backup
 
 read -r -t 15 revision
 if [[ "$revision" == status ]]; then
@@ -21,7 +22,13 @@ if [[ "$revision" == status ]]; then
   exit
 fi
 
+read -r -t 15 expected_scripts
 read -r -t 15 image_id
+installed_scripts=$(cat "$0" "$backup" | sha256sum | cut -d' ' -f1)
+if [[ "$expected_scripts" != "$installed_scripts" ]]; then
+  echo 'Release scripts differ from the build. Install the reviewed host scripts before retrying.' >&2
+  exit 1
+fi
 if [[ ! "$revision" =~ ^[0-9a-f]{40}$ || ! "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   echo 'Expected a main commit SHA and Docker image ID.' >&2
   exit 1
@@ -51,7 +58,16 @@ start_live() {
 }
 
 check_live() {
-  check_http --resolve 42.121.128.193:443:127.0.0.1 "$public_url/auth/signin"
+  check_http --resolve ppt.clarkhe.cn:443:127.0.0.1 "$public_url/auth/signin"
+}
+
+check_restored() {
+  # The first rollback target predates the container probe.
+  if "${compose[@]}" exec -T app test -f /app/scripts/release-smoke.mjs; then
+    "${compose[@]}" exec -T app node /app/scripts/release-smoke.mjs
+  else
+    echo 'Previous image supports the HTTPS check only.' >&2
+  fi
 }
 
 cleanup() {
@@ -66,7 +82,7 @@ cleanup() {
     else
       rm -f "$override"
     fi
-    if start_live && check_live; then
+    if start_live && check_live && check_restored; then
       echo 'Previous application passed the live check.'
     else
       echo 'The previous application failed the live check.' >&2
@@ -130,15 +146,18 @@ EOF
 trial=( "${base[@]}" -f "$work/release.yaml" )
 "${trial[@]}" config --quiet
 
-# The migration is additive and safe to repeat after a failed candidate check.
-docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-revisions.sql |
-  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+release_db() {
+  "${trial[@]}" run --rm --no-deps -T --entrypoint node app /app/scripts/release-db.mjs "$@"
+}
 
-docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/presentation-sharing.sql |
-  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-
-docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/phone-accounts.sql |
-  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+plan=$(release_db plan)
+if [[ "$plan" =~ ^[0-9a-f]{64}$ ]]; then
+  "$backup" pre-migration
+elif [[ "$plan" != safe ]]; then
+  echo 'Unexpected database migration plan' >&2
+  exit 1
+fi
+release_db migrate "$plan"
 
 # Exercise the new image with the existing database before changing Caddy's upstream.
 if docker container inspect "$candidate" >/dev/null 2>&1; then
@@ -159,6 +178,7 @@ for endpoint in validate images; do
     exit 1
   fi
 done
+docker exec "$candidate" node /app/scripts/release-smoke.mjs
 docker rm --force "$candidate" >/dev/null
 candidate_started=0
 
@@ -168,12 +188,11 @@ if [[ "$revision" != "$head" ]]; then
   exit 0
 fi
 
-docker run --rm --network none --entrypoint cat "$image" /app/prisma/maintenance/guard-presentation-writes.sql |
-  "${compose[@]}" exec -T db sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 rollout_started=1
 mv "$work/release.yaml" "$override"
 start_live
 check_live
+"${compose[@]}" exec -T app node /app/scripts/release-smoke.mjs
 rollout_started=0
 
 docker run --rm --network none --entrypoint cat "$image" /app/scripts/presentation-history.sh > "$work/history.sh"
@@ -195,7 +214,25 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+cat > /etc/systemd/system/presentation-db-backup.service <<'UNIT'
+[Unit]
+Description=Back up Presentation AI PostgreSQL
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/presentation-ai
+ExecStart=/usr/bin/flock -w 1800 .ark-deploy.lock /usr/local/sbin/presentation-db-backup daily
+UNIT
+cat > /etc/systemd/system/presentation-db-backup.timer <<'UNIT'
+[Unit]
+Description=Back up Presentation AI daily
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Shanghai
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
+systemctl enable --now presentation-db-backup.timer
 systemctl enable --now presentation-history-prune.timer
 
 retired_image=

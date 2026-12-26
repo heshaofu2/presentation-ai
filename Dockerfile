@@ -33,6 +33,9 @@ COPY --from=release-build --chown=node:node /app/.next/standalone ./
 COPY --from=release-build --chown=node:node /app/.next/static ./.next/static
 
 COPY --from=release-build --chown=node:node /app/prisma/maintenance ./prisma/maintenance
+COPY --from=release-build --chown=node:node /app/prisma/release ./prisma/release
+COPY --from=release-build --chown=node:node /app/scripts/release-*.mjs ./scripts/
+COPY --from=release-build --chown=node:node /app/src/server/password.js ./src/server/password.js
 COPY --from=release-build --chown=node:node /app/scripts/presentation-history.sh ./scripts/presentation-history.sh
 COPY --from=release-build --chown=node:node /app/scripts/account.mjs ./scripts/account.mjs
 
