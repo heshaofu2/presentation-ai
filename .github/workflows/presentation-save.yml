@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: "24"
       - run: corepack enable && pnpm install --frozen-lockfile
+      - name: Lint source, scripts, and tests
+        run: pnpm exec biome lint src scripts tests --reporter=github
       - run: node --test tests/*.test.mjs
       - run: pnpm build
       - run: pnpm exec playwright-core install --with-deps chromium
