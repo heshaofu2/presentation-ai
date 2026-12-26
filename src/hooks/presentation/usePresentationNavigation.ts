@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { usePresentationRecordingState } from "@/states/presentation-recording-state";
-import { usePresentationState } from "@/states/presentation-state";
+import { usePresentationState, usePresentationStore } from "@/states/presentation-state";
 
 const WHEEL_NAVIGATION_THRESHOLD = 42;
 const WHEEL_NAVIGATION_COOLDOWN_MS = 420;
@@ -59,8 +59,8 @@ function findScrollableAncestor(
 
 function getCurrentSlideScrollableElement(
   target: EventTarget | null,
+  currentSlideId: string | null,
 ): HTMLElement | null {
-  const { currentSlideId } = usePresentationState.getState();
   if (!currentSlideId) {
     return null;
   }
@@ -114,15 +114,17 @@ function canScrollInDirection(element: HTMLElement, deltaY: number): boolean {
 function shouldLetSlideScroll(
   target: EventTarget | null,
   deltaY: number,
+  currentSlideId: string | null,
 ): boolean {
-  const scrollableElement = getCurrentSlideScrollableElement(target);
+  const scrollableElement = getCurrentSlideScrollableElement(target, currentSlideId);
 
   return scrollableElement
     ? canScrollInDirection(scrollableElement, deltaY)
     : false;
 }
 
-export function usePresentationNavigation() {
+export function usePresentationNavigation(canExit = true) {
+  const store = usePresentationStore();
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const nextSlide = usePresentationState((s) => s.nextSlide);
   const previousSlide = usePresentationState((s) => s.previousSlide);
@@ -148,7 +150,7 @@ export function usePresentationNavigation() {
 
       if (
         keyScrollDirection !== 0 &&
-        shouldLetSlideScroll(event.target, keyScrollDirection)
+        shouldLetSlideScroll(event.target, keyScrollDirection, store.getState().currentSlideId)
       ) {
         return;
       }
@@ -164,17 +166,17 @@ export function usePresentationNavigation() {
       } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
         event.preventDefault();
         previousSlide();
-      } else if (event.key === "Escape") {
-        usePresentationState.getState().setIsPresenting(false);
-        usePresentationState.getState().setIsPresentingLoading(false);
-        usePresentationState.getState().resetPresentingScaleLocks();
+      } else if (event.key === "Escape" && canExit) {
+        store.getState().setIsPresenting(false);
+        store.getState().setIsPresentingLoading(false);
+        store.getState().resetPresentingScaleLocks();
         usePresentationRecordingState.getState().setWantsToRecord(false);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [nextSlide, previousSlide, isPresenting]);
+  }, [canExit, nextSlide, previousSlide, isPresenting, store]);
 
   // Handle wheel navigation in presentation mode
   useEffect(() => {
@@ -191,7 +193,7 @@ export function usePresentationNavigation() {
 
       const deltaY = getWheelDeltaInPixels(event);
 
-      if (shouldLetSlideScroll(event.target, deltaY)) {
+      if (shouldLetSlideScroll(event.target, deltaY, store.getState().currentSlideId)) {
         accumulatedDelta = 0;
         return;
       }
@@ -217,7 +219,7 @@ export function usePresentationNavigation() {
 
     window.addEventListener("wheel", handleWheel, { passive: false });
     return () => window.removeEventListener("wheel", handleWheel);
-  }, [isPresenting, nextSlide, previousSlide]);
+  }, [isPresenting, nextSlide, previousSlide, store]);
 
   // Handle showing header on mouse move
   useEffect(() => {

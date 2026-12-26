@@ -1,98 +1,88 @@
 "use server";
 
+import {
+  isPresentationShareId,
+  newPresentationShareId,
+} from "@/lib/presentation/share-link";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 
-/**
- * Get a public presentation without requiring authentication
- * This is used for the shared presentation view
- */
-export async function getSharedPresentation(id: string) {
-  try {
-    const presentation = await db.baseDocument.findUnique({
-      where: {
-        id,
-        trashExpiresAt: null,
-        isPublic: true, // Only fetch public presentations
-      },
-      include: {
-        presentation: {
-          select: {
-            id: true,
-            content: true,
-            theme: true,
-            outline: true,
-            presentationStyle: true,
-            language: true,
-          },
-        },
-        user: {
-          select: {
-            name: true,
-            image: true,
-          },
-        },
-      },
-    });
+type ShareSettings = { shareId: string | null; enabled: boolean };
+type ShareResult =
+  | { success: true; settings: ShareSettings }
+  | { success: false };
+type ShareOperation = "enable" | "disable" | "replace";
 
-    if (!presentation) {
-      return {
-        success: false,
-        message: "Presentation not found or not public",
-      };
-    }
+export async function getPresentationShareSettings(
+  id: string,
+): Promise<ShareResult> {
+  const session = await auth();
+  if (!session?.user.id || typeof id !== "string" || !id)
+    return { success: false };
 
-    return {
-      success: true,
-      presentation,
-    };
-  } catch (error) {
-    console.error("Error fetching shared presentation:", error);
-    return {
-      success: false,
-      message: "Failed to fetch presentation",
-    };
-  }
+  const doc = await db.baseDocument.findUnique({
+    where: {
+      id,
+      userId: session.user.id,
+      type: "PRESENTATION",
+      trashExpiresAt: null,
+    },
+    select: { presentationShareEnabled: true, presentationShareId: true },
+  });
+
+  return doc
+    ? {
+        success: true,
+        settings: {
+          shareId: doc.presentationShareId,
+          enabled: doc.presentationShareEnabled,
+        },
+      }
+    : { success: false };
 }
 
-/**
- * Toggle the public status of a presentation
- */
-export async function togglePresentationPublicStatus(
+export async function updatePresentationSharing(
   id: string,
-  isPublic: boolean,
-) {
+  operation: ShareOperation,
+  currentShareId?: string,
+): Promise<ShareResult> {
   const session = await auth();
-  if (!session?.user) {
-    return {
-      success: false,
-      message: "Unauthorized",
-    };
+  if (!session?.user.id || typeof id !== "string" || !id)
+    return { success: false };
+  if (
+    operation !== "enable" &&
+    operation !== "disable" &&
+    operation !== "replace"
+  ) {
+    return { success: false };
+  }
+  if (
+    operation === "replace" &&
+    (typeof currentShareId !== "string" ||
+      !isPresentationShareId(currentShareId))
+  ) {
+    return { success: false };
   }
 
-  try {
-    // This requires auth and ownership verification
-    const presentation = await db.baseDocument.update({
-      where: {
-        id,
-        trashExpiresAt: null,
-        userId: session.user.id, // Only the owner can change the public status
-      },
-      data: { isPublic },
-    });
-
-    return {
-      success: true,
-      message: isPublic
-        ? "Presentation is now publicly accessible"
-        : "Presentation is now private",
-      presentation,
-    };
-  } catch (error) {
-    console.error("Error updating presentation public status:", error);
-    return {
-      success: false,
-      message: "Failed to update presentation public status",
-    };
-  }
+  const newId = operation === "disable" ? null : newPresentationShareId();
+  // Resolve concurrent enables and stale replacements against the same row being updated.
+  const [settings] = await db.$queryRaw<ShareSettings[]>`
+    UPDATE "BaseDocument"
+    SET "presentationShareId" = CASE
+          WHEN ${operation} = 'replace' THEN ${newId}::text
+          ELSE COALESCE("presentationShareId", ${newId}::text)
+        END,
+        "presentationShareEnabled" = CASE
+          WHEN ${operation} = 'replace' THEN "presentationShareEnabled"
+          ELSE ${operation === "enable"}
+        END,
+        "isPublic" = FALSE
+    WHERE id = ${id}
+      AND "userId" = ${session.user.id}
+      AND type = 'PRESENTATION'
+      AND "trashExpiresAt" IS NULL
+      AND (${operation} <> 'replace' OR "presentationShareId" = ${currentShareId ?? null}::text)
+    RETURNING "presentationShareId" AS "shareId", "presentationShareEnabled" AS enabled
+  `;
+  return settings ? { success: true, settings } : { success: false };
 }

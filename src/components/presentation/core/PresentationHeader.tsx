@@ -5,7 +5,7 @@ import { Palette } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // Import our new components
@@ -13,6 +13,7 @@ import { updatePresentation } from "@/lib/presentation/save-client";
 import AllweoneText from "@/components/globals/allweone-logo";
 import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
+import { ShareButton } from "@/components/presentation/buttons/ShareButton";
 import { PresentationMenu } from "@/components/presentation/controls/PresentationMenu";
 import { PresentationSavingIndicator } from "@/components/presentation/core/PresentationSavingIndicator";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
     "Presentation",
   );
   const pathname = usePathname();
+  const { id } = useParams<{ id?: string }>();
 
   const isUtility = pathname === "/presentation/cli" || pathname === "/presentation/account";
   const isPresentationPage = !isUtility &&
@@ -175,6 +177,10 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
 
         {/* Export button - Only in presentation page, not outline or present mode */}
         {isPresentationPage && !isPresenting && !isReadOnly && <ExportButton />}
+
+        {id && isPresentationPage && !isPresenting && !isReadOnly && (
+          <ShareButton key={id} presentationId={id} />
+        )}
 
         {/* Present button - Only in presentation page, not outline */}
         {isPresentationPage && <PresentButton />}

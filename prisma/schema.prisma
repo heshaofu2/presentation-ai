@@ -124,6 +124,8 @@ model BaseDocument {
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   isPublic     Boolean            @default(false)
+  presentationShareId String?     @unique
+  presentationShareEnabled Boolean @default(false)
   documentType String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   editedAt     DateTime @default(now())

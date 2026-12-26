@@ -22,11 +22,13 @@ function getScreenOrientationController(): ScreenOrientationController | null {
 
 interface PresentModeHeaderProps {
   showHeader: boolean;
+  canExit?: boolean;
   presentationTitle: string | null;
 }
 
 export function PresentModeHeader({
   showHeader,
+  canExit = true,
   presentationTitle,
 }: PresentModeHeaderProps) {
   const [mounted, setMounted] = useState(false);
@@ -59,7 +61,7 @@ export function PresentModeHeader({
             <div className="text-lg font-semibold text-white">
               {presentationTitle}
             </div>
-            <Button
+            {canExit && <Button
               variant="ghost"
               className="text-white hover:bg-white/20"
               disabled={isExiting}
@@ -92,7 +94,7 @@ export function PresentModeHeader({
               ) : (
                 "Exit Presentation"
               )}
-            </Button>
+            </Button>}
           </div>
         </div>
       </div>

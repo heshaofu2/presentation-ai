@@ -1,0 +1,336 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import pg from "pg";
+import { chromium } from "playwright-core";
+
+const origin = process.env.AUTOSAVE_TEST_ORIGIN;
+assert.match(origin, /^http:\/\/localhost:\d+$/);
+assert.match(process.env.AUTOSAVE_TEST_DB, /^presentation-save-test-/);
+
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await db.connect();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+});
+const viewport = { width: 1200, height: 820 };
+const owner = await browser.newContext({
+  viewport,
+  permissions: ["clipboard-read", "clipboard-write"],
+});
+const stranger = await browser.newContext({ viewport });
+const visitor = await browser.newContext({ viewport });
+const mobile = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+});
+const docPath = "/presentation/share-test";
+const legacyPath = "/share/presentation/share-test";
+const noAccess = "分享链接不可用";
+
+async function signIn(context, email, path) {
+  const page = await context.newPage();
+  await page.goto(origin + "/auth/signin?lang=en&callbackUrl=" + path);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("local-only-test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL(origin + path, { timeout: 90000 });
+  return page;
+}
+
+const activeFrame = (page, slideId) =>
+  page.locator(`[data-slide-frame="${slideId}"].z-999:visible`);
+async function awaitFrame(page, id) {
+  await activeFrame(page, id).waitFor({ timeout: 90000 });
+  await page.waitForFunction((id) => {
+    const frame = document.querySelector(`[data-slide-frame="${id}"].z-999`);
+    return frame && Math.abs(frame.getBoundingClientRect().top) < 1;
+  }, id);
+}
+
+try {
+  const edit = await signIn(owner, "test@example.test", "/presentation/test-1");
+  const image = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aH+4AAAAASUVORK5CYII=",
+    "base64",
+  );
+  const upload = await owner.request.post(origin + "/api/slides/images", {
+    data: image,
+    headers: { "x-slide-upload": "1", "content-type": "image/png" },
+  });
+  assert.equal(upload.status(), 200);
+  const { url: originalImage } = await upload.json();
+  await db.query(`INSERT INTO "BaseDocument"
+    (id,title,type,"userId","documentType","updatedAt","isPublic")
+    VALUES ('share-test','Share fixture','PRESENTATION','test-owner','presentation',now(),true)`);
+  await db.query(
+    `INSERT INTO "Presentation" (id,content,theme,prompt,"searchResults","toolCalls","selectedChunks",outline)
+    VALUES ('share-test',$1,'mystique','private-prompt-fixture','["private-search-fixture"]',
+      '["private-tool-fixture"]','["private-chunk-fixture"]','{private-outline-fixture}')`,
+    [
+      JSON.stringify({
+        slides: [
+          {
+            id: "wide",
+            layoutType: "right",
+            aspectRatio: { type: "ratio", value: "16:9" },
+            rootImage: {
+              query: "Fixture image",
+              url: originalImage,
+              imageSource: "upload",
+            },
+            content: [
+              { type: "h1", children: [{ text: "Shared heading" }] },
+              { type: "p", children: [{ text: "Original paragraph" }] },
+            ],
+          },
+          {
+            id: "portrait",
+            aspectRatio: { type: "ratio", value: "9:16" },
+            content: [{ type: "h1", children: [{ text: "Portrait slide" }] }],
+          },
+        ],
+      }),
+    ],
+  );
+  assert.equal(
+    (
+      await visitor.request.get(origin + legacyPath, { maxRedirects: 0 })
+    ).status(),
+    307,
+  );
+  assert.equal(
+    (await visitor.request.get(origin + originalImage)).status(),
+    404,
+  );
+  await db.query(
+    `INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('share-stranger','share-stranger@example.test','Stranger',true)`,
+  );
+  execFileSync(
+    process.execPath,
+    ["scripts/set-password.js", "share-stranger@example.test"],
+    {
+      input: "local-only-test-password\n",
+      stdio: ["pipe", "ignore", "inherit"],
+    },
+  );
+  const other = await signIn(
+    stranger,
+    "share-stranger@example.test",
+    "/presentation",
+  );
+  await other.goto(origin + legacyPath);
+  await other
+    .locator('[data-slide-frame="wide"]')
+    .getByText("Shared heading", { exact: true })
+    .waitFor({ timeout: 90000 });
+  assert.equal(
+    await other.getByRole("button", { name: "分享", exact: true }).count(),
+    0,
+  );
+  assert.equal(
+    (await stranger.request.get(origin + originalImage)).status(),
+    200,
+  );
+
+  await edit.goto(origin + docPath);
+  await edit
+    .locator('[contenteditable="true"] .slate-p')
+    .first()
+    .waitFor({ timeout: 90000 });
+  await edit.getByRole("button", { name: /^Present(?: Present)?$/ }).click();
+  await awaitFrame(edit, "wide");
+  const layout = await activeFrame(edit, "wide")
+    .locator("[data-slide-content]")
+    .boundingBox();
+  await edit.keyboard.press("Escape");
+
+  const openDialog = () =>
+    edit.getByRole("button", { name: "分享", exact: true }).click();
+  const dialog = edit.getByRole("dialog");
+  const toggle = dialog.getByRole("switch", { name: "开启链接分享" });
+  const link = dialog.getByRole("textbox", { name: "分享链接" });
+
+  await openDialog();
+  await toggle.waitFor();
+  assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  await toggle.click();
+  await link.waitFor();
+  const first = await link.inputValue();
+  assert.match(
+    new URL(first).pathname,
+    /^\/share\/presentation\/s_[a-f0-9]{32}$/,
+  );
+  const shareImage = originalImage + "?share=" + first.split("/").at(-1);
+  await dialog.getByRole("button", { name: "复制链接" }).click();
+  assert.equal(
+    await edit.evaluate(() => navigator.clipboard.readText()),
+    first,
+  );
+
+  const page = await visitor.newPage();
+  page.on("pageerror", (error) =>
+    console.error("Shared presentation:", error.message),
+  );
+  const shareState = (
+    await db.query(`SELECT "isPublic", "presentationShareEnabled"
+    FROM "BaseDocument" WHERE id='share-test'`)
+  ).rows[0];
+  assert.deepEqual(shareState, {
+    isPublic: false,
+    presentationShareEnabled: true,
+  });
+  await page.goto(origin + "/share/presentation/s_invalid");
+  await page.getByText(noAccess, { exact: true }).waitFor();
+  const response = await page.goto(first);
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()["cache-control"], /no-store/);
+  assert.equal(response.headers()["referrer-policy"], "no-referrer");
+  assert.match(response.headers()["x-robots-tag"], /noindex/);
+  assert.doesNotMatch(
+    await response.text(),
+    /private-(prompt|search|tool|chunk|outline)-fixture/,
+  );
+  await awaitFrame(page, "wide");
+  await page.waitForFunction(
+    (url) =>
+      Array.from(document.images).some(
+        (image) =>
+          image.getAttribute("src") === url &&
+          image.complete &&
+          image.naturalWidth > 0,
+      ),
+    shareImage,
+  );
+  assert.deepEqual(
+    await activeFrame(page, "wide")
+      .locator("[data-slide-content]")
+      .boundingBox(),
+    layout,
+  );
+  assert.equal(await page.locator('[contenteditable="true"]').count(), 0);
+  assert.equal(
+    await page.getByRole("button", { name: "分享", exact: true }).count(),
+    0,
+  );
+  await other.goto(origin + legacyPath);
+  await other.getByText(noAccess, { exact: true }).waitFor();
+  assert.equal(await other.locator('[data-slide-frame="wide"]').count(), 0);
+  assert.equal(
+    (await stranger.request.get(origin + originalImage)).status(),
+    404,
+  );
+  assert.equal((await owner.request.get(origin + originalImage)).status(), 200);
+  const otherUpload = await owner.request.post(origin + "/api/slides/images", {
+    data: Buffer.concat([image, Buffer.from([0])]),
+    headers: { "x-slide-upload": "1", "content-type": "image/png" },
+  });
+  assert.equal(otherUpload.status(), 200);
+  const { url: unreferenced } = await otherUpload.json();
+  assert.equal((await owner.request.get(origin + unreferenced)).status(), 200);
+  assert.equal(
+    (
+      await visitor.request.get(
+        origin + unreferenced + "?share=" + first.split("/").at(-1),
+      )
+    ).status(),
+    404,
+  );
+
+  await page.keyboard.press("ArrowRight");
+  await awaitFrame(page, "portrait");
+  await page.getByRole("button", { name: "Go to slide 1" }).click();
+  await awaitFrame(page, "wide");
+  await page.keyboard.press("Escape");
+  await awaitFrame(page, "wide");
+  const phone = await mobile.newPage();
+  await phone.goto(first);
+  await awaitFrame(phone, "wide");
+  await phone
+    .getByRole("application", { name: "Phone presentation navigation overlay" })
+    .tap({ position: { x: 300, y: 300 } });
+  await awaitFrame(phone, "portrait");
+
+  await edit.keyboard.press("Escape");
+  const paragraph = edit.locator('[contenteditable="true"] .slate-p').first();
+  await paragraph.click();
+  await edit.keyboard.press(
+    process.platform === "darwin" ? "Meta+ArrowRight" : "End",
+  );
+  const saved = edit.waitForResponse(
+    (res) => res.url().endsWith(docPath + "/save") && res.ok(),
+  );
+  await edit.keyboard.insertText(" updated");
+  await saved;
+  await page.reload();
+  await activeFrame(page, "wide")
+    .getByText("Original paragraph updated")
+    .waitFor();
+
+  async function unavailable(url, asset) {
+    await page.goto(url);
+    await page.getByText(noAccess, { exact: true }).waitFor();
+    assert.equal((await visitor.request.get(origin + asset)).status(), 404);
+    assert.equal((await owner.request.get(origin + asset)).status(), 404);
+  }
+
+  await openDialog();
+  await toggle.click();
+  await link.waitFor({ state: "hidden" });
+  await unavailable(first, shareImage);
+  await toggle.click();
+  await link.waitFor();
+  assert.equal(await link.inputValue(), first);
+  assert.equal((await visitor.request.get(origin + shareImage)).status(), 200);
+
+  await dialog.getByRole("button", { name: "更换链接", exact: true }).click();
+  await edit.getByRole("button", { name: "确认更换" }).click();
+  await dialog.getByText("已更换链接，旧链接已失效。").waitFor();
+  const second = await link.inputValue();
+  const newImage = originalImage + "?share=" + second.split("/").at(-1);
+  assert.notEqual(second, first);
+  await unavailable(first, shareImage);
+  await page.goto(second);
+  await awaitFrame(page, "wide");
+  assert.equal((await visitor.request.get(origin + newImage)).status(), 200);
+
+  await edit.keyboard.press("Escape");
+  await edit.goto(origin + "/presentation");
+  const openFixture = edit.getByRole("button", {
+    name: "Open Share fixture",
+    exact: true,
+  });
+  await openFixture.hover();
+  await openFixture
+    .locator("..")
+    .getByRole("button", { name: "Open presentation actions" })
+    .click();
+  await edit.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await edit
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Move to Trash" })
+    .click();
+  await openFixture.waitFor({ state: "hidden" });
+  await edit.getByRole("button", { name: "Trash", exact: true }).click();
+  const restore = edit.getByRole("button", { name: "Restore Share fixture" });
+  await restore.waitFor();
+  await unavailable(second, newImage);
+
+  await restore.click();
+  await edit.getByText("Trash is empty").waitFor();
+  await unavailable(second, newImage);
+  assert.equal(
+    (
+      await db.query(
+        `SELECT "presentationShareId" FROM "BaseDocument" WHERE id='share-test'`,
+      )
+    ).rows[0].presentationShareId,
+    second.split("/").at(-1),
+  );
+  console.log(
+    "PASS share owner controls, preview parity, phone navigation, latest save, revocation and legacy access",
+  );
+} finally {
+  await browser.close();
+  await db.end();
+}

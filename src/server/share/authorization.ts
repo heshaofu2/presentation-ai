@@ -1,3 +1,4 @@
+import { type Prisma } from "@/prisma/client";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 
@@ -14,20 +15,24 @@ export async function getSessionIdentity(): Promise<SessionIdentity> {
   };
 }
 
+export function readableDocument(userId: string | null): Pick<Prisma.BaseDocumentWhereInput, "trashExpiresAt" | "OR"> {
+  return {
+    trashExpiresAt: null,
+    OR: userId
+      ? [{ userId }, { isPublic: true, presentationShareId: null }]
+      : [],
+  };
+}
+
 export async function canReadDocument(
   documentId: string,
   identity: SessionIdentity,
 ) {
   const document = await db.baseDocument.findUnique({
-    where: { id: documentId, trashExpiresAt: null },
-    select: { userId: true, isPublic: true },
+    where: { id: documentId, ...readableDocument(identity.userId) },
+    select: { id: true },
   });
-
-  if (!document) {
-    return false;
-  }
-
-  return document.isPublic || document.userId === identity.userId;
+  return !!document;
 }
 
 export async function canEditDocument(
