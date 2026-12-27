@@ -20,8 +20,9 @@ import {
   ToggleRightIcon,
   X,
 } from "lucide-react";
-import { KEYS, nanoid, NodeApi, PathApi, type TElement } from "platejs";
+import { KEYS, nanoid, PathApi, type TElement } from "platejs";
 import {
+  useEditorComposing,
   useEditorSelector,
   type PlateEditor,
   type PlateElementProps,
@@ -53,6 +54,7 @@ import {
   PARENT_CHILD_RELATIONSHIP,
   QUOTE_ELEMENT,
 } from "../lib";
+import { isEmptyTextBlock } from "../utils/empty-text-block";
 
 type BlockOption = {
   icon: ReactNode;
@@ -276,7 +278,7 @@ function insertPlaceholderBlock(editor: PlateEditor, option: InsertOption) {
       select: true,
     });
 
-    if (NodeApi.string(block).trim().length === 0) {
+    if (isEmptyTextBlock(block)) {
       editor.tf.removeNodes({ at: blockPath });
     }
   });
@@ -475,8 +477,9 @@ function MoreBlocksPopover({
 export function FocusedParagraphPlaceholder(props: PlateElementProps) {
   const { editor, element, path } = props;
   const [moreBlocksOpen, setMoreBlocksOpen] = React.useState(false);
+  const isComposing = useEditorComposing();
   const isRootLevel = path.length === 1;
-  const isCurrentElementEmpty = NodeApi.string(element).trim().length === 0;
+  const isCurrentElementEmpty = isEmptyTextBlock(element);
   const isFocusedInside = useEditorSelector((editor) => {
     const focus = editor.selection?.focus;
     if (!focus || editor.api.isReadOnly()) return false;
@@ -494,7 +497,9 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
     [path],
   );
   const showPlaceholder =
-    isCurrentElementEmpty && (isFocusedInside || moreBlocksOpen);
+    isCurrentElementEmpty &&
+    !isComposing &&
+    (isFocusedInside || moreBlocksOpen);
 
   const handleInsertImage = React.useCallback(() => {
     insertBlock(editor, KEYS.img);

@@ -107,6 +107,20 @@ test("can paste repeatedly into an empty paragraph or after a selected block", (
   assert.notEqual(destination.children[0].id, destination.children[1].id);
 });
 
+test("pasting a block keeps an empty list item intact", () => {
+  const source = createEditor(boxes);
+  const item = { ...paragraph("item", ""), listStyleType: "decimal" };
+  const destination = createEditor(item);
+  const clipboard = createClipboard();
+  blockSelection(source).set("boxes");
+  copyPresentationBlocks(source, clipboard);
+
+  destination.tf.select(destination.api.start([0]));
+  assert.equal(pastePresentationBlocks(destination, clipboard, false), true);
+  assert.equal(destination.children[0].type, "boxes");
+  assert.deepEqual(destination.children[1], item);
+});
+
 test("a copied box item pastes as a sibling inside Boxes or as its own group elsewhere", () => {
   const source = createEditor(boxes);
   const clipboard = createClipboard();

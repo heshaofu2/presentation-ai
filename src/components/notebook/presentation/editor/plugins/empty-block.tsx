@@ -1,30 +1,28 @@
-import { KEYS, NodeApi, type TElement } from "platejs";
 import { createTPlatePlugin } from "platejs/react";
 
-const REMOVABLE_EMPTY_BLOCK_TYPES = new Set<string>([
-  KEYS.p,
-  KEYS.h1,
-  KEYS.h2,
-  KEYS.h3,
-  KEYS.h4,
-  KEYS.h5,
-  KEYS.h6,
-]);
-
-function isRemovableEmptyTextBlock(element: TElement): boolean {
-  return (
-    REMOVABLE_EMPTY_BLOCK_TYPES.has(element.type) &&
-    NodeApi.string(element).trim().length === 0
-  );
-}
+import { isEmptyTextBlock } from "../utils/empty-text-block";
 
 export const EmptyBlockPlugin = createTPlatePlugin({
   key: "only-when-empty",
   handlers: {
+    onDOMBeforeInput: ({ editor, event }) => {
+      // A composing keydown can be followed by a plain delete beforeinput.
+      if (!editor.api.isComposing()) return;
+      const input = "nativeEvent" in event ? event.nativeEvent : event;
+      if (
+        input instanceof InputEvent &&
+        (input.inputType === "deleteContentBackward" ||
+          input.inputType === "deleteContentForward")
+      ) {
+        return true;
+      }
+    },
     onKeyDown: ({ editor, event }) => {
       if (
         event.defaultPrevented ||
         (event.key !== "Backspace" && event.key !== "Delete") ||
+        event.nativeEvent.isComposing ||
+        editor.api.isComposing() ||
         !editor.api.isCollapsed()
       ) {
         return;
@@ -40,7 +38,7 @@ export const EmptyBlockPlugin = createTPlatePlugin({
         blockIndex === undefined ||
         blockPath.length !== 1 ||
         editor.children.length <= 1 ||
-        !isRemovableEmptyTextBlock(block)
+        !isEmptyTextBlock(block)
       ) {
         return;
       }

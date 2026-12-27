@@ -3,6 +3,8 @@ import { createPlatePlugin } from "platejs/react";
 
 import { PRESENTATION_TITLE_ELEMENT } from "@/lib/presentation/element-keys";
 
+import { isEmptyTextBlock } from "../utils/empty-text-block";
+
 const headingTypes = new Set<string>([
   ...KEYS.heading,
   PRESENTATION_TITLE_ELEMENT,
@@ -30,11 +32,7 @@ export const PresentationHeadingBreakPlugin = createPlatePlugin({
 
       const nextPath = PathApi.next(path);
       const next = editor.api.node(nextPath)?.[0];
-      if (
-        next?.type !== KEYS.p ||
-        next.listStyleType ||
-        !editor.api.isEmpty(nextPath)
-      ) {
+      if (next?.type !== KEYS.p || !isEmptyTextBlock(next)) {
         return insertBreak();
       }
 

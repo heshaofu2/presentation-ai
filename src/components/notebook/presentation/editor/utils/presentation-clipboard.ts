@@ -16,6 +16,7 @@ import { z } from "zod";
 import { type PlateSlide } from "../../utils/parser";
 import { updateSiblingsAfterDrop } from "../dnd/utils/updateSiblingsForcefully";
 import { BOX_GROUP, BOX_ITEM, isLayoutParentType } from "../lib";
+import { isEmptyTextBlock } from "./empty-text-block";
 
 const BLOCKS_MIME = "application/x-presentation-blocks";
 const SLIDE_MIME = "application/x-presentation-slide";
@@ -244,10 +245,9 @@ export function pastePresentationBlocks(
       updateSiblingsAfterDrop(editor, { type: BOX_ITEM }, at);
     });
   } else {
+    const root = editor.api.node(rootPath)?.[0];
     const replaceEmptyParagraph =
-      !selected &&
-      editor.api.node(rootPath)?.[0].type === KEYS.p &&
-      editor.api.isEmpty(rootPath);
+      !selected && root?.type === KEYS.p && isEmptyTextBlock(root);
     const insertBefore = !selected && caret && editor.api.isStart(caret, rootPath);
     const at =
       replaceEmptyParagraph || insertBefore ? rootPath : PathApi.next(rootPath);

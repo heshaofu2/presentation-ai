@@ -40,7 +40,12 @@ test("Enter at the end of a slide heading reuses the following empty paragraph",
 });
 
 test("Enter at the end of a slide heading creates one paragraph when needed", () => {
-  for (const following of [[], [block("p", "body", "Keep this text")]]) {
+  for (const following of [
+    [],
+    [block("p", "body", "Keep this text")],
+    [{ ...block("p", "indented"), indent: 1 }],
+    [{ ...block("p", "numbered"), listStyleType: "decimal" }],
+  ]) {
     const editor = createEditor(block("h1", "heading", title), ...following);
 
     editor.tf.select(editor.api.end([0]));

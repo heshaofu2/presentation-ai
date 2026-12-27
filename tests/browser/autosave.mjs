@@ -54,13 +54,34 @@ try {
     await ed(p).waitFor();
     return p;
   };
+  const endOfLine = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
   const edit = async (p, text) => {
     await ed(p).click();
-    await p.keyboard.press(
-      process.platform === "darwin" ? "Meta+ArrowRight" : "End",
-    );
+    await p.keyboard.press(endOfLine);
     await p.keyboard.insertText(text);
   };
+
+  const editor = login
+    .locator('[data-slide-frame] [contenteditable="true"]')
+    .first();
+  const blockActions = editor.getByText("Add more blocks", { exact: true });
+  await editor.locator(".slate-h1").click();
+  await login.keyboard.press(endOfLine);
+  await login.keyboard.press("Enter");
+  await blockActions.waitFor();
+  await login.keyboard.type("1. ");
+  await editor.locator("ol li").waitFor();
+  assert.equal(await blockActions.isVisible(), false);
+  await login.keyboard.type("First");
+  await login.keyboard.press("Enter");
+  await editor.locator('ol[start="2"] li').waitFor();
+  assert.equal(await blockActions.isVisible(), false);
+  await login.keyboard.press("Enter");
+  await blockActions.waitFor();
+  await login.keyboard.type("- ");
+  await editor.locator("ul li").waitFor();
+  assert.equal(await blockActions.isVisible(), false);
+  console.log("PASS empty list items hide block actions until exiting the list");
 
   const source = await open(9);
   const destination = await open(10);
@@ -102,7 +123,6 @@ try {
   assert.match(await copiedFromCanvas.innerText(), /Heading/);
 
   await pasted.locator(".slate-p [data-slate-string]").click();
-  const endOfLine = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
   await destination.keyboard.press(endOfLine);
   await destination.keyboard.press("Shift+ArrowLeft");
   await pasted.getByRole("toolbar").waitFor();
@@ -485,6 +505,94 @@ try {
   await dashboard.waitForURL(createdUrl);
   await blankEditor.waitFor();
   console.log("PASS signed-in dashboard creates, lists and reopens a blank presentation");
+
+  const ime = await ctx.newCDPSession(dashboard);
+  const compose = (text) =>
+    ime.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  const headingHint = blankEditor.getByText("Untitled Card", { exact: true });
+  const paragraphHint = blankEditor.getByText("Type Something...", {
+    exact: true,
+  });
+  const actions = blankEditor.getByText("Add more blocks", { exact: true });
+  await blankEditor.locator(".slate-h1").click();
+  await headingHint.waitFor();
+  await compose("zhen");
+  await headingHint.waitFor({ state: "hidden", timeout: 3000 });
+  await compose("");
+  await headingHint.waitFor();
+
+  await dashboard.keyboard.press("Enter");
+  await actions.waitFor();
+  assert.equal(await paragraphHint.isVisible(), false);
+  await compose("zhen shi de");
+  await actions.waitFor({ state: "hidden", timeout: 3000 });
+  assert.equal(await paragraphHint.isVisible(), false);
+  assert.match(await blankEditor.innerText(), /zhen shi de/);
+  await compose("");
+  await actions.waitFor();
+  await compose("zhen shi de");
+  await dashboard.keyboard.insertText("真是的");
+  await blankEditor.getByText("真是的", { exact: true }).waitFor();
+  assert.equal(await actions.isVisible(), false);
+  for (let i = 0; i < 3; i++) await dashboard.keyboard.press("Backspace");
+  await actions.waitFor();
+  assert.equal(await paragraphHint.isVisible(), false);
+
+  await dashboard.keyboard.insertText("First paragraph");
+  await dashboard.keyboard.press("Enter");
+  await actions.waitFor();
+  await compose("zhong");
+  await dashboard.keyboard.press("Backspace");
+  assert.match(await blankEditor.innerText(), /zhon\b/);
+  await compose("");
+  assert.equal(await blankEditor.locator(".slate-p").count(), 2);
+  await ime.detach();
+  console.log("PASS IME composition, cancellation and commit on a blank slide");
+
+  await dashboard.keyboard.insertText("　　");
+  assert.equal(await actions.isVisible(), false);
+  await dashboard.keyboard.press("Backspace");
+  assert.equal(await blankEditor.locator(".slate-p").last().textContent(), "　");
+  await dashboard.keyboard.press("Backspace");
+  await actions.waitFor();
+  await dashboard.keyboard.press("Tab");
+  await blankEditor.locator(".slate-indent-1").waitFor();
+  assert.equal(await actions.isVisible(), false);
+  await dashboard.keyboard.press("Shift+Tab");
+  await actions.waitFor();
+  console.log("PASS spaces and indentation are preserved until removed");
+
+  await dashboard.keyboard.type("/date");
+  await blankEditor.locator(".slate-slash_input input").waitFor();
+  assert.equal(await actions.isVisible(), false);
+  await dashboard.keyboard.press("Enter");
+  const date = blankEditor.locator(".slate-date");
+  await date.waitFor();
+  assert.equal(await actions.isVisible(), false);
+  const dateLine = blankEditor.locator(".slate-p").last();
+  await dateLine.click();
+  await dashboard.keyboard.press(endOfLine);
+  await dashboard.keyboard.press("Delete");
+  assert.equal(await date.count(), 1);
+  await dashboard.keyboard.press("Enter");
+  await actions.click();
+  await dashboard.getByRole("option", { name: "Timeline", exact: true }).click();
+  await blankEditor.locator(".slate-timeline").waitFor();
+  assert.equal(await date.count(), 1);
+  const documentId = dashboard.url().split("/").pop();
+  assert.match(documentId, /^[a-zA-Z0-9_-]+$/);
+  await until(() => {
+    const saved = value(documentId);
+    return saved.includes('"date"') && saved.includes('"timeline"');
+  }, "inline date and timeline saved together");
+  await dashboard.reload();
+  await date.waitFor();
+  await blankEditor.locator(".slate-timeline").waitFor();
+  console.log("PASS inline date survives Delete, timeline insertion and reload");
 } finally {
   await browser.close();
 }
