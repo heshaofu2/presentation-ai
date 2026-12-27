@@ -5,9 +5,13 @@ import {
   type ElementDragItemNode,
 } from "@platejs/dnd";
 import { type TElement } from "platejs";
+import { type PlateEditor } from "platejs/react";
 import { type DropTargetMonitor, type XYCoord } from "react-dnd";
 
+import { getLocalDragIds } from "./slideDrag";
+
 export interface GetHoverDirectionOptions {
+  editor: PlateEditor;
   dragItem: DragItemNode;
 
   /** Hovering node. */
@@ -27,6 +31,7 @@ export interface GetHoverDirectionOptions {
  * Uses edge zones for left/right detection with fallback to vertical.
  */
 export const getHoverDirection = ({
+  editor,
   dragItem,
   element,
   monitor,
@@ -38,11 +43,7 @@ export const getHoverDirection = ({
   if (element === (dragItem as ElementDragItemNode).element) return;
 
   // For multiple node drag, don't show drop line if hovering over any selected element
-  const elementDragItem = dragItem as ElementDragItemNode;
-  const draggedIds = Array.isArray(elementDragItem.id)
-    ? elementDragItem.id
-    : [elementDragItem.id];
-  if (draggedIds.includes(element.id as string)) return;
+  if (getLocalDragIds(editor, dragItem).includes(element.id as string)) return;
 
   const HORIZONTAL_THRESHOLD = 40;
 

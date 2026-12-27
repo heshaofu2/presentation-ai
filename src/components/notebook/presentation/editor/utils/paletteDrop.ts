@@ -42,7 +42,7 @@ function isElementNode(node: unknown): node is TElement {
   );
 }
 
-function cloneTextLikeNode(node: unknown): unknown {
+function cloneTextLikeNode(node: unknown, mutable: boolean): unknown {
   if (typeof node !== "object" || node === null) {
     return node;
   }
@@ -50,31 +50,32 @@ function cloneTextLikeNode(node: unknown): unknown {
   if (Array.isArray(node)) {
     return node.map((child) =>
       isElementNode(child)
-        ? cloneElementWithFreshIds(child)
-        : cloneTextLikeNode(child),
+        ? cloneElementWithFreshIds(child, undefined, mutable)
+        : cloneTextLikeNode(child, mutable),
     );
   }
 
   return { ...(node as Record<string, unknown>) };
 }
 
-function cloneElementWithFreshIds(
+export function cloneElementWithFreshIds(
   element: TElement,
   preservedRootId?: string,
+  mutable = true,
 ): TElement {
   const elementRecord = element as TElement & Record<string, unknown>;
   const children = Array.isArray(elementRecord.children)
     ? elementRecord.children.map((child) =>
         isElementNode(child)
-          ? cloneElementWithFreshIds(child)
-          : cloneTextLikeNode(child),
+          ? cloneElementWithFreshIds(child, undefined, mutable)
+          : cloneTextLikeNode(child, mutable),
       )
     : [];
 
   return {
     ...elementRecord,
     id: preservedRootId ?? nanoid(),
-    [PALETTE_DROP_MUTABLE_KEY]: true,
+    ...(mutable ? { [PALETTE_DROP_MUTABLE_KEY]: true } : {}),
     children,
   } as TElement;
 }

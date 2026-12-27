@@ -11,7 +11,9 @@ import React from "react";
 import { useDrop, type DropTargetMonitor } from "react-dnd";
 
 import { applyDropPathResult } from "../transforms/onDropNode";
+import { syncFreeformDropTargetFromClientOffset } from "../utils/freeformDrop";
 import { canDropAtPath, type DropPathResult } from "../utils/getDropPath";
+import { getLocalDragIds, isCrossSlideDrag } from "../utils/slideDrag";
 
 type EditorSurfacePlacement = "top" | "bottom";
 
@@ -41,15 +43,11 @@ function isEditorElementDragItem(
   );
 }
 
-function getDragIds(dragItem: EditorElementDragItem): string[] {
-  return Array.isArray(dragItem.id) ? dragItem.id : [dragItem.id];
-}
-
 function getPrimaryDragPath(
   editor: PlateEditor,
   dragItem: EditorElementDragItem,
 ): Path | undefined {
-  const primaryDragId = getDragIds(dragItem).find(
+  const primaryDragId = getLocalDragIds(editor, dragItem).find(
     (id) => typeof id === "string",
   );
 
@@ -266,22 +264,32 @@ export function useEditorSurfaceDrop({
         return { droppedOnEditorSurface: true };
       },
       hover: (dragItem, monitor) => {
-        if (
-          disabled ||
-          !monitor.isOver({ shallow: true }) ||
-          !isEditorElementDragItem(dragItem)
-        ) {
-          return;
-        }
+        if (disabled || !isEditorElementDragItem(dragItem)) return;
 
-        const placement = getEditorSurfacePlacement(rootRef.current, monitor);
+        // React DnD updates the offset and nested target list after hover returns.
+        queueMicrotask(() => {
+          if (monitor.getItem() !== dragItem || !monitor.isOver()) return;
+          if (!monitor.isOver({ shallow: true })) {
+            if (isCrossSlideDrag(editor, dragItem)) {
+              syncFreeformDropTargetFromClientOffset(
+                editor,
+                dragItem,
+                monitor.getClientOffset(),
+              );
+            }
+            return;
+          }
 
-        if (!placement) {
-          clearSurfaceDropTarget();
-          return;
-        }
-
-        setSurfaceDropTarget(getSurfaceDropTarget(editor, placement));
+          const placement = getEditorSurfacePlacement(rootRef.current, monitor);
+          const result =
+            placement &&
+            getEditorEdgeDropPathResult(editor, dragItem, placement);
+          setSurfaceDropTarget(
+            placement && result && canDropAtPath(editor, dragItem, result)
+              ? getSurfaceDropTarget(editor, placement)
+              : null,
+          );
+        });
       },
     }),
     [clearSurfaceDropTarget, disabled, editor, setSurfaceDropTarget],

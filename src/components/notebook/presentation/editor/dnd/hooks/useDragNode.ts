@@ -22,6 +22,7 @@ export interface UseDragNodeOptions extends DragSourceHookSpec<
   { isDragging: boolean }
 > {
   disableFreeformDrag?: boolean;
+  isRootImage?: boolean;
   element: TElement;
 }
 
@@ -46,6 +47,7 @@ export const useDragNode = (
   editor: PlateEditor,
   {
     disableFreeformDrag = false,
+    isRootImage = false,
     element: staleElement,
     item,
     ...options
@@ -74,6 +76,7 @@ export const useDragNode = (
       end: (dragItem, monitor) => {
         if (
           !disableFreeformDrag &&
+          !isRootImage &&
           !monitor.didDrop() &&
           isElementDragItem(dragItem)
         ) {
@@ -109,7 +112,9 @@ export const useDragNode = (
 
         // Get the fresh element from the editor, or fall back to the stale element
         // This handles external/synthetic elements (like RootImage) that don't exist in the editor
-        const nodeEntry = editor.api.node({ id: elementId, at: [] });
+        const nodeEntry = isRootImage
+          ? undefined
+          : editor.api.node({ id: elementId, at: [] });
         const element =
           (nodeEntry?.[0] as TElement | undefined) ?? staleElement;
 
@@ -119,6 +124,8 @@ export const useDragNode = (
         const dragNodeItem: ElementDragItemNode = {
           ...extraItem,
           id,
+          editor,
+          isRootImage,
           editorId: editor.id,
           element,
         };
@@ -131,7 +138,7 @@ export const useDragNode = (
       },
       ...options,
     }),
-    [disableFreeformDrag, editor, elementId],
+    [disableFreeformDrag, editor, elementId, isRootImage, staleElement],
   );
 
   // Reset isAboutToDrag when drag is cancelled (e.g., ESC key)

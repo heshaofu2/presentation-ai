@@ -1,6 +1,6 @@
 "use client";
 
-import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
+import { DRAG_ITEM_BLOCK, type ElementDragItemNode } from "@platejs/dnd";
 import {
   BarChart3,
   Copy,
@@ -18,7 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { nanoid } from "nanoid";
-import { KEYS, type TElement } from "platejs";
+import { KEYS } from "platejs";
 import { useEditorReadOnly } from "platejs/react";
 import { useMemo, useState } from "react";
 import { useDrop } from "react-dnd";
@@ -60,6 +60,7 @@ import {
 } from "@/states/presentation-state";
 import { type RootImage as RootImageType } from "../../utils/parser";
 import { type ImageCropSettings } from "../../utils/types";
+import { finishSlideDrop } from "../dnd/utils/slideDrag";
 import { isChartType } from "../lib";
 import {
   getPaletteDragItemKey,
@@ -367,11 +368,7 @@ export default function RootImage({
     { isOver: isChartOver, canDrop: canDropChart, isImageDrop, isEmbedDrop },
     dropRef,
   ] = useDrop<
-    {
-      element?: TElement;
-      itemKey?: string;
-      sourcePanel?: "elements" | "charts";
-    },
+    ElementDragItemNode,
     { droppedInLayoutZone: boolean },
     {
       isOver: boolean;
@@ -382,21 +379,21 @@ export default function RootImage({
   >(
     () => ({
       accept: DRAG_ITEM_BLOCK,
-      canDrop: (item: { element?: TElement }) => {
+      canDrop: (item) => {
         // Accept chart, image, or media embed elements when not in read-only mode
-        if (!item.element || readOnly) return false;
+        if (!item.element || readOnly || Array.isArray(item.id)) return false;
 
         const isChart = isChartType(item.element.type);
         const isImage = item.element.type === "img";
         const isEmbed = item.element.type === KEYS.mediaEmbed;
-        return isChart || isImage || isEmbed;
+        return (
+          isChart ||
+          isImage ||
+          (isEmbed && (!item.editor || item.editorId === slideId))
+        );
       },
-      drop: (item: {
-        element?: TElement;
-        itemKey?: string;
-        sourcePanel?: "elements" | "charts";
-      }) => {
-        if (!item.element || readOnly) return;
+      drop: (item, monitor) => {
+        if (monitor.didDrop() || !item.element || readOnly) return;
 
         // Self-drops are valid no-ops so releasing over the original slot
         // does not fall through to the editor-level drag-end behavior.
@@ -430,7 +427,7 @@ export default function RootImage({
             imageSource: undefined,
           } as RootImageType;
 
-          updateSlide(slideId, {
+          finishSlideDrop(item, slideId, {
             rootImage: nextRootImage,
           });
 
@@ -456,7 +453,7 @@ export default function RootImage({
           // Keep chart data preserved but hidden since URL takes precedence
           // Update the slide's rootImage with the image data
           // Keep chart data preserved but hidden since URL takes precedence
-          updateSlide(slideId, {
+          finishSlideDrop(item, slideId, {
             rootImage: {
               ...image,
               url: imageUrl,

@@ -126,6 +126,57 @@ try {
   await source.close();
   await destination.close();
 
+  const drag = await open(11);
+  await drag.setViewportSize({ width: 1400, height: 1100 });
+  const slide = (id) => drag.locator(`[data-slide-frame="${id}"]`);
+  const dragBlock = async (from, to, targetText) => {
+    const block = slide(from)
+      .locator("[data-dnd-wrapper]")
+      .filter({ hasText: "Move me" });
+    await block.hover();
+    const target = targetText
+      ? slide(to).locator("[data-dnd-wrapper]").filter({ hasText: targetText })
+      : slide(to).locator("[data-presentation-editor-region]");
+    const bounds = await target.boundingBox();
+    await block.locator("button[draggable=true]").dragTo(target, {
+      targetPosition: { x: bounds.width / 2, y: bounds.height * 0.75 },
+    });
+  };
+  const checkMove = async (from, to, after) => {
+    await until(() => {
+      const { slides } = JSON.parse(value("test-11"));
+      const source = slides.find((s) => s.id === from).content;
+      const target = slides.find((s) => s.id === to).content;
+      const moved = target.at(-1);
+      return (
+        !JSON.stringify(source).includes("Move me") &&
+        target.at(-2)?.children[0].text === after &&
+        moved.children[0].text === "Move me" &&
+        moved.children[0].bold &&
+        !moved.paletteDropMutable &&
+        new Set(target.map((node) => node.id)).size === target.length
+      );
+    }, "cross-slide drag saved one formatted block in the correct position");
+    await drag.reload();
+    await slide(to).getByText("Move me", { exact: true }).waitFor();
+    assert.doesNotMatch(await slide(from).innerText(), /Move me/);
+  };
+  // Same node id on both slides, then different ids on the return trip.
+  await dragBlock("a", "b", "Keep me");
+  const movedBlock = (id) => slide(id).getByText("Move me", { exact: true });
+  await movedBlock("b").waitFor();
+  await drag.keyboard.press(`${mod}+z`);
+  await movedBlock("a").waitFor();
+  await movedBlock("b").waitFor({ state: "detached" });
+  await drag.keyboard.press(`${mod}+Shift+z`);
+  await movedBlock("b").waitFor();
+  await checkMove("a", "b", "Keep me");
+  // Return through the blank area below the remaining heading.
+  await dragBlock("b", "a");
+  await checkMove("b", "a", "Heading");
+  await drag.close();
+  console.log("PASS cross-slide component drag, save and reload");
+
   const [a, b] = await Promise.all([open(2), open(2)]);
   await edit(a, "-confirmed");
   await until(() => value("test-2").includes("-confirmed"), "first save");

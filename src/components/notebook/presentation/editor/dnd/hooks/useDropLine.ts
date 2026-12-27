@@ -1,6 +1,7 @@
 import { DndPlugin, type DropLineDirection } from "@platejs/dnd";
 import { useEditorRef, useElement, usePluginOptions } from "platejs/react";
 import React from "react";
+import { useDragDropManager } from "react-dnd";
 
 export const useDropLine = ({
   id: idProp,
@@ -25,34 +26,23 @@ export const useDropLine = ({
       return dropTarget.line;
     }) ?? "";
 
-  // When there's a dropline visible, start an interval that will attempt to
-  // clear it every 500ms if we're no longer dragging.
+  // A different slide can own the active drag. Only the shared monitor
+  // knows when the gesture ends, including cancellation outside the editor.
+  const manager = useDragDropManager();
   React.useEffect(() => {
     if (!dropLine) return;
-
-    const intervalId = setInterval(() => {
-      const { isDragging, dropTarget } = editor.getOptions(DndPlugin) as {
-        isDragging?: boolean;
-        dropTarget?: { id: string | null; line: DropLineDirection | "" } | null;
-      };
-
-      const hasDropLine = !!dropTarget?.line;
-      const isStillDragging = !!isDragging;
-
-      if (!isStillDragging && hasDropLine) {
+    const monitor = manager.getMonitor();
+    const clearIfIdle = () => {
+      if (
+        !monitor.isDragging() &&
+        editor.getOption(DndPlugin, "dropTarget")?.id === id
+      ) {
         editor.setOption(DndPlugin, "dropTarget", { id: null, line: "" });
       }
-
-      // If there's no dropline anymore, stop the interval
-      if (!editor.getOptions(DndPlugin).dropTarget?.line) {
-        clearInterval(intervalId);
-      }
-    }, 500);
-
-    return () => {
-      clearInterval(intervalId);
     };
-  }, [editor, dropLine]);
+    clearIfIdle();
+    return monitor.subscribeToStateChange(clearIfIdle);
+  }, [dropLine, editor, id, manager]);
 
   // Filter dropline by orientation if specified
   if (orientation) {

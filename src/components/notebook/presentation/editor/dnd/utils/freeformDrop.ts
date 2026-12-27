@@ -10,6 +10,7 @@ import { type RefObject } from "react";
 
 import { type CanDropCallback } from "../hooks/useDropNode";
 import { getDropPathFromDirection, type DropPathResult } from "./getDropPath";
+import { getLocalDragIds } from "./slideDrag";
 
 export type DropOrientation = "horizontal" | "vertical";
 
@@ -299,7 +300,7 @@ function getResolvedDragItem(
   editor: PlateEditor,
   dragItem: ElementDragItemNode,
 ): ElementDragItemNode {
-  const primaryDragId = getDraggedIds(dragItem)[0];
+  const primaryDragId = getLocalDragIds(editor, dragItem)[0];
 
   if (!primaryDragId) return dragItem;
 
@@ -317,13 +318,9 @@ function getDraggedEntries(
   editor: PlateEditor,
   dragItem: ElementDragItemNode,
 ): NodeEntry<TElement>[] {
-  return getDraggedIds(dragItem)
+  return getLocalDragIds(editor, dragItem)
     .map((id) => getElementEntryById(editor, id))
     .filter((entry): entry is NodeEntry<TElement> => Boolean(entry));
-}
-
-function getDraggedIds(dragItem: ElementDragItemNode): string[] {
-  return Array.isArray(dragItem.id) ? dragItem.id : [dragItem.id];
 }
 
 function createFreeformDragSnapshot(
