@@ -1,6 +1,6 @@
 "use client";
 
-import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
+import { DRAG_ITEM_BLOCK, type ElementDragItemNode } from "@platejs/dnd";
 import {
   BarChart3,
   ImageIcon,
@@ -9,7 +9,6 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import { type TElement } from "platejs";
 import type React from "react";
 import { useRef } from "react";
 import { useDrop } from "react-dnd";
@@ -32,6 +31,7 @@ import {
   usePresentationState,
   type ImageEditorMode,
 } from "@/states/presentation-state";
+import { finishSlideDrop } from "../dnd/utils/slideDrag";
 
 export interface ImagePlaceholderProps {
   isStatic?: boolean;
@@ -110,17 +110,21 @@ export default function ImagePlaceholder({
 
   // Drop handler for charts
   const [{ isOver, canDrop }, drop] = useDrop<
-    { element?: TElement },
+    ElementDragItemNode,
     void,
     { isOver: boolean; canDrop: boolean }
   >(
     () => ({
       accept: DRAG_ITEM_BLOCK,
-      canDrop: (item: { element?: TElement }) => {
+      canDrop: (item) => {
         // Only accept chart elements
-        return Boolean(item.element && isChartType(item.element.type));
+        return (
+          !isStatic &&
+          !Array.isArray(item.id) &&
+          Boolean(item.element && isChartType(item.element.type))
+        );
       },
-      drop: (item: { element?: TElement }) => {
+      drop: (item) => {
         if (!item.element || isStatic) return;
 
         const chartType = item.element.type;
@@ -131,25 +135,21 @@ export default function ImagePlaceholder({
         };
 
         // Update the slide's rootImage with the chart data
-        setSlides((slides) =>
-          slides.map((slide) =>
-            slide.id === slideId
-              ? {
-                  ...slide,
-                  rootImage: {
-                    ...slide.rootImage!,
-                    chartType,
-                    chartData,
-                    chartOptions,
-                    // Clear any existing image/embed data
-                    url: undefined,
-                    embedType: undefined,
-                    imageSource: undefined,
-                  },
-                }
-              : slide,
-          ),
-        );
+        const slide = usePresentationState
+          .getState()
+          .slides.find((s) => s.id === slideId);
+        finishSlideDrop(item, slideId, {
+          rootImage: {
+            ...slide?.rootImage,
+            query: slide?.rootImage?.query ?? "",
+            chartType,
+            chartData,
+            chartOptions,
+            url: undefined,
+            embedType: undefined,
+            imageSource: undefined,
+          },
+        });
         toast.success("Chart added to slide");
       },
       collect: (monitor) => ({
@@ -157,7 +157,7 @@ export default function ImagePlaceholder({
         canDrop: monitor.canDrop(),
       }),
     }),
-    [isStatic, setSlides, slideId],
+    [isStatic, slideId],
   );
 
   return (

@@ -58,6 +58,7 @@ interface PresentationHistoryState {
   pushSnapshot: (
     changedSlideId?: string,
     changeType?: "slide" | "theme" | "full",
+    previousSlides?: PlateSlide[],
   ) => void;
   undo: () => void;
   redo: () => void;
@@ -89,15 +90,15 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
     pushSnapshot: (
       changedSlideId?: string,
       changeType: "slide" | "theme" | "full" = "full",
+      previousSlides?: PlateSlide[],
     ) => {
       const state = get();
 
-      // Block first push after restore (this is the editor sync), then reset flag
+      // A restore can echo individual editor changes. A new bulk operation
+      // (such as the next cross-slide drag) must still get its own undo step.
       if (state.isRestoring) {
         set({ isRestoring: false });
-        // However, if this is a 'slide' update (user edit), we might want to capture it if it's not a restore artifact?
-        // But preventing loops is priority.
-        return;
+        if (changeType !== "full") return;
       }
 
       const { slides, theme, customThemeData } =
@@ -113,6 +114,17 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       if (changeType === "slide" && changedSlideId) {
         const changedSlide = slides.find((s) => s.id === changedSlideId);
         if (!changedSlide) return;
+
+        // Plate can echo each slide after a single multi-slide change.
+        const savedSlide = state.history.present?.slides?.find(
+          (slide) => slide.id === changedSlideId,
+        );
+        if (
+          savedSlide &&
+          JSON.stringify(savedSlide) === JSON.stringify(changedSlide)
+        ) {
+          return;
+        }
 
         // Skip if identical to present
         if (
@@ -209,7 +221,17 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         return;
       }
 
-      const newPast = [...state.history.past, state.history.present];
+      // Undoing a bulk change must restore all affected slides, even when
+      // the preceding history entry only recorded an edit to one slide.
+      const previous =
+        previousSlides && !state.history.present.slides
+          ? {
+              ...state.history.present,
+              changeType: "full" as const,
+              slides: structuredClone(previousSlides),
+            }
+          : state.history.present;
+      const newPast = [...state.history.past, previous];
       if (newPast.length > MAX_HISTORY_SIZE) {
         newPast.splice(0, newPast.length - MAX_HISTORY_SIZE);
       }

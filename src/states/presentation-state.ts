@@ -513,6 +513,7 @@ const pushHistorySnapshot = (
   type: HistoryType | undefined,
   slideId: string | undefined,
   changeType: "slide" | "theme" | "full" = "full",
+  previousSlides?: PlateSlide[],
 ) => {
   if (type === "history") return;
 
@@ -521,7 +522,7 @@ const pushHistorySnapshot = (
   const { history, pushSnapshot } = usePresentationHistoryState.getState();
   // Only push if history is initialized
   if (history.present !== null) {
-    pushSnapshot(slideId, changeType);
+    pushSnapshot(slideId, changeType, previousSlides);
   }
 };
 
@@ -735,13 +736,14 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
 
       hydrateSlides: (slides) => set(state => ({slides: normalizePresentationSlides(slides), contentVersion: state.contentVersion + 1})),
       setSlides: (slides, type) => {
+        const previousSlides = get().slides;
         set((state) => ({
           slides: normalizePresentationSlides(
             typeof slides === "function" ? slides(state.slides) : slides,
           ),
         }));
 
-        pushHistorySnapshot(type, undefined, "full");
+        pushHistorySnapshot(type, undefined, "full", previousSlides);
       },
       updateSlide: (slideId, updates, type) => {
         const normalizedUpdates = normalizeSlideUpdates(updates);

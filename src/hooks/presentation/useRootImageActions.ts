@@ -1,11 +1,8 @@
 "use client";
 
-import { DndPlugin, type DragItemNode } from "@platejs/dnd";
 import { ImagePlugin } from "@platejs/media/react";
-import { useEditorRef } from "platejs/react";
 import { type ResizeCallback } from "re-resizable";
 import { useCallback, useId, useMemo } from "react";
-import { type DragSourceMonitor } from "react-dnd";
 
 import {
   BASE_HEIGHT,
@@ -93,8 +90,6 @@ export function useRootImageActions(
     (s) => s.rootImageGeneration,
   );
   const { saveImmediately } = useDebouncedSave();
-
-  const editor = useEditorRef();
 
   const size = useMemo(
     () => ({
@@ -362,22 +357,9 @@ export function useRootImageActions(
     image?.chartOptions?.variant,
   ]);
 
-  const onDragEnd = useCallback(
-    (_item: DragItemNode, monitor: DragSourceMonitor) => {
-      const dropResult: { droppedInLayoutZone: boolean } =
-        monitor.getDropResult()!;
-      if (monitor.didDrop() && !dropResult?.droppedInLayoutZone) {
-        // Remove the entire root image (including layout) when dragging to editor
-        removeRootImageFromSlide();
-      }
-      editor.setOption(DndPlugin, "isDragging", false);
-    },
-    [editor, removeRootImageFromSlide],
-  );
-
   const { isDragging, handleRef } = useDraggable({
     element: dragElement,
-    drag: { end: onDragEnd },
+    drag: { isRootImage: true },
   });
 
   return {

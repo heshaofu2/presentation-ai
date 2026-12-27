@@ -11,6 +11,7 @@ import { type UseDropNodeOptions } from "../hooks/useDropNode";
 import { getActiveFreeformDropTarget } from "../utils/freeformDrop";
 import { getDropPath } from "../utils/getDropPath";
 import { getHoverDirection } from "../utils/getHoverDirection";
+import { isCrossSlideDrag } from "../utils/slideDrag";
 
 /**
  * Callback called when dragging a node and hovering nodes.
@@ -29,6 +30,9 @@ export const onHoverNode = (
     monitor: DropTargetMonitor;
   } & Pick<UseDropNodeOptions, "canDropNode" | "element" | "nodeRef">,
 ) => {
+  // Cross-slide previews are resolved once by the destination surface.
+  if (isCrossSlideDrag(editor, dragItem)) return;
+
   const { dropTarget } = editor.getOptions(DndPlugin);
   const currentId = dropTarget?.id ?? null;
   const currentLine = dropTarget?.line ?? "";
@@ -56,6 +60,7 @@ export const onHoverNode = (
   if (!result) {
     // Get the hover direction first
     const direction = getHoverDirection({
+      editor,
       dragItem,
       element,
       monitor,
