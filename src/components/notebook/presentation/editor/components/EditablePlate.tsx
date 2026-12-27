@@ -22,6 +22,7 @@ import { useEditorSurfaceDrop } from "../dnd/hooks/useEditorSurfaceDrop";
 import { usePresentModeEditorScale } from "../hooks/usePresentModeEditorScale";
 import { useRootImageHeight } from "../hooks/useRootImageHeight";
 import { getAlignmentClass, getAlignmentStyle } from "../utils/alignment-utils";
+import { isEmptyTextBlock } from "../utils/empty-text-block";
 import {
   copyPresentationBlocks,
   pastePresentationBlocks,
@@ -181,7 +182,7 @@ export function EditablePlate({
 
     event.preventDefault();
     let paragraphIndex = editor.children.length - 1;
-    if (lastBlock.type !== KEYS.p || !editor.api.isEmpty([paragraphIndex])) {
+    if (lastBlock.type !== KEYS.p || !isEmptyTextBlock(lastBlock)) {
       paragraphIndex += 1;
       editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p }), {
         at: [paragraphIndex],

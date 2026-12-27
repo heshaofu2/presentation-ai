@@ -126,6 +126,7 @@ import {
 import { StatsGroupPlugin, StatsItemPlugin } from "./plugins/stats-plugin";
 import { StepsItemPlugin, StepsPlugin } from "./plugins/steps-plugin";
 import { TimelineItemPlugin, TimelinePlugin } from "./plugins/timeline-plugin";
+import { isEmptyTextBlock } from "./utils/empty-text-block";
 
 // import { TablePlugin, TableRowPlugin, TableCellPlugin } from "./plugins/table-plugin";
 
@@ -142,9 +143,7 @@ const PresentationBlockPlaceholderKit = [
         [KEYS.h5]: "Untitled Card",
         [KEYS.h6]: "Untitled Card",
       },
-      query: ({ path }) => {
-        return path.length === 1;
-      },
+      query: ({ node, path }) => path.length === 1 && isEmptyTextBlock(node),
     },
   }),
 ];

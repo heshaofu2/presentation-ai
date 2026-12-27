@@ -2,17 +2,15 @@ import { type AnyPluginConfig } from "platejs";
 import { createTPlatePlugin, type RenderNodeWrapper } from "platejs/react";
 
 import PlaceHolderCard from "../custom-elements/placeholder-card";
+import { isEmptyTextBlock } from "../utils/empty-text-block";
 
-const elementsToIncludeTheTemplate = ["p", "h1", "h2", "h3", "h4", "h5", "h6"];
 const placeHolderWrapper: RenderNodeWrapper<AnyPluginConfig> = (props) => {
   const { editor, element } = props;
-  const isEmpty = editor.api.isEmpty();
-  const readonly = editor.api.isReadOnly();
 
   if (
-    readonly ||
-    !isEmpty ||
-    !elementsToIncludeTheTemplate.includes(element.type)
+    editor.api.isReadOnly() ||
+    !editor.api.isEmpty() ||
+    !isEmptyTextBlock(element)
   )
     return (props) => props.children;
 

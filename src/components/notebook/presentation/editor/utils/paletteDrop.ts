@@ -1,5 +1,7 @@
-import { KEYS, nanoid, NodeApi, type TElement } from "platejs";
+import { nanoid, type TElement } from "platejs";
 import { type PlateEditor } from "platejs/react";
+
+import { isEmptyTextBlock } from "./empty-text-block";
 
 export type PaletteDropSource =
   | "basicBlocks"
@@ -17,15 +19,6 @@ export type PaletteDropTarget = {
 };
 
 export const PALETTE_DROP_MUTABLE_KEY = "paletteDropMutable";
-const EMPTY_PLACEHOLDER_BLOCK_TYPES = new Set([
-  KEYS.p,
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-]);
 
 type PaletteDragItem = {
   element?: unknown;
@@ -150,14 +143,6 @@ export function getElementId(element: TElement | undefined): string | null {
   return typeof id === "string" ? id : null;
 }
 
-function isEmptyPlaceholderBlock(node: unknown): node is TElement {
-  return (
-    isElementNode(node) &&
-    EMPTY_PLACEHOLDER_BLOCK_TYPES.has(node.type) &&
-    NodeApi.string(node).trim().length === 0
-  );
-}
-
 function getEmptyPlaceholderFallback(
   editor: PlateEditor,
 ): [TElement, number[]] | null {
@@ -165,7 +150,7 @@ function getEmptyPlaceholderFallback(
 
   const firstBlock = editor.children[0];
 
-  return isEmptyPlaceholderBlock(firstBlock) ? [firstBlock, [0]] : null;
+  return isEmptyTextBlock(firstBlock) ? [firstBlock, [0]] : null;
 }
 
 export function replaceElementById(
@@ -202,10 +187,12 @@ export function replaceFocusedEmptyParagraph(
   editor: PlateEditor,
   nextElement: TElement,
 ): TElement | null {
+  if (editor.api.isComposing()) return null;
+
   const focus = editor.selection?.focus;
   const blockEntry = focus ? editor.api.block({ at: focus }) : null;
   const targetEntry =
-    blockEntry && isEmptyPlaceholderBlock(blockEntry[0])
+    blockEntry && isEmptyTextBlock(blockEntry[0])
       ? blockEntry
       : getEmptyPlaceholderFallback(editor);
 

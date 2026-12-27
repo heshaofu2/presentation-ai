@@ -3,8 +3,12 @@
 import { ImageIcon, LayoutTemplate, Sparkles } from "lucide-react";
 import { m as motion } from "motion/react";
 import { nanoid } from "nanoid";
-import { NodeApi } from "platejs";
-import { useEditorSelector, type PlateElementProps } from "platejs/react";
+import {
+  useEditorComposing,
+  useEditorSelector,
+  useSelected,
+  type PlateElementProps,
+} from "platejs/react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -278,11 +282,12 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   // Use useEditorSelector to properly subscribe to content changes
   // This ensures the component re-renders when content changes
   const isEditorEmpty = useEditorSelector((editor) => editor.api.isEmpty(), []);
+  const isComposing = useEditorComposing();
+  const isSelected = useSelected();
   const setSlides = usePresentationState((s) => s.setSlides);
   const { isGenerating, generatingSlideId } = useSlideGeneration();
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showGenerateUI, setShowGenerateUI] = useState(false);
-  const isCurrentElementEmpty = NodeApi.string(element).trim().length === 0;
   const isFirstTopLevelElement = props.path.length === 1 && props.path[0] === 0;
 
   // Check if this slide is currently being generated
@@ -291,10 +296,11 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   // Show generate UI if explicitly opened OR if this slide is being generated
   const shouldShowGenerateUI = showGenerateUI || isGeneratingThisSlide;
 
-  // Only show template options when the entire editor is empty and not generating
-  const showPlaceholder = isEditorEmpty && isCurrentElementEmpty;
+  // The selected paragraph has its own inline actions.
+  const showPlaceholder =
+    isEditorEmpty && !isComposing && !(element.type === "p" && isSelected);
   const showTemplateOptions =
-    showPlaceholder && isFirstTopLevelElement && !shouldShowGenerateUI;
+    isEditorEmpty && isFirstTopLevelElement && !shouldShowGenerateUI;
 
   const handleOpenTemplates = () => {
     setShowTemplateModal(true);
