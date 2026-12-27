@@ -40,7 +40,8 @@ export default function CliAccess() {
             setStatus("");
           }}
         />
-        Also allow reading and editing all presentations I own
+        Also allow reading and editing all presentations I own, including
+        moving them to Trash
       </label>
       <div className="flex gap-3">
         <Button disabled={busy} onClick={() => run(true)}>

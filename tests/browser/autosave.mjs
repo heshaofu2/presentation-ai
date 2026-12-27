@@ -368,6 +368,11 @@ try {
   };
   const cliUrl = origin + "/api/slides/test-2";
   const limited = await issue();
+  assert.equal((await ctx.request.delete(cliUrl)).status(), 401);
+  assert.equal(
+    (await ctx.request.delete(cliUrl, { headers: limited })).status(),
+    403,
+  );
   assert.equal(
     (await ctx.request.get(cliUrl, { headers: limited })).status(),
     403,
@@ -448,6 +453,14 @@ try {
   const otherUrl = origin + "/api/slides/other-active";
   assert.equal((await cliRead(otherUrl)).status(), 404);
   assert.equal((await cliWrite(replacePage, otherUrl)).status(), 403);
+  const cliTrash = (url = cliUrl) => ctx.request.delete(url, { headers });
+  for (const id of ["other-active", "other-doc", "expired", "missing"]) {
+    assert.equal((await cliTrash(origin + "/api/slides/" + id)).status(), 404);
+  }
+  assert.equal(
+    query(`SELECT "trashExpiresAt" IS NULL FROM "BaseDocument" WHERE id='other-active'`),
+    "t",
+  );
   await dashboard.goto(origin + "/presentation");
   const button = (name) => dashboard.getByRole("button", { name, exact: true });
   const openTest = button("Open Test 2");
@@ -524,6 +537,31 @@ try {
   console.log(
     "PASS trash, access checks, private restore, favorites and stale save protection",
   );
+
+  query(`UPDATE "BaseDocument" SET "isPublic"=true, "presentationShareEnabled"=true WHERE id='test-2'`);
+  const trashed = await Promise.all([cliTrash(), cliTrash()]);
+  for (const result of trashed) assert.equal(result.status(), 200);
+  const [first, second] = await Promise.all(
+    trashed.map((result) => result.json()),
+  );
+  assert.equal(first.presentationId, "test-2");
+  assert.deepEqual(first, second);
+  assert.equal(
+    query(`
+      SELECT NOT "isPublic" AND NOT "presentationShareEnabled"
+        AND "trashExpiresAt" = '${first.trashExpiresAt}'::timestamp
+        AND "trashExpiresAt" BETWEEN now()+interval '29 days 23 hours' AND now()+interval '30 days 1 minute'
+      FROM "BaseDocument" WHERE id='test-2'
+    `),
+    "t",
+  );
+  assert.equal((await cliRead()).status(), 404);
+  await dashboard.reload();
+  await button("Trash").click();
+  await button("Restore Test 2").click();
+  await dashboard.getByText("Trash is empty").waitFor();
+  assert.equal((await cliRead()).status(), 200);
+  console.log("PASS CLI moves to the dashboard Trash and retries retain the original expiry");
 
   // Both documents were restorable at list time. Recheck expiry and ownership on click.
   query(
