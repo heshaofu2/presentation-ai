@@ -55,6 +55,13 @@ try {
     return p;
   };
   const endOfLine = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
+  // Chromium can focus the editor before the caret lands in the clicked block.
+  const placeCaret = async (block) => {
+    await until(async () => {
+      await block.click();
+      return block.evaluate((node) => node.contains(getSelection()?.anchorNode));
+    }, "caret placed in the requested block");
+  };
   const edit = async (p, text) => {
     await ed(p).click();
     await p.keyboard.press(endOfLine);
@@ -65,7 +72,7 @@ try {
     .locator('[data-slide-frame] [contenteditable="true"]')
     .first();
   const blockActions = editor.getByText("Add more blocks", { exact: true });
-  await editor.locator(".slate-h1").click();
+  await placeCaret(editor.locator(".slate-h1"));
   await login.keyboard.press(endOfLine);
   await login.keyboard.press("Enter");
   await blockActions.waitFor();
@@ -569,10 +576,12 @@ try {
     exact: true,
   });
   const actions = blankEditor.getByText("Add more blocks", { exact: true });
-  await blankEditor.locator(".slate-h1").click();
+  const blankHeading = blankEditor.locator(".slate-h1");
+  await placeCaret(blankHeading);
   await headingHint.waitFor();
   await compose("zhen");
   await headingHint.waitFor({ state: "hidden", timeout: 3000 });
+  assert.match(await blankHeading.innerText(), /zhen/);
   await compose("");
   await headingHint.waitFor();
 
@@ -617,15 +626,26 @@ try {
   await actions.waitFor();
   console.log("PASS spaces and indentation are preserved until removed");
 
-  await dashboard.keyboard.type("/date");
-  await blankEditor.locator(".slate-slash_input input").waitFor();
+  await dashboard.keyboard.type("/");
+  await blankEditor.locator(".slate-slash_input input:focus").waitFor({
+    state: "attached",
+  });
   assert.equal(await actions.isVisible(), false);
+  await dashboard.keyboard.type("date");
+  const dateOption = dashboard.getByRole("option", { name: "Date", exact: true });
+  await until(
+    () =>
+      dateOption.evaluate(
+        (node) => node.id === document.activeElement?.getAttribute("aria-activedescendant"),
+      ),
+    "date option selected in the slash menu",
+  );
   await dashboard.keyboard.press("Enter");
   const date = blankEditor.locator(".slate-date");
   await date.waitFor();
   assert.equal(await actions.isVisible(), false);
   const dateLine = blankEditor.locator(".slate-p").last();
-  await dateLine.click();
+  await placeCaret(dateLine);
   await dashboard.keyboard.press(endOfLine);
   await dashboard.keyboard.press("Delete");
   assert.equal(await date.count(), 1);
