@@ -5,8 +5,10 @@ import { type PlateEditor } from "platejs/react";
 import { type DropTargetMonitor } from "react-dnd";
 
 import { usePresentationState } from "@/states/presentation-state";
+import { type PlateSlide } from "../../../utils/parser";
 import { COLUMN_GROUP, COLUMN_ITEM } from "../../lib";
 import {
+  cloneElementWithFreshIds,
   clonePaletteDropElements,
   getElementId,
   getPaletteDragItemKey,
@@ -24,6 +26,13 @@ import {
   type DropPathResult,
 } from "../utils/getDropPath";
 import { getHoverDirection } from "../utils/getHoverDirection";
+import {
+  finishSlideDrop,
+  getLocalDragIds,
+  getSourceElements,
+  hasSourceEditor,
+  isCrossSlideDrag,
+} from "../utils/slideDrag";
 import {
   updateDroppedElementAfterDrop,
   updateSiblingsAfterDropById,
@@ -66,9 +75,12 @@ export const onDropNode = (
       nodeRef,
     });
 
+  if (!result && isCrossSlideDrag(editor, dragItem)) return;
+
   // If getDropPath returns null, try bubble-up for root elements over nested content
   if (!result) {
     const direction = getHoverDirection({
+      editor,
       dragItem,
       element,
       monitor,
@@ -155,6 +167,47 @@ export const applyDropPathResult = (
     result: DropPathResult;
   },
 ): void => {
+  if (result.isNoop || !canDropAtPath(editor, dragItem, result)) return;
+  if (
+    !hasSourceEditor(dragItem) ||
+    (dragItem.editor.id === editor.id && !dragItem.isRootImage)
+  ) {
+    applyNodeDrop(editor, dragItem, result);
+    return;
+  }
+
+  if (
+    !result.isExternalNode ||
+    editor.dom.readOnly ||
+    dragItem.editor.dom.readOnly
+  ) {
+    return;
+  }
+  const elements = getSourceElements(dragItem).map((node) =>
+    cloneElementWithFreshIds(node, undefined, false),
+  );
+  if (!elements.length) return;
+  applyNodeDrop(editor, dragItem, result, elements);
+
+  // A rejected or normalized-away insertion must never delete the originals.
+  if (
+    !elements.every((node) =>
+      editor.api.node({ id: node.id as string, at: [] }),
+    )
+  ) {
+    return;
+  }
+  finishSlideDrop(dragItem, editor.id, {
+    content: editor.children as PlateSlide["content"],
+  });
+};
+
+function applyNodeDrop(
+  editor: PlateEditor,
+  dragItem: ElementDragItemNode,
+  result: DropPathResult,
+  movedElements?: TElement[],
+) {
   const {
     direction,
     dragPath,
@@ -162,14 +215,9 @@ export const applyDropPathResult = (
     hoveredPath,
     isExternalNode,
     createColumns,
-    isNoop,
   } = result;
 
-  if (isNoop) return;
-
-  if (!canDropAtPath(editor, dragItem, result)) return;
-
-  const draggedIds = Array.isArray(dragItem.id) ? dragItem.id : [dragItem.id];
+  const draggedIds = getLocalDragIds(editor, dragItem);
   const draggedElementIds = draggedIds.filter(
     (id): id is string => typeof id === "string",
   );
@@ -190,6 +238,15 @@ export const applyDropPathResult = (
         ? getPaletteMutableSignature(insertedElement)
         : undefined,
     });
+  };
+
+  const insertExternal = (at: Path) => {
+    const elements =
+      movedElements ?? clonePaletteDropElements(dragItem.element);
+    if (!elements.length) return;
+    editor.tf.insertNodes(elements, { at });
+    trackPaletteDrop(getElementId(elements[0]));
+    return elements;
   };
 
   // Handle column creation (only when canCreateColumns=true AND direction is left/right)
@@ -243,19 +300,8 @@ export const applyDropPathResult = (
           editor.tf.setNodes({ width }, { at: [...columnGroupPath, index] });
         });
 
-        if (
-          isExternalNode &&
-          dragItem.element &&
-          typeof dragItem.element === "object"
-        ) {
-          const elements = clonePaletteDropElements(dragItem.element);
-
-          elements.forEach((elem, index) => {
-            editor.tf.insertNodes(elem, {
-              at: [...newColumnPath, index],
-            });
-          });
-          trackPaletteDrop(getElementId(elements[0]));
+        if (isExternalNode) {
+          insertExternal([...newColumnPath, 0]);
         } else {
           editor.tf.moveNodes({
             at: [],
@@ -307,19 +353,8 @@ export const applyDropPathResult = (
         match: (n) => n.id === targetElementId,
       });
 
-      if (
-        isExternalNode &&
-        dragItem.element &&
-        typeof dragItem.element === "object"
-      ) {
-        const elements = clonePaletteDropElements(dragItem.element);
-
-        elements.forEach((elem, index) => {
-          editor.tf.insertNodes(elem, {
-            at: [...draggedColumnPath, index],
-          });
-        });
-        trackPaletteDrop(getElementId(elements[0]));
+      if (isExternalNode) {
+        insertExternal([...draggedColumnPath, 0]);
       } else {
         // Move all dragged nodes into the dragged column
         const nodesToMove: TElement[] = [];
@@ -379,21 +414,9 @@ export const applyDropPathResult = (
         updateSiblingsAfterDropById(editor, droppedElementId);
       }
     });
-  } else if (
-    isExternalNode &&
-    dragItem.element &&
-    typeof dragItem.element === "object"
-  ) {
-    // External node - insert at position
-    const elements = clonePaletteDropElements(dragItem.element);
-    const firstElement = elements[0];
-
-    if (!firstElement) return;
-
-    editor.tf.insertNodes(elements.length === 1 ? firstElement : elements, {
-      at: to,
-    });
-    trackPaletteDrop(getElementId(firstElement));
+  } else if (isExternalNode) {
+    const elements = insertExternal(to);
+    if (!elements) return;
 
     const insertionIndex = to.at(-1);
     if (typeof insertionIndex === "number") {
@@ -424,7 +447,7 @@ export const applyDropPathResult = (
       updateSiblingsAfterDropById(editor, droppedElementId);
     }
   }
-};
+}
 
 function getContainingColumnItemPath(
   editor: PlateEditor,

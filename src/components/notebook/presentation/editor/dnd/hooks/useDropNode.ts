@@ -97,6 +97,8 @@ export const useDropNode = (
       }),
     }),
     drop: (dragItem, monitor) => {
+      if (monitor.didDrop() || editor.dom.readOnly) return;
+
       // Don't call onDropNode if this is a file drop
       if (!(dragItem as ElementDragItemNode).id) {
         const result = getDropPath(editor, {

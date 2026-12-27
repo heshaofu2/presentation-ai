@@ -28,7 +28,12 @@ import {
   usePresentationState,
   type ImageEditorMode,
 } from "@/states/presentation-state";
-import { type RootImage } from "../../../utils/parser";
+import { type PlateSlide, type RootImage } from "../../../utils/parser";
+import {
+  finishSlideDrop,
+  getSourceElements,
+  isCrossSlideDrag,
+} from "../../dnd/utils/slideDrag";
 import { copyPresentationImage } from "../../utils/presentation-clipboard";
 
 interface ImageSlideProps {
@@ -179,28 +184,15 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
         return;
       }
 
-      // Convert image slide to normal slide with image as background
-      // and add the dropped element to the content
-      const updatedSlides = slides.map((slide) => {
-        if (slide.id === slideId) {
-          // Create new content array with the dropped element
-          const newContent = Array.isArray(droppedElement)
-            ? [...droppedElement]
-            : [droppedElement];
-
-          return {
-            ...slide,
-            isImageSlide: false,
-            layoutType: "background" as const,
-            // Keep the rootImage so it becomes the background
-            rootImage: slide.rootImage,
-            // Add the dropped element to content
-            content: newContent as typeof slide.content,
-          };
-        }
-        return slide;
+      const content = isCrossSlideDrag({ id: slideId }, dragItem)
+        ? getSourceElements(dragItem)
+        : [droppedElement].flat();
+      if (!content.length) return;
+      finishSlideDrop(dragItem, slideId, {
+        isImageSlide: false,
+        layoutType: "background",
+        content: content as PlateSlide["content"],
       });
-      setSlides(updatedSlides);
       toast.success("Element added to slide");
     },
   });

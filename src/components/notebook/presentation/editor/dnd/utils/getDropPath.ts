@@ -22,6 +22,11 @@ import {
 } from "../../lib";
 import { type UseDropNodeOptions } from "../hooks";
 import { getHoverDirection } from "./getHoverDirection";
+import {
+  getLocalDragIds,
+  getSourceElements,
+  isCrossSlideDrag,
+} from "./slideDrag";
 
 type ResolvedDropDirection = Exclude<DropDirection, undefined>;
 
@@ -57,6 +62,7 @@ export const getDropPath = (
   } & Pick<UseDropNodeOptions, "canDropNode" | "element" | "nodeRef">,
 ) => {
   const direction = getHoverDirection({
+    editor,
     dragItem,
     element,
     monitor,
@@ -92,7 +98,9 @@ export const getDropPathFromDirection = (
   let dropEntry: NodeEntry<TElement> | undefined;
 
   if ("element" in dragItem) {
-    const dragPath = editor.api.findPath(dragItem.element);
+    const dragPath = isCrossSlideDrag(editor, dragItem)
+      ? undefined
+      : editor.api.findPath(dragItem.element);
     const hoveredPath = editor.api.findPath(element);
 
     if (!hoveredPath) return;
@@ -394,7 +402,12 @@ function getDraggedElementEntries(
 ): Array<[TElement, Path | undefined]> {
   if (!("element" in dragItem)) return [];
 
-  const draggedIds = getDraggedIds(dragItem);
+  if (isCrossSlideDrag(editor, dragItem)) {
+    if (typeof dragItem.id === "string") return [[dragItem.element, undefined]];
+    return getSourceElements(dragItem).map((node) => [node, undefined]);
+  }
+
+  const draggedIds = getLocalDragIds(editor, dragItem);
   const entriesFromIds = draggedIds
     .map(
       (id) =>
@@ -424,34 +437,7 @@ function getDraggedElementTypes(
   editor: PlateEditor,
   dragItem: DragItemNode,
 ): string[] {
-  if (!("element" in dragItem)) return [];
-
-  const draggedIds = getDraggedIds(dragItem);
-  const typesFromIds = draggedIds
-    .map((id) => editor.api.node({ id, at: [] })?.[0])
-    .filter(isElementNode)
-    .map((node) => node.type)
-    .filter((type): type is string => typeof type === "string");
-
-  if (typesFromIds.length > 0) return typesFromIds;
-
-  return getElementTypes(dragItem.element);
-}
-
-function getDraggedIds(dragItem: DragItemNode): string[] {
-  if (!("id" in dragItem)) return [];
-
-  return Array.isArray(dragItem.id) ? dragItem.id : [dragItem.id];
-}
-
-function getElementTypes(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.flatMap(getElementTypes);
-  }
-
-  if (!isElementNode(value) || typeof value.type !== "string") return [];
-
-  return [value.type];
+  return getDraggedElementEntries(editor, dragItem).map(([node]) => node.type);
 }
 
 function getParentTypeAtPath(
