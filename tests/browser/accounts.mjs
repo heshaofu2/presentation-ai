@@ -78,6 +78,13 @@ try {
     assert.equal((await send("13900009999")).error, "unavailable");
     await page.goto(origin + "/auth/signin?callbackUrl=/presentation/cli");
     assert.equal(await page.title(), "幻灯片");
+    for (const path of ["/icon.svg", "/favicon.ico"]) {
+      const href = await page.locator(`link[rel="icon"][href^="${path}"]`).getAttribute("href");
+      const icon = await api.get(href, { maxRedirects: 0 });
+      assert.equal(icon.status(), 200);
+      assert.match(icon.headers()["content-type"], /^image\//);
+    }
+    await page.locator('img[src="/icon.svg"]').waitFor();
     await page.getByRole("heading", { name: "登录 幻灯片" }).waitFor();
     await page.getByRole("button", { name: "English" }).click();
     await page.getByText("Sign in to 幻灯片").waitFor();
@@ -212,6 +219,7 @@ try {
     await page.waitForFunction(
       () => document.querySelector("#presentation-title-input")?.value === "Imported",
     );
+    await page.locator("header").getByRole("img", { name: "幻灯片" }).waitFor();
     const save = "**/api/presentation/*/save";
     await page.route(save, (route) => route.abort());
     await title.fill("PRIVATE DRAFT");

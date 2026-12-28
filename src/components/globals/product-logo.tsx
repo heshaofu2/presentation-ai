@@ -1,30 +1,17 @@
 import { productName } from "@/config/brand";
-import { cn } from "@/lib/utils";
-import LocalFont from "next/font/local";
-import type React from "react";
-const AmericanTypewritter = LocalFont({
-  src: "../../fonts/American_Typewriter.woff",
-});
+import Image from "next/image";
 
-export default function ProductLogo(
-  props: React.ButtonHTMLAttributes<HTMLDivElement> & { className?: string },
-) {
+export default function ProductLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className={cn("h-7 w-24", props.className)} {...props}>
-      <svg viewBox="0 0 70 15" className="h-full w-full">
-        <text
-          x="0"
-          y="12"
-          className={cn(
-            "fill-current tracking-wide",
-            AmericanTypewritter.className,
-          )}
-          fontSize="13"
-          fontWeight="600"
-        >
-          {productName}
-        </text>
-      </svg>
-    </div>
+    <span className="inline-flex shrink-0 items-center gap-2 align-middle text-lg font-semibold tracking-wide">
+      <Image
+        src="/icon.svg"
+        alt={compact ? productName : ""}
+        width={28}
+        height={28}
+        unoptimized
+      />
+      {!compact && <span>{productName}</span>}
+    </span>
   );
 }

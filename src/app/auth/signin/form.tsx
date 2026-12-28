@@ -1,5 +1,6 @@
 "use client";
 
+import ProductLogo from "@/components/globals/product-logo";
 import { productName } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { policyVersion, returnPath } from "@/lib/account";
 import { getProviders, signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { Languages, PanelsTopLeft } from "lucide-react";
+import { Languages } from "lucide-react";
 
 export function SignInForm({
   canRegister,
@@ -67,9 +68,7 @@ export function SignInForm({
     >
       <section className="w-full max-w-[416px] rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
         <div className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-semibold">
-            <PanelsTopLeft size={22} /> {productName}
-          </div>
+          <ProductLogo />
           <Button variant="ghost" size="sm" onClick={() => setEn(!en)}>
             <Languages size={16} />
             {en ? "中文" : "English"}
