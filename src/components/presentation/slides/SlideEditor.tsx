@@ -2,14 +2,17 @@
 
 import { DeleteConfirmDialog } from "./slide-editor/DeleteConfirmDialog";
 import { MagicMenuDropdown } from "./slide-editor/MagicMenuDropdown";
-import { MoreOptionsDropdown } from "./slide-editor/MoreOptionsDropdown";
+import {
+  MoreOptionsDropdown,
+  type MoreOptionsDropdownProps,
+} from "./slide-editor/MoreOptionsDropdown";
 import { PaletteDropdown } from "./slide-editor/PaletteDropdown";
 import {
   SlideEditorProvider,
   useSlideEditorContext,
 } from "./slide-editor/SlideEditorContext";
 
-interface SlideEditorProps {
+interface SlideEditorProps extends MoreOptionsDropdownProps {
   slideId: string;
   onDuplicate?: () => void;
   onDelete?: () => void;
@@ -17,6 +20,7 @@ interface SlideEditorProps {
 
 export function SlideEditor({
   slideId,
+  dragHandle,
   onDuplicate,
   onDelete,
 }: SlideEditorProps) {
@@ -26,19 +30,18 @@ export function SlideEditor({
       onDuplicate={onDuplicate}
       onDelete={onDelete}
     >
-      <SlideEditorContent />
+      <SlideEditorContent dragHandle={dragHandle} />
     </SlideEditorProvider>
   );
 }
 
-function SlideEditorContent() {
+function SlideEditorContent({ dragHandle }: MoreOptionsDropdownProps) {
   const { showDeleteConfirm, setShowDeleteConfirm, onDelete } =
     useSlideEditorContext();
 
   return (
     <div className="flex items-center gap-1">
-      {/* More Options Dropdown */}
-      <MoreOptionsDropdown />
+      <MoreOptionsDropdown dragHandle={dragHandle} />
 
       {/* Delete Confirmation Dialog */}
       <DeleteConfirmDialog

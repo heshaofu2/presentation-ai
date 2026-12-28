@@ -455,6 +455,13 @@ try {
   console.log(
     "PASS sidebar selection, batch clipboard, duplicate, delete and undo",
   );
+  // The remaining single card still has a menu even though it cannot move.
+  await destination
+    .locator("[data-slide-frame]")
+    .getByRole("button", { name: "Card menu" })
+    .click();
+  await destination.getByRole("menuitem", { name: "Duplicate card" }).click();
+  await thumbs.nth(1).waitFor();
   await source.close();
   await destination.close();
 
@@ -462,11 +469,36 @@ try {
   await drag.setViewportSize({ width: 1400, height: 1100 });
   const slide = (id) => drag.locator(`[data-slide-frame="${id}"]`);
   const grip = (id) =>
-    slide(id).getByRole("button", { name: "Drag to reorder card" });
+    slide(id).getByRole("button", { name: "Card menu" });
   const frames = drag.locator("[data-slide-frame]");
   const order = () =>
     frames.evaluateAll((nodes) => nodes.map((node) => node.dataset.slideFrame));
   const line = drag.locator("[data-slide-drop]");
+  const menu = drag.getByRole("menu");
+  await grip("a").hover();
+  await drag.mouse.down();
+  assert.equal(await menu.isVisible(), false);
+  await drag.mouse.up();
+  await menu.getByRole("menuitem", { name: "Duplicate card" }).waitFor();
+  await menu.getByRole("menuitem", { name: "Delete" }).click();
+  await drag
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel" })
+    .click();
+  assert.deepEqual(await order(), ["a", "b"]);
+
+  await grip("a").press("Enter");
+  await menu.waitFor();
+  await drag.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  // The keyboard sensor attaches its arrow-key listener on the next task.
+  await grip("a").press("Space", { delay: 50 });
+  await drag.keyboard.press("ArrowDown");
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  assert.equal(await menu.isVisible(), false);
+  await drag.keyboard.press("Escape");
+  await line.waitFor({ state: "detached" });
+
   const moveCard = async (handle, target, fraction) => {
     await handle.hover();
     await drag.mouse.down();
@@ -479,14 +511,18 @@ try {
   await slide("b").locator('[data-slide-drop="after"]').waitFor();
   assert.deepEqual(await order(), ["a", "b"]);
   await drag.keyboard.press("Escape");
-  await drag.mouse.up();
   await line.waitFor({ state: "detached" });
+  // Releasing back over the same handle after cancellation must not open it.
+  await grip("a").hover();
+  await drag.mouse.up();
+  assert.equal(await menu.isVisible(), false);
   assert.deepEqual(await order(), ["a", "b"]);
 
   await moveCard(grip("a"), slide("b"), 0.8);
   await slide("b").locator('[data-slide-drop="after"]').waitFor();
   await drag.mouse.up();
   await line.waitFor({ state: "detached" });
+  assert.equal(await menu.isVisible(), false);
   assert.deepEqual(await order(), ["b", "a"]);
   await until(
     () => JSON.parse(value("test-11")).slides[0].id === "b",
@@ -500,12 +536,15 @@ try {
   await drag.locator('[data-slide-sidebar] [data-slide-drop="before"]').waitFor();
   await drag.mouse.up();
   await line.waitFor({ state: "detached" });
+  assert.equal(await menu.isVisible(), false);
   assert.deepEqual(await order(), ["a", "b"]);
   await until(
     () => JSON.parse(value("test-11")).slides[0].id === "a",
     "sidebar reorder saved",
   );
-  console.log("PASS card drag, drop markers, cancel, reload and sidebar reorder");
+  console.log(
+    "PASS shared card menu and drag handle, drop markers, cancel, reload and sidebar reorder",
+  );
   const dragBlock = async (from, to, targetText) => {
     const block = slide(from)
       .locator("[data-dnd-wrapper]")
