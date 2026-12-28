@@ -713,6 +713,14 @@ export function PresentationTableCellElement({
           isHeader ? "text-lg font-bold text-primary" : "presentation-text",
         )}
         style={{ minHeight }}
+        onMouseDownCapture={(event) => {
+          const { editor } = props;
+          if (event.button !== 0 || !editor.api.isComposing()) return;
+          if (editor.api.above({ match: (node) => node === element })) return;
+
+          // Finish the old cell's composition before the click moves the caret.
+          editor.tf.blur();
+        }}
       >
         {props.children}
       </div>
