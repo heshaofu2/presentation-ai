@@ -90,9 +90,91 @@ try {
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
 
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  const contents = await open(12);
+  const table = contents
+    .locator('[data-slide-frame] [contenteditable="true"] table')
+    .first();
+  await table.hover();
+  const selectedCells = table.locator('[aria-selected="true"]');
+  const savedTable = () => JSON.parse(value("test-12")).slides[0].content[1];
+  const cells = table.locator("th, td[data-slate-node]");
+  const columnHandle = (n) =>
+    table.getByRole("button", { name: `Select column ${n}`, exact: true });
+  await columnHandle(3).click();
+  await until(
+    async () => (await selectedCells.first().textContent()) === "Page",
+    "last column selected",
+  );
+  const tableHeading = contents.locator('[contenteditable="true"] .slate-h1').first();
+  await columnHandle(3).dragTo(tableHeading, { targetPosition: { x: 40, y: 24 } });
+  assert.equal(await cells.nth(2).textContent(), "Page");
+  await columnHandle(3).dragTo(table.locator("th").first(), {
+    targetPosition: { x: 8, y: 12 },
+  });
+  const pageFirst = async () => (await cells.first().textContent()) === "Page";
+  await until(pageFirst, "move last column to the left");
+  assert.deepEqual(await cells.allTextContents(), [
+    "Page", "Topic", "Question",
+    "03", "Alpha", "What",
+    "07", "Beta", "Why",
+  ]);
+  assert.deepEqual(await selectedCells.allTextContents(), ["Page", "03", "07"]);
+  await contents.keyboard.press(`${mod}+z`);
+  const pageLast = async () => (await cells.nth(2).textContent()) === "Page";
+  await until(pageLast, "undo column move");
+  await contents.keyboard.press(`${mod}+Shift+z`);
+  await until(pageFirst, "redo column move");
+  await until(() => savedTable().colSizes[0] === 260, "moved column saved");
+  assert.deepEqual(savedTable().colSizes, [260, 280, 340]);
+  const movedCell = savedTable().children[1].children[0];
+  assert.equal(movedCell.background, "#edffef");
+  assert.equal(movedCell.children[0].children[0].bold, true);
+  await contents.reload();
+  await table.hover();
+  assert(await pageFirst());
+  await columnHandle(1).dragTo(columnHandle(3));
+  await until(pageLast, "move first column to the right");
+  await until(() => savedTable().colSizes[2] === 260, "restored column order saved");
+  console.log("PASS move a table column in both directions, undo, redo and reload");
+  await columnHandle(2).click();
+  await until(
+    async () => (await selectedCells.first().textContent()) === "Question",
+    "whole column selected",
+  );
+  assert.deepEqual(await selectedCells.allTextContents(), ["Question", "What", "Why"]);
+  const deleteColumn = contents.getByRole("button", { name: "Delete column" });
+  await deleteColumn.click();
+  await until(async () => (await cells.count()) === 6, "middle column deleted");
+  assert.deepEqual(await cells.allTextContents(), [
+    "Topic",
+    "Page",
+    "Alpha",
+    "03",
+    "Beta",
+    "07",
+  ]);
+  await until(
+    () => savedTable().children[0].children.length === 2,
+    "middle column deletion saved",
+  );
+  assert.deepEqual(savedTable().colSizes, [280, 260]);
+  await placeCaret(table.getByText("03", { exact: true }));
+  await deleteColumn.click();
+  await until(
+    async () => (await cells.count()) === 3,
+    "delete from a nonempty cell",
+  );
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await until(() => {
+    const rows = savedTable().children;
+    return rows.length === 3 && rows.every((row) => row.children.length === 1);
+  }, "column deletions saved");
+  await contents.close();
+  console.log("PASS select and delete a table column, or delete from a cell");
+
   const source = await open(9);
   const destination = await open(10);
-  const mod = process.platform === "darwin" ? "Meta" : "Control";
   await source.bringToFront();
   await source.locator('[data-slide-thumbnail="source"]').click();
   await source.keyboard.press(`${mod}+c`);

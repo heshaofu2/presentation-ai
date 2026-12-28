@@ -31,13 +31,19 @@ node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,11) n;
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,12) n;
 INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
   THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
   WHEN id='test-11' THEN '{"slides":[
     {"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Move me","bold":true}]}]},
     {"id":"b","content":[{"id":"hb","type":"h1","children":[{"text":"Target"}]},{"id":"p","type":"p","children":[{"text":"Keep me"}]}]}
   ]}'
+  WHEN id='test-12' THEN '{"slides":[{"id":"a","content":[{"type":"h1","children":[{"text":"Contents"}]},
+    {"type":"table","colSizes":[280,340,260],"children":[
+      {"type":"tr","children":[{"type":"th","children":[{"type":"p","children":[{"text":"Topic"}]}]},{"type":"th","children":[{"type":"p","children":[{"text":"Question"}]}]},{"type":"th","children":[{"type":"p","children":[{"text":"Page"}]}]}]},
+      {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Alpha"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"What"}]}]},{"type":"td","background":"#edffef","children":[{"type":"p","children":[{"text":"03","bold":true}]}]}]},
+      {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Beta"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"Why"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"07"}]}]}]}
+    ]}]}]}'
   ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
 END)::jsonb, '{}' FROM "BaseDocument";
 SQL
