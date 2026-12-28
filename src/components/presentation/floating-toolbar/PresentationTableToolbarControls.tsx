@@ -1,7 +1,11 @@
 "use client";
 
 import { BlockSelectionPlugin } from "@platejs/selection/react";
-import { getCellTypes } from "@platejs/table";
+import {
+  getCellTypes,
+  getColSpan,
+  getSelectedCellsBoundingBox,
+} from "@platejs/table";
 import {
   TablePlugin,
   useTableBordersDropdownMenuContentState,
@@ -83,6 +87,12 @@ export function PresentationTableToolbarControls() {
     (currentEditor) => currentEditor.api.some({ match: { type: KEYS.table } }),
     [],
   );
+  const isAcrossColumns = useEditorSelector((currentEditor) => {
+    const cell = currentEditor.api.above({
+      match: { type: getCellTypes(currentEditor) },
+    })?.[0];
+    return ElementApi.isElement(cell) && getColSpan(cell) > 1;
+  }, []);
   const selectedIds = usePluginOption(BlockSelectionPlugin, "selectedIds");
   const selectedCells = usePluginOption(TablePlugin, "selectedCells");
   const { canMerge, canSplit } = useTableMergeState();
@@ -397,6 +407,20 @@ export function PresentationTableToolbarControls() {
     [editor, hasSelectedCells, selectTargetCell],
   );
 
+  const removeColumn = () => {
+    const bounds = selectedCells?.length
+      ? getSelectedCellsBoundingBox(editor, selectedCells)
+      : undefined;
+    // Plate treats expanded ranges as grid deletions and skips column widths.
+    if (!bounds || bounds.minCol === bounds.maxCol) {
+      const path = getTargetCellPath();
+      if (!path) return;
+      editor.tf.select(path, { edge: "start" });
+    }
+    tf.remove.tableColumn();
+    editor.tf.focus();
+  };
+
   const removeSelectedTable = React.useCallback(() => {
     if (selectedTableEntry) {
       editor.tf.removeNodes({ at: selectedTableEntry[1] });
@@ -525,8 +549,9 @@ export function PresentationTableToolbarControls() {
           </ToolbarButton>
           {cellToolbarActive && (
             <ToolbarButton
-              disabled={!tableSelected}
-              onClick={() => runCellScopedAction(() => tf.remove.tableColumn())}
+              aria-label="Delete column"
+              disabled={!tableSelected || (!hasSelectedCells && isAcrossColumns)}
+              onClick={removeColumn}
               onMouseDown={(event) => event.preventDefault()}
               size="sm"
               tooltip="Delete column"

@@ -10,7 +10,12 @@ import {
   BlockSelectionPlugin,
   useBlockSelected,
 } from "@platejs/selection/react";
-import { isSelectingCell } from "@platejs/table";
+import {
+  findCellByIndexes,
+  getCellIndices,
+  getColSpan,
+  isSelectingCell,
+} from "@platejs/table";
 import {
   TablePlugin,
   TableProvider,
@@ -18,7 +23,7 @@ import {
   useTableCellElementResizable,
   useTableElement,
 } from "@platejs/table/react";
-import { GripVertical, Plus } from "lucide-react";
+import { GripHorizontal, GripVertical, Plus } from "lucide-react";
 import {
   ElementApi,
   KEYS,
@@ -198,6 +203,24 @@ function getLastTableCellPath(
   return undefined;
 }
 
+// A gap is numbered by the column immediately to its right.
+const MergedColumnGaps = React.createContext<ReadonlySet<number>>(new Set());
+
+function getMergedColumnGaps(editor: PlateEditor, table: TTableElement) {
+  const gaps = new Set<number>();
+  for (const row of table.children) {
+    if (!ElementApi.isElement(row)) continue;
+    for (const cell of row.children) {
+      if (!ElementApi.isElement<TTableCellElement>(cell)) continue;
+      const span = getColSpan(cell);
+      if (span === 1) continue;
+      const { col } = getCellIndices(editor, cell);
+      for (let i = 1; i < span; i++) gaps.add(col + i);
+    }
+  }
+  return gaps;
+}
+
 const PresentationTableElementWithProvider = withHOC(
   TableProvider,
   function PresentationTableElement({
@@ -233,6 +256,10 @@ const PresentationTableElementWithProvider = withHOC(
       hasControls && (isTableBlockSelected || isSelectionInCurrentTable);
 
     const colSizes = props.element.colSizes ?? [];
+    const mergedGaps = React.useMemo(
+      () => getMergedColumnGaps(editor, props.element),
+      [editor, props.element],
+    );
 
     const insertColumnAfter = React.useCallback(() => {
       const tablePath = editor.api.findPath(props.element);
@@ -266,6 +293,7 @@ const PresentationTableElementWithProvider = withHOC(
         style={{ paddingLeft: marginLeft }}
       >
         <div
+          data-active={showTableGrowthControls || undefined}
           className={cn(
             "group/table relative w-full bg-transparent",
             showTableGrowthControls &&
@@ -285,7 +313,9 @@ const PresentationTableElementWithProvider = withHOC(
             )}
             {...tableProps}
           >
-            <tbody className="w-full">{children}</tbody>
+            <MergedColumnGaps.Provider value={mergedGaps}>
+              <tbody className="w-full">{children}</tbody>
+            </MergedColumnGaps.Provider>
           </table>
           {showTableGrowthControls && (
             <>
@@ -446,6 +476,165 @@ function RowDropLine() {
   );
 }
 
+function getColumnDrop(
+  event: React.PointerEvent<HTMLButtonElement>,
+  source: number,
+) {
+  const button = event.currentTarget;
+  const table = button.closest("table");
+  const cell = button.closest("th, td");
+  const row = table?.rows[0];
+  if (!table || !cell || !row) return;
+
+  const bounds = table.getBoundingClientRect();
+  const handle = button.getBoundingClientRect();
+  const { clientX, clientY } = event;
+  if (
+    clientY < handle.top ||
+    clientY > bounds.bottom ||
+    clientX < bounds.left ||
+    clientX > bounds.right
+  ) {
+    return;
+  }
+
+  // Count logical columns, skipping the extra cell used by the row handle.
+  let gap = 0;
+  let x = bounds.right;
+  for (const header of row.cells) {
+    if (!header.hasAttribute("data-slate-node")) continue;
+    const rect = header.getBoundingClientRect();
+    const center = rect.left + rect.width / 2;
+    // A drop on another handle moves to that column in either direction.
+    const overHandle = Math.abs(clientX - center) <= handle.width / 2;
+    if (overHandle ? gap < source : clientX < center) {
+      x = rect.left;
+      break;
+    }
+    gap += header.colSpan;
+  }
+  if (gap === source || gap === source + 1) return;
+
+  // Slide zoom scales the pointer coordinates but not CSS offsets.
+  const scale = bounds.width / table.offsetWidth;
+  return {
+    gap,
+    left: (x - cell.getBoundingClientRect().left) / scale,
+    height: table.offsetHeight,
+  };
+}
+
+function moveTableColumn(
+  editor: PlateEditor,
+  table: TTableElement,
+  source: number,
+  gap: number,
+) {
+  const path = editor.api.findPath(table);
+  if (!path) return;
+
+  // Resolve every row before moving anything. Row spans can shift cell paths.
+  const moves: { at: Path; to: Path }[] = [];
+  for (const [index, row] of table.children.entries()) {
+    if (!ElementApi.isElement(row)) return;
+    let from = -1;
+    let to = 0;
+    for (const [i, cell] of row.children.entries()) {
+      if (!ElementApi.isElement<TTableCellElement>(cell)) return;
+      const { col } = getCellIndices(editor, cell);
+      if (col === source) from = i;
+      else if (col < gap) to++;
+    }
+    if (from !== -1 && from !== to) {
+      moves.push({ at: [...path, index, from], to: [...path, index, to] });
+    }
+  }
+
+  editor.tf.withoutNormalizing(() => {
+    for (const move of moves) editor.tf.moveNodes(move);
+    if (table.colSizes?.length) {
+      const colSizes = [...table.colSizes];
+      const [width] = colSizes.splice(source, 1);
+      colSizes.splice(gap > source ? gap - 1 : gap, 0, width ?? 0);
+      editor.tf.setNodes({ colSizes }, { at: path });
+    }
+  });
+  editor.tf.focus();
+}
+
+function ColumnHandle({ colIndex }: { colIndex: number }) {
+  const editor = useEditorRef();
+  const table = useElement<TTableElement>(KEYS.table);
+  const first = useElement<TTableCellElement>();
+  const [drop, setDrop] = React.useState<ReturnType<typeof getColumnDrop>>();
+
+  const mergedGaps = React.useContext(MergedColumnGaps);
+  if (mergedGaps.has(colIndex) || mergedGaps.has(colIndex + 1)) return null;
+
+  const selectColumn = () => {
+    const last = findCellByIndexes(
+      editor,
+      table,
+      table.children.length - 1,
+      colIndex,
+    );
+    if (!last) return;
+
+    const range = editor.api.range(first, last);
+    if (range) editor.tf.select(range, { focus: true });
+  };
+
+  const updateDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const target = getColumnDrop(event, colIndex);
+    const valid = target && !mergedGaps.has(target.gap);
+    if (event.type === "pointerup") {
+      setDrop(undefined);
+      if (valid) moveTableColumn(editor, table, colIndex, target.gap);
+    } else {
+      const next = valid ? target : undefined;
+      setDrop((current) => current?.gap === next?.gap ? current : next);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Select column ${colIndex + 1}`}
+        title="Click to select column, drag to move"
+        data-ppt-ignore="true"
+        className={cn(
+          "absolute bottom-full left-1/2 z-40 flex h-5 w-10 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-t-md border border-border bg-muted text-muted-foreground active:cursor-grabbing",
+          "opacity-0 transition-opacity group-hover/table:opacity-100 group-data-active/table:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100",
+        )}
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          selectColumn();
+        }}
+        onPointerMove={updateDrag}
+        onPointerUp={updateDrag}
+        onLostPointerCapture={() => setDrop(undefined)}
+        onClick={(event) => {
+          if (event.detail === 0) selectColumn();
+        }}
+      >
+        <GripHorizontal className="size-4" />
+      </button>
+      {drop && (
+        <div
+          data-ppt-ignore="true"
+          className="pointer-events-none absolute top-0 z-50 w-1 -translate-x-1/2 rounded-full bg-(--presentation-primary)"
+          style={{ left: drop.left, height: drop.height }}
+        />
+      )}
+    </>
+  );
+}
+
 export function PresentationTableCellElement({
   isHeader,
   ...props
@@ -468,6 +657,7 @@ export function PresentationTableCellElement({
 
   const { borders, colIndex, colSpan, minHeight, rowIndex, selected, width } =
     useTableCellElement();
+  const rowSpan = api.table.getRowSpan(element);
   const isCellSelected =
     selected ||
     (typeof element.id === "string" &&
@@ -488,7 +678,7 @@ export function PresentationTableCellElement({
         "relative h-full overflow-visible border-none bg-transparent p-0",
         isHeader && "text-left *:m-0",
         "before:inset-0 before:z-10 before:size-full",
-        (isCellSelected || isSelectingRow) && "before:bg-brand/20",
+        "aria-selected:before:bg-(--presentation-primary)/20",
         "before:absolute before:box-border before:content-[''] before:select-none",
         borders.bottom?.size && `before:border-b before:border-b-border`,
         borders.right?.size && `before:border-r before:border-r-border`,
@@ -508,17 +698,11 @@ export function PresentationTableCellElement({
       }
       attributes={{
         ...props.attributes,
+        "aria-selected": isCellSelected || isSelectingRow || undefined,
         colSpan: api.table.getColSpan(element),
-        rowSpan: api.table.getRowSpan(element),
+        rowSpan,
       }}
     >
-      {(isCellSelected || isSelectingRow) && (
-        <div
-          className="pointer-events-none absolute inset-0 z-10 bg-brand/20"
-          contentEditable={false}
-        />
-      )}
-
       <div
         className={cn(
           "relative z-20 box-border h-full rounded-md px-3 py-2",
@@ -537,6 +721,9 @@ export function PresentationTableCellElement({
         >
           {!readOnly && (
             <>
+              {rowIndex === rowSpan - 1 && colSpan === 1 && (
+                <ColumnHandle colIndex={colIndex} />
+              )}
               <ResizeHandle
                 {...rightProps}
                 className="-top-2 -right-1 h-[calc(100%+8px)] w-2"
