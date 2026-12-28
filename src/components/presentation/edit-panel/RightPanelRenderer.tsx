@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Blocks,
   CaseSensitive,
@@ -53,41 +54,6 @@ const PANEL_CONTENT_LOAD_DELAY_MS = RIGHT_PANEL_ANIMATION_DURATION_MS + 50;
 const IMMEDIATE_LOAD_PANELS: RightPanelType[] = ["basicBlocks", "elements"];
 
 // Panel titles and icons for panels that need our generic header
-const PANEL_INFO = {
-  basicBlocks: {
-    title: "Text",
-    icon: <CaseSensitive className="size-4 text-primary" />,
-  },
-  elements: {
-    title: "Add elements",
-    icon: <Blocks className="size-4 text-primary" />,
-  },
-  charts: {
-    title: "Add Charts",
-    icon: <ChartPie className="size-4 text-primary" />,
-  },
-  diagrams: {
-    title: "Add Diagrams",
-    icon: <ChartNoAxesCombined className="size-4 text-primary" />,
-  },
-  embed: {
-    title: "Media Embeds",
-    icon: <LinkIcon className="size-4 text-primary" />,
-  },
-  background: {
-    title: "Background",
-    icon: <ImageIcon className="size-4 text-primary" />,
-  },
-  layoutEditor: {
-    title: "Edit layout",
-    icon: <Edit3 className="size-4 text-primary" />,
-  },
-  iconPicker: {
-    title: "Choose icon",
-    icon: <Sparkles className="size-4 text-primary" />,
-  },
-} as const;
-
 // Panels that have their own complete structure (header, styling, etc.)
 const SELF_CONTAINED_PANELS: RightPanelType[] = [
   "agent",
@@ -107,6 +73,42 @@ function PanelHeader({
   panel: RightPanelType;
   onClose: () => void;
 }) {
+  const t = useTranslations("editor");
+const PANEL_INFO = {
+  basicBlocks: {
+    title: t("text"),
+    icon: <CaseSensitive className="size-4 text-primary" />,
+  },
+  elements: {
+    title: t("addElements"),
+    icon: <Blocks className="size-4 text-primary" />,
+  },
+  charts: {
+    title: t("addCharts"),
+    icon: <ChartPie className="size-4 text-primary" />,
+  },
+  diagrams: {
+    title: t("addDiagrams"),
+    icon: <ChartNoAxesCombined className="size-4 text-primary" />,
+  },
+  embed: {
+    title: t("mediaEmbeds"),
+    icon: <LinkIcon className="size-4 text-primary" />,
+  },
+  background: {
+    title: t("background"),
+    icon: <ImageIcon className="size-4 text-primary" />,
+  },
+  layoutEditor: {
+    title: t("editLayout"),
+    icon: <Edit3 className="size-4 text-primary" />,
+  },
+  iconPicker: {
+    title: t("chooseIcon"),
+    icon: <Sparkles className="size-4 text-primary" />,
+  },
+} as const;
+
   const info = PANEL_INFO[panel as keyof typeof PANEL_INFO];
   if (!info) return null;
 
@@ -120,6 +122,7 @@ function PanelHeader({
         variant="ghost"
         size="icon"
         onClick={onClose}
+        aria-label={t("close")}
         className="size-8 rounded-full p-0 hover:bg-muted"
       >
         <X className="size-5" />

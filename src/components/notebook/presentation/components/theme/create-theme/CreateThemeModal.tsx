@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -48,6 +49,7 @@ interface CreateThemeModalProps {
 export function CreateThemeModal({
   previewMode = "all",
 }: CreateThemeModalProps) {
+  const t = useTranslations("theme");
   const {
     setOpenCreateThemeModal,
     openCreateThemeModal,
@@ -86,7 +88,7 @@ export function CreateThemeModal({
     if (editingTheme) {
       // Get the base name, falling back to themeData name or "Custom Theme"
       const baseName =
-        editingTheme.name || editingTheme.themeData?.name || "Custom Theme";
+        editingTheme.name || editingTheme.themeData?.name || t("customTheme");
 
       if (isCustomizing) {
         // When customizing, use the theme data and prefill name with "Copy of {theme name}"
@@ -157,16 +159,16 @@ export function CreateThemeModal({
       const fonts = themeStyleData.fonts as ThemeFormValues["fonts"];
 
       if (fonts.headingUrl && !fonts.headingUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Heading font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("headingFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
       }
 
       if (fonts.bodyUrl && !fonts.bodyUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Body font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("bodyFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
@@ -188,7 +190,7 @@ export function CreateThemeModal({
       } else {
         if (isCustomizing) {
           if (!currentPresentationId) {
-            toast.error("No presentation selected");
+            toast.error(t("noPresentationSelected"));
             setIsSubmitting(false);
             return;
           }
@@ -200,7 +202,7 @@ export function CreateThemeModal({
             builtInTheme?.name ||
             editingTheme?.themeData?.name ||
             String(currentThemeId) ||
-            "Custom Theme";
+            t("customTheme");
 
           // Use the user's input if provided, otherwise use "Copy of {original}"
           const themeName = name || `Copy of ${originalThemeName}`;
@@ -259,11 +261,11 @@ export function CreateThemeModal({
         toast.success(
           editingTheme && !isCustomizing
             ? editingTheme.isAdmin
-              ? "System theme updated successfully!"
-              : "Theme updated successfully!"
+              ? t("systemThemeUpdatedSuccessfully")
+              : t("themeUpdatedSuccessfully")
             : isCustomizing
-              ? "Customization saved successfully!"
-              : "Theme created successfully!",
+              ? t("customizationSavedSuccessfully")
+              : t("themeCreatedSuccessfully"),
         );
 
         // Invalidate queries to refresh the list
@@ -282,10 +284,10 @@ export function CreateThemeModal({
 
         handleClose();
       } else {
-        toast.error(result.message || "Failed to save theme");
+        toast.error(result.message || t("failedToSaveTheme"));
       }
     } catch {
-      toast.error("An unexpected error occurred while saving the theme");
+      toast.error(t("anUnexpectedErrorOccurredWhileSavingTheTheme"));
     } finally {
       setIsSubmitting(false);
     }
@@ -301,7 +303,7 @@ export function CreateThemeModal({
   // Handler for "Save" - save customization directly to the current presentation
   const handleSaveCustomization = useCallback(async () => {
     if (!currentPresentationId) {
-      toast.error("No presentation selected to customize");
+      toast.error(t("noPresentationSelectedToCustomize"));
       return;
     }
 
@@ -321,16 +323,16 @@ export function CreateThemeModal({
       const fonts = themeStyleData.fonts as ThemeFormValues["fonts"];
 
       if (fonts.headingUrl && !fonts.headingUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Heading font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("headingFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
       }
 
       if (fonts.bodyUrl && !fonts.bodyUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Body font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("bodyFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
@@ -340,7 +342,7 @@ export function CreateThemeModal({
       const currentThemeId = usePresentationState.getState().theme;
       const builtInTheme = themes[currentThemeId as keyof typeof themes];
       const originalThemeName =
-        builtInTheme?.name || editingTheme?.themeData?.name || "Custom Theme";
+        builtInTheme?.name || editingTheme?.themeData?.name || t("customTheme");
 
       const customThemeData = {
         ...themeStyleData,
@@ -389,13 +391,13 @@ export function CreateThemeModal({
       });
 
       if (result.success) {
-        toast.success("Customization saved successfully!");
+        toast.success(t("customizationSavedSuccessfully"));
         handleClose();
       } else {
-        toast.error(result.message || "Failed to save customization");
+        toast.error(result.message || t("failedToSaveCustomization"));
       }
     } catch {
-      toast.error("An unexpected error occurred while saving");
+      toast.error(t("anUnexpectedErrorOccurredWhileSaving"));
     } finally {
       setIsSubmitting(false);
     }
@@ -418,7 +420,7 @@ export function CreateThemeModal({
 
   const handleResetCustomization = useCallback(async () => {
     if (!currentPresentationId) {
-      toast.error("No presentation selected to reset");
+      toast.error(t("noPresentationSelectedToReset"));
       return;
     }
 
@@ -443,7 +445,7 @@ export function CreateThemeModal({
           themeBase: "blank",
           ...resetThemeData,
           description: resetThemeData.description || "",
-          name: resetThemeData.name || editingTheme?.name || "Custom Theme",
+          name: resetThemeData.name || editingTheme?.name || t("customTheme"),
         });
       }
 
@@ -474,13 +476,13 @@ export function CreateThemeModal({
       });
 
       if (result.success) {
-        toast.success("Customization reset successfully!");
+        toast.success(t("customizationResetSuccessfully"));
         handleClose();
       } else {
-        toast.error(result.message || "Failed to reset customization");
+        toast.error(result.message || t("failedToResetCustomization"));
       }
     } catch {
-      toast.error("An unexpected error occurred while resetting");
+      toast.error(t("anUnexpectedErrorOccurredWhileResetting"));
     } finally {
       setIsSubmitting(false);
     }
@@ -495,7 +497,7 @@ export function CreateThemeModal({
   // Handler for "Save & Create New" - create a new theme copy and apply it
   const handleSaveAndCreateNew = useCallback(async () => {
     if (!currentPresentationId) {
-      toast.error("No presentation selected");
+      toast.error(t("noPresentationSelected"));
       return;
     }
 
@@ -514,16 +516,16 @@ export function CreateThemeModal({
       const fonts = themeStyleData.fonts as ThemeFormValues["fonts"];
 
       if (fonts.headingUrl && !fonts.headingUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Heading font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("headingFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
       }
 
       if (fonts.bodyUrl && !fonts.bodyUrl.match(/^https?:\/\/.+/)) {
-        toast.error("Body font URL is invalid", {
-          description: "Please check the font URL or remove it.",
+        toast.error(t("bodyFontURLIsInvalid"), {
+          description: t("pleaseCheckTheFontURLOrRemoveIt"),
         });
         setIsSubmitting(false);
         return;
@@ -536,7 +538,7 @@ export function CreateThemeModal({
         builtInTheme?.name ||
         editingTheme?.themeData?.name ||
         String(currentThemeId) ||
-        "Custom Theme";
+        t("customTheme");
 
       // Use the user's input if provided, otherwise use "Copy of {original}"
       const themeName = name || `Copy of ${originalThemeName}`;
@@ -568,7 +570,7 @@ export function CreateThemeModal({
         });
 
         if (result.success) {
-          toast.success("New theme created and applied!");
+          toast.success(t("newThemeCreatedAndApplied"));
 
           // Invalidate queries to refresh the theme list
           queryClient.invalidateQueries({
@@ -583,13 +585,13 @@ export function CreateThemeModal({
 
           handleClose();
         } else {
-          toast.error(result.message || "Failed to apply new theme");
+          toast.error(result.message || t("failedToApplyNewTheme"));
         }
       } else {
-        toast.error(createResult.message || "Failed to create new theme");
+        toast.error(createResult.message || t("failedToCreateNewTheme"));
       }
     } catch {
-      toast.error("An unexpected error occurred");
+      toast.error(t("anUnexpectedErrorOccurred"));
     } finally {
       setIsSubmitting(false);
     }
@@ -654,7 +656,7 @@ export function CreateThemeModal({
         className="z-50 h-dvh max-h-none w-dvw max-w-none border-none p-0"
       >
         <VisuallyHidden>
-          <CredenzaTitle>Create Theme</CredenzaTitle>
+          <CredenzaTitle>{t("createTheme")}</CredenzaTitle>
         </VisuallyHidden>
         <div className="flex h-full flex-col lg:flex-row">
           {/* Left Panel - Editor */}

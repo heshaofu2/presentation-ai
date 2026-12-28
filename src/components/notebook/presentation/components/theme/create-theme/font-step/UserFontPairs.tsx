@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -49,6 +50,7 @@ export function UserFontPairs({
   currentBody,
   onSelect,
 }: UserFontPairsProps) {
+  const t = useTranslations("theme");
   const queryClient = useQueryClient();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -69,14 +71,14 @@ export function UserFontPairs({
       const result = await deleteFontPair(id);
 
       if (result.success) {
-        toast.success("Font pair deleted");
+        toast.success(t("fontPairDeleted"));
         queryClient.invalidateQueries({ queryKey: ["userFontPairs"] });
       } else {
-        toast.error(result.message || "Failed to delete font pair");
+        toast.error(result.message || t("failedToDeleteFontPair"));
       }
     } catch {
       try {
-        toast.error("An error occurred while deleting");
+        toast.error(t("anErrorOccurredWhileDeleting"));
       } catch (reactDoctorCatchError) {
         setDeletingId(null);
         throw reactDoctorCatchError;
@@ -93,7 +95,7 @@ export function UserFontPairs({
   return (
     <div className="space-y-3">
       <span className="text-xs font-semibold text-muted-foreground uppercase">
-        Your Font Pairs
+        {t("yourFontPairs")}
       </span>
       <div className="space-y-2">
         {isLoading ? (
@@ -154,10 +156,10 @@ export function UserFontPairs({
                         "animate-pulse text-destructive opacity-100",
                       "focus:opacity-100 focus:outline-none",
                     )}
-                    title="Delete font pair"
+                    title={t("deleteFontPair")}
                   >
                     <Trash2 className="size-4" />
-                    <span className="sr-only">Delete</span>
+                    <span className="sr-only">{t("delete")}</span>
                   </button>
                 </div>
               </div>

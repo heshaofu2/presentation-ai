@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type TDateElement } from "platejs";
 import {
   PlateElement,
@@ -24,6 +25,7 @@ function formatDateElementLabel(date: string) {
 }
 
 export function DateElement(props: PlateElementProps<TDateElement>) {
+  const t = useTranslations("format");
   const { editor, element } = props;
 
   const readOnly = useReadOnly();
@@ -39,7 +41,7 @@ export function DateElement(props: PlateElementProps<TDateElement>) {
       {element.date ? (
         formatDateElementLabel(element.date)
       ) : (
-        <span>Pick a date</span>
+        <span>{t("pickADate")}</span>
       )}
     </span>
   );

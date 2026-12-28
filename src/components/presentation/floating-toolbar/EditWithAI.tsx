@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { useCompletion } from "@ai-sdk/react";
 import { Loader2, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -25,6 +27,8 @@ export function EditWithAI({
   onSyntaxChange,
   onClose,
 }: EditWithAIProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
   const [prompt, setPrompt] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -99,7 +103,7 @@ export function EditWithAI({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="What would you like to change?"
+              placeholder={t("whatWouldYouLikeToChange")}
               disabled={isLoading}
               className={cn(
                 "max-h-35 min-h-18 w-full resize-none bg-transparent px-3 py-2.5 text-sm",
@@ -112,7 +116,7 @@ export function EditWithAI({
             <div className="flex items-center justify-between border-t border-border/40 bg-muted/20 px-3 py-2">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted-foreground/70">
-                  Press Enter to send
+                  {t("pressEnterToSend")}
                 </span>
                 <span className="text-[10px] text-muted-foreground/50">•</span>
                 <span className="text-[10px] text-muted-foreground/70">
@@ -151,7 +155,7 @@ export function EditWithAI({
                 <Loader2 className="relative h-4 w-4 animate-spin text-foreground" />
               </div>
               <span className="text-xs font-medium text-foreground">
-                Editing diagram...
+                {t("editingDiagram")}
               </span>
             </div>
             <button
@@ -159,7 +163,7 @@ export function EditWithAI({
               onClick={handleStop}
               className="text-xs font-medium text-muted-foreground transition-colors hover:text-destructive"
             >
-              Cancel
+              {t("cancel")}
             </button>
           </div>
         )}
@@ -168,7 +172,7 @@ export function EditWithAI({
         {error && (
           <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-destructive">
             <span className="text-xs font-medium">
-              Failed to edit. Please try again.
+              {t("failedToEditPleaseTryAgain")}
             </span>
           </div>
         )}
@@ -177,7 +181,7 @@ export function EditWithAI({
         {!isLoading && (
           <div className="space-y-2">
             <span className="px-1 text-[10px] font-medium tracking-wider text-muted-foreground/70 uppercase">
-              Quick suggestions
+              {t("quickSuggestions")}
             </span>
 
             {/* chips feel better than “mini cards”, but keep your layout */}
@@ -196,7 +200,7 @@ export function EditWithAI({
                   )}
                 >
                   <span className="opacity-80">{suggestion.icon}</span>
-                  <span className="truncate">{suggestion.label}</span>
+                  <span className="truncate">{optionLabel(suggestion.label)}</span>
                 </button>
               ))}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useBlockSelected } from "@platejs/selection/react";
 import { TextApi } from "platejs";
 import {
@@ -53,6 +54,7 @@ export function CalloutElement({
   className,
   ...props
 }: React.ComponentProps<typeof PlateElement>) {
+  const t = useTranslations("format");
   const isBlockSelected = useBlockSelected();
   const readOnly = useReadOnly();
   const selected = useSelected();
@@ -152,7 +154,7 @@ export function CalloutElement({
             getCalloutTextAlignClass(alignment),
           )}
           data-placeholder={
-            editableEmpty && !(selected && composing) ? "Add text…" : undefined
+            editableEmpty && !(selected && composing) ? t("addText") : undefined
           }
           onMouseDown={editableEmpty ? handleEmptyBodyMouseDown : undefined}
         >

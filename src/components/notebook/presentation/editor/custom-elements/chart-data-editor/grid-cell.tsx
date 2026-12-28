@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type React from "react";
 
 interface GridCellProps {
@@ -23,9 +24,10 @@ export function GridCell({
   registerRef,
   isFocused,
 }: GridCellProps) {
+  const t = useTranslations("editor");
   return (
     <input
-      aria-label="grid cell control"
+      aria-label={t("gridCellControl")}
       ref={registerRef}
       type={type}
       value={value}

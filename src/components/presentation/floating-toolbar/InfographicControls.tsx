@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type InfographicOptions } from "@antv/infographic";
 import {
   AlignCenter,
@@ -107,6 +108,7 @@ function InfographicActionButton({
 }
 
 export function InfographicControls() {
+  const t = useTranslations("editor");
   const {
     editor,
     element,
@@ -290,16 +292,16 @@ export function InfographicControls() {
       <ToolbarGroup>
         <InfographicActionButton
           icon={Split}
-          label="Change"
-          tooltip="Edit Infographic"
+          label={t("change")}
+          tooltip={t("editInfographic2")}
           className="gap-1"
           action={handleOpenInfographicEditor}
         />
         <Separator orientation="vertical" className="mx-0.5 h-5 bg-border/60" />
         <InfographicActionButton
           icon={Pencil}
-          label="Edit"
-          tooltip="Edit Infographic"
+          label={t("edit")}
+          tooltip={t("editInfographic2")}
           className="gap-1"
           action={() => setOpenDataEditor(true)}
         />
@@ -308,7 +310,7 @@ export function InfographicControls() {
       {/* Alignment Dropdown */}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <ToolbarButton tooltip="Alignment" size="sm">
+          <ToolbarButton tooltip={t("alignment")} size="sm">
             {currentAlignment === "left" && <AlignLeft className="h-4 w-4" />}
             {currentAlignment === "center" && (
               <AlignCenter className="h-4 w-4" />
@@ -327,15 +329,15 @@ export function InfographicControls() {
           >
             <DropdownMenuRadioItem value="left">
               <AlignLeft className="mr-2 h-4 w-4" />
-              Left
+              {t("left")}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="center">
               <AlignCenter className="mr-2 h-4 w-4" />
-              Center
+              {t("center")}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="right">
               <AlignRight className="mr-2 h-4 w-4" />
-              Right
+              {t("right")}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
@@ -350,8 +352,8 @@ export function InfographicControls() {
         action={handleThemeStyleToggle}
         tooltip={
           currentThemeStyle === "hand-drawn"
-            ? "Switch to standard"
-            : "Switch to hand-drawn"
+            ? t("switchToStandard")
+            : t("switchToHandDrawn")
         }
         className={cn(
           "h-7 w-7 p-0 transition-all",
@@ -371,7 +373,7 @@ export function InfographicControls() {
         <DropdownMenuTrigger asChild>
           <ToolbarButton
             isDropdown
-            tooltip="Adjust colors"
+            tooltip={t("adjustColors")}
             className="w-auto gap-1.5 px-2"
           >
             <div className="mr-0.5 flex items-center -space-x-1.5">
@@ -391,7 +393,7 @@ export function InfographicControls() {
           side="top"
         >
           <DropdownMenuLabel className="px-2 py-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Color Palette
+            {t("colorPalette")}
           </DropdownMenuLabel>
           <div className="mb-2 grid grid-cols-1 gap-1">
             {PALETTE_OPTIONS.map((option) => (
@@ -430,11 +432,11 @@ export function InfographicControls() {
           <div className="px-2 pb-1">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Custom Colors
+                {t("customColors")}
               </span>
               {currentPaletteId === "custom" && (
                 <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                  Active
+                  {t("active")}
                 </span>
               )}
             </div>
@@ -453,7 +455,7 @@ export function InfographicControls() {
                         type="button"
                         className="h-6 w-6 rounded-full border border-border shadow transition-transform hover:scale-110 focus:ring-2 focus:ring-primary/50 focus:outline-none"
                         style={{ backgroundColor: color }}
-                        aria-label={`Color ${index + 1}`}
+                        aria-label={t("colorNumber", { number: index + 1 })}
                       />
                     </ColorPicker>
                     {customPalette.length > 2 && (
@@ -486,7 +488,7 @@ export function InfographicControls() {
                   className="h-7 w-full text-xs"
                   onClick={applyCustomPalette}
                 >
-                  Apply Custom Palette
+                  {t("applyCustomPalette")}
                 </Button>
               </div>
             </div>
@@ -500,7 +502,7 @@ export function InfographicControls() {
       <Popover open={openAIEditPopover} onOpenChange={setOpenAIEditPopover}>
         <PopoverTrigger asChild>
           <ToolbarButton
-            tooltip="Edit with AI"
+            tooltip={t("editWithAI")}
             className={cn(
               "h-7 gap-1.5 px-2 text-xs font-medium",
               openAIEditPopover && "bg-primary/10 text-primary",

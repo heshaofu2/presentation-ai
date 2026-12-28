@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { formatCodeBlock, isLangSupported } from "@platejs/code-block";
 import { BracesIcon, Check, CheckIcon, CopyIcon } from "lucide-react";
 import { NodeApi, type TCodeBlockElement, type TCodeSyntaxLeaf } from "platejs";
@@ -31,6 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export function CodeBlockElement(props: PlateElementProps<TCodeBlockElement>) {
+  const t = useTranslations("format");
   const { editor, element } = props;
 
   return (
@@ -67,7 +69,7 @@ export function CodeBlockElement(props: PlateElementProps<TCodeBlockElement>) {
               variant="ghost"
               className="size-6 text-xs"
               onClick={() => formatCodeBlock(editor, { element })}
-              title="Format code"
+              title={t("formatCode")}
             >
               <BracesIcon className="size-3.5! text-muted-foreground" />
             </Button>
@@ -88,6 +90,7 @@ export function CodeBlockElement(props: PlateElementProps<TCodeBlockElement>) {
 }
 
 function CodeBlockCombobox() {
+  const t = useTranslations("format");
   const [open, setOpen] = React.useState(false);
   const commandListId = React.useId();
   const readOnly = useReadOnly();
@@ -120,7 +123,7 @@ function CodeBlockCombobox() {
           role="combobox"
         >
           {languages.find((language) => language.value === value)?.label ??
-            "Plain Text"}
+            t("plainText")}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -132,9 +135,9 @@ function CodeBlockCombobox() {
             className="h-9"
             value={searchValue}
             onValueChange={(value) => setSearchValue(value)}
-            placeholder="Search language..."
+            placeholder={t("searchLanguage")}
           />
-          <CommandEmpty>No language found.</CommandEmpty>
+          <CommandEmpty>{t("noLanguageFound")}</CommandEmpty>
 
           <CommandList id={commandListId} className="h-86 overflow-y-auto">
             <CommandGroup>
@@ -175,6 +178,7 @@ function CopyButton({
   React.ComponentProps<typeof Button>,
   "value"
 >) {
+  const t = useTranslations("format");
   const [hasCopied, setHasCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -201,7 +205,7 @@ function CopyButton({
       }}
       {...props}
     >
-      <span className="sr-only">Copy</span>
+      <span className="sr-only">{t("copy")}</span>
       {hasCopied ? (
         <CheckIcon className="size-3!" />
       ) : (

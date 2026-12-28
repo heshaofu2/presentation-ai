@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlignCenter,
   AlignLeft,
@@ -28,6 +29,7 @@ import { FLOATING_TOOLBAR_IGNORE_CLASS } from "./toolbar-interaction";
 import { useToolbarContext } from "./ToolbarContext";
 
 export function ImageControls() {
+  const t = useTranslations("media");
   const { element, isImageElement, handleOpenImageEditor, editor } =
     useToolbarContext();
 
@@ -67,10 +69,10 @@ export function ImageControls() {
             size="sm"
           >
             <Pencil className="mr-1 size-3.5" />
-            Edit
+            {t("edit")}
           </ToolbarButton>
         </TooltipTrigger>
-        <TooltipContent>Edit Image</TooltipContent>
+        <TooltipContent>{t("editImage")}</TooltipContent>
       </Tooltip>
 
       {/* Alignment Dropdown */}
@@ -91,7 +93,7 @@ export function ImageControls() {
               </ToolbarButton>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent>Alignment</TooltipContent>
+          <TooltipContent>{t("alignment")}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent
           align="start"
@@ -104,15 +106,15 @@ export function ImageControls() {
           >
             <DropdownMenuRadioItem value="left">
               <AlignLeft className="mr-2 size-4" />
-              Left
+              {t("left")}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="center">
               <AlignCenter className="mr-2 size-4" />
-              Center
+              {t("center")}
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="right">
               <AlignRight className="mr-2 size-4" />
-              Right
+              {t("right")}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>

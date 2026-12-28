@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Search, TrendingUp } from "lucide-react";
 import Image from "next/image";
@@ -25,6 +26,7 @@ export function SharedGifSearchControls({
   onGifSelect,
   className,
 }: SharedGifSearchControlsProps) {
+  const t = useTranslations("sharing");
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUrl, setSelectedUrl] = useState<string>("");
@@ -91,7 +93,7 @@ export function SharedGifSearchControls({
         <div className="relative flex-1">
           <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
-            placeholder="Search GIFs on Giphy..."
+            placeholder={t("searchGIFsOnGiphy")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -99,14 +101,14 @@ export function SharedGifSearchControls({
           />
         </div>
         <Button onClick={handleSearch}>
-          Search
+          {t("search")}
         </Button>
         {searchQuery && (
           <Button
             variant="outline"
             size="icon"
             onClick={handleShowTrending}
-            title="Show Trending"
+            title={t("showTrending")}
           >
             <TrendingUp className="size-4" />
           </Button>
@@ -117,13 +119,13 @@ export function SharedGifSearchControls({
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         {searchQuery ? (
           <span>
-            Results for &quot;<span className="font-medium">{searchQuery}</span>
-            &quot;
+            {t("resultsFor")}<span className="font-medium">{searchQuery}</span>
+            {t("quote")}
           </span>
         ) : (
           <span className="flex items-center gap-1">
             <TrendingUp className="size-3" />
-            Trending GIFs
+            {t("trendingGIFs")}
           </span>
         )}
       </div>
@@ -192,7 +194,7 @@ export function SharedGifSearchControls({
                   {/* Attribution Overlay */}
                   <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/60 p-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
                     <span className="pointer-events-auto">
-                      Powered by{" "}
+                      {t("poweredBy")}{" "}
                       <a
                         href="https://giphy.com"
                         target="_blank"
@@ -213,7 +215,7 @@ export function SharedGifSearchControls({
           {!isLoading && gifs.length === 0 && (
             <div className="flex h-40 flex-col items-center justify-center text-muted-foreground">
               <p className="text-sm">
-                No GIFs found
+                {t("noGIFsFound")}
               </p>
             </div>
           )}

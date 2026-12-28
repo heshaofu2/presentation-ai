@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
 
 import { type ChartEditorSchema } from "./schemas";
@@ -23,14 +24,15 @@ export function Toolbar({
   onAddZColumn,
   onRemoveZColumn,
 }: ToolbarProps) {
+  const t = useTranslations("editor");
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-3 py-2">
       <div className="flex min-w-0 items-center gap-3 text-xs text-muted-foreground">
-        <span className="shrink-0 tabular-nums">{rowCount} rows</span>
+        <span className="shrink-0 tabular-nums">{rowCount} {t("rows")}</span>
         {schema.supportsSeries && (
           <>
             <span className="shrink-0 text-border">/</span>
-            <span className="shrink-0 tabular-nums">{seriesCount} series</span>
+            <span className="shrink-0 tabular-nums">{seriesCount} {t("series2")}</span>
           </>
         )}
         <span className="hidden min-w-0 truncate text-muted-foreground/80 md:inline">
@@ -48,12 +50,12 @@ export function Toolbar({
             {hasZColumn ? (
               <>
                 <X className="size-3.5" />
-                <span>Remove Z</span>
+                <span>{t("removeZ")}</span>
               </>
             ) : (
               <>
                 <Plus className="size-3.5" />
-                <span>Add Z</span>
+                <span>{t("addZ")}</span>
               </>
             )}
           </button>
@@ -66,7 +68,7 @@ export function Toolbar({
             type="button"
           >
             <Plus className="size-3.5" />
-            <span>Add Series</span>
+            <span>{t("addSeries")}</span>
           </button>
         )}
 
@@ -78,7 +80,7 @@ export function Toolbar({
           type="button"
         >
           <Plus className="size-3.5" />
-          <span>Add Row</span>
+          <span>{t("addRow")}</span>
         </button>
       </div>
     </div>

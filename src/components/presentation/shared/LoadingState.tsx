@@ -1,11 +1,13 @@
 "use client";
 
 
+import { useTranslations } from "next-intl";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
 import { Spinner } from "@/components/ui/spinner";
 import { usePresentationTheme } from "../providers/PresentationThemeProvider";
 
 export function LoadingState() {
+  const t = useTranslations("editor");
   const { resolvedTheme } = usePresentationTheme();
   return (
     <ThemeBackground
@@ -17,10 +19,10 @@ export function LoadingState() {
         </div>
         <div className="space-y-2 text-center">
           <h2 className="text-2xl font-bold">
-            Loading Presentation
+            {t("loadingPresentation")}
           </h2>
           <p className="text-muted-foreground">
-            Getting your slides ready…
+            {t("gettingYourSlidesReady")}
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ImageIcon } from "lucide-react";
 
 import { ICON_LIST } from "@/components/notebook/presentation/editor/lib";
@@ -17,6 +18,7 @@ import {
 import { useToolbarContext } from "./ToolbarContext";
 
 export function IconListMediaSizeSlider() {
+  const t = useTranslations("media");
   const { element, elementType, handleNodePropertyUpdate } =
     useToolbarContext();
 
@@ -49,7 +51,7 @@ export function IconListMediaSizeSlider() {
         </TooltipTrigger>
 
         <TooltipContent>
-          <p>Icon/Image Size ({Math.round(currentSize)}px)</p>
+          <p>{t("iconImageSize")}{Math.round(currentSize)}px)</p>
         </TooltipContent>
       </Tooltip>
     </ToolbarGroup>

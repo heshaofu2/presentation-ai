@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   BlockSelectionPlugin,
   useBlockSelected,
@@ -47,6 +48,7 @@ function getEditedLabel(updatedAt: string | null | undefined) {
 export default function ContributorElement(
   props: PlateElementProps<TContributorElement>,
 ) {
+  const t = useTranslations("editor");
   const isBlockSelected = useBlockSelected();
   const presentationId = usePresentationState((s) => s.currentPresentationId);
   const updatedAt = usePresentationState((s) => s.currentPresentationUpdatedAt);
@@ -119,7 +121,7 @@ export default function ContributorElement(
         </div>
         <div className="min-w-0">
           <div className="text-2xl leading-tight font-bold">
-            <span>by </span>
+            <span>{t("by")} </span>
             <span>{ownerName}</span>
           </div>
           <div className="text-base leading-snug opacity-75">{editedLabel}</div>

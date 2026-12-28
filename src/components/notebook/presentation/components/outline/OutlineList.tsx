@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import {
   closestCenter,
   DndContext,
@@ -71,6 +72,7 @@ function createOutlineItems(
 }
 
 export function OutlineList() {
+  const t = useTranslations("generation");
   const {
     outline: initialItems,
     setOutline,
@@ -176,7 +178,7 @@ export function OutlineList() {
 
   const handleAddCard = useCallback(() => {
     const newId = crypto.randomUUID();
-    const nextItems = [...items, { id: newId, title: "New Card" }];
+    const nextItems = [...items, { id: newId, title: t("newCard") }];
     setItems(nextItems);
     syncOutline(nextItems);
   }, [items, syncOutline]);
@@ -275,11 +277,11 @@ export function OutlineList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm text-foreground">Outline</h2>
+        <h2 className="text-sm text-foreground">{t("outline")}</h2>
         <div className="flex items-center gap-2">
           {isGeneratingOutline && items.length > 0 && (
             <span className="animate-pulse text-xs text-muted-foreground">
-              Generating&hellip;
+              {t("generating2")}
             </span>
           )}
           <Button
@@ -292,7 +294,7 @@ export function OutlineList() {
             className="h-7 gap-1.5 px-2 text-xs"
           >
             <LayoutGrid className="size-3.5" />
-            Layouts
+            {t("layouts")}
             {selectedSlideTemplates.length > 0 && (
               <Badge
                 variant="secondary"
@@ -314,11 +316,11 @@ export function OutlineList() {
         className="flex w-full items-center justify-center gap-2 rounded-md bg-muted/50 py-3 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
       >
         <Plus size={20} />
-        Add card
+        {t("addCard")}
       </button>
 
       <div className="flex justify-between text-sm text-muted-foreground">
-        <span>{items.length} cards total</span>
+        <span>{items.length} {t("cardsTotal")}</span>
         <span>
           {items.reduce((acc, item) => acc + item.title.length, 0)}/20000
         </span>

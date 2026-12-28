@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { productName } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ interface HelpMenuProps {
 export function HelpMenu({
   hideKeyboardShortcutsOnMobile = false,
 }: HelpMenuProps = {}) {
+  const t = useTranslations("editor");
   const [keyboardShortcutsOpen, setKeyboardShortcutsOpen] = useState(false);
   const isMobile = useIsMobile();
   const shouldShowKeyboardShortcuts =
@@ -41,14 +43,14 @@ export function HelpMenu({
             size="icon"
             className="size-9 rounded-full bg-transparent text-sm"
           >
-            ?<span className="sr-only">Open help menu</span>
+            ?<span className="sr-only">{t("openHelpMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {shouldShowKeyboardShortcuts ? (
             <DropdownMenuItem onClick={() => setKeyboardShortcutsOpen(true)}>
               <Keyboard className="mr-3 h-5 w-5" />
-              <span>Keyboard shortcuts</span>
+              <span>{t("keyboardShortcuts")}</span>
             </DropdownMenuItem>
           ) : null}
 
@@ -60,7 +62,7 @@ export function HelpMenu({
               className="flex items-center"
             >
               <ExternalLink className="mr-3 h-5 w-5" />
-              <span>访问{productName}首页</span>
+              <span>{t("visit")}{productName}{t("home")}</span>
             </a>
           </DropdownMenuItem>
 
@@ -79,26 +81,26 @@ export function HelpMenu({
         >
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Keyboard shortcuts</DialogTitle>
+              <DialogTitle>{t("keyboardShortcuts")}</DialogTitle>
               <DialogDescription>
-                Quick access to common actions
+                {t("quickAccessToCommonActions")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm">Open help menu</span>
+                <span className="text-sm">{t("openHelpMenu")}</span>
                 <kbd className="rounded bg-muted px-2 py-1.5 text-xs font-semibold">
                   ?
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm">Search</span>
+                <span className="text-sm">{t("search")}</span>
                 <kbd className="rounded bg-muted px-2 py-1.5 text-xs font-semibold">
                   Ctrl + K
                 </kbd>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm">Save</span>
+                <span className="text-sm">{t("save")}</span>
                 <kbd className="rounded bg-muted px-2 py-1.5 text-xs font-semibold">
                   Ctrl + S
                 </kbd>

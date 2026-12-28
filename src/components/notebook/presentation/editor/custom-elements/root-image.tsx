@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK, type ElementDragItemNode } from "@platejs/dnd";
 import {
   BarChart3,
@@ -92,6 +93,7 @@ export default function RootImage({
   maxHeightPx,
   heightPx,
 }: RootImageProps) {
+  const t = useTranslations("editor");
   const isSideLayout = layoutType === "left" || layoutType === "right";
   const resolvedLayoutType = layoutType ?? image.layoutType ?? "vertical";
   // State for showing delete popover
@@ -234,13 +236,13 @@ export default function RootImage({
     switch (action) {
       case "copy":
         if (computedImageUrl && !image.embedType) {
-          void copyPresentationImage({ ...image, url: computedImageUrl });
+          void copyPresentationImage({ ...image, url: computedImageUrl }, t);
         }
         break;
       case "copyAddress":
         if (computedImageUrl) {
           navigator.clipboard.writeText(computedImageUrl);
-          toast("Image address copied to clipboard");
+          toast(t("imageAddressCopiedToClipboard"));
         }
         break;
       case "openNewTab":
@@ -300,7 +302,7 @@ export default function RootImage({
           isImageSlide: true,
           alignment: "center",
         });
-        toast("Created new image card");
+        toast(t("createdNewImageCard"));
         break;
       case "background":
         updateSlideLayout("background");
@@ -442,7 +444,7 @@ export default function RootImage({
             });
           }
 
-          toast.success("Chart added to slide");
+          toast.success(t("chartAddedToSlide"));
         } else if (isImage) {
           // Handle image drop - preserve chart data but show image
           const imageUrl = (item.element as unknown as { url?: string }).url;
@@ -463,7 +465,7 @@ export default function RootImage({
             } as RootImageType,
           });
 
-          toast.success("Image added to slide");
+          toast.success(t("imageAddedToSlide"));
         } else if (isEmbed) {
           // Handle media embed drop
           const embedType = (item.element as unknown as { provider?: string })
@@ -487,9 +489,9 @@ export default function RootImage({
           if (embedType === "infographic") {
             setCurrentSlide(slideId);
             openInfographicGenerationEditor();
-            toast.success("Infographic embed ready");
+            toast.success(t("infographicEmbedReady"));
           } else {
-            toast.success("Embed type set - enter a URL to display");
+            toast.success(t("embedTypeSetEnterAURLToDisplay"));
           }
         }
 
@@ -595,21 +597,21 @@ export default function RootImage({
                     <>
                       <ImageIcon className="h-12 w-12 text-primary" />
                       <p className="mt-2 text-sm font-medium text-primary">
-                        Drop image here
+                        {t("dropImageHere")}
                       </p>
                     </>
                   ) : isEmbedDrop ? (
                     <>
                       <Link className="h-12 w-12 text-primary" />
                       <p className="mt-2 text-sm font-medium text-primary">
-                        Drop embed here
+                        {t("dropEmbedHere")}
                       </p>
                     </>
                   ) : (
                     <>
                       <BarChart3 className="h-12 w-12 text-primary" />
                       <p className="mt-2 text-sm font-medium text-primary">
-                        Drop chart here
+                        {t("dropChartHere")}
                       </p>
                     </>
                   )}
@@ -624,10 +626,10 @@ export default function RootImage({
                     <Spinner className="size-8" />
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-foreground">
-                        Generating root image
+                        {t("generatingRootImage")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        This can take a moment.
+                        {t("thisCanTakeAMoment")}
                       </p>
                     </div>
                   </div>
@@ -655,7 +657,7 @@ export default function RootImage({
                         tabIndex={0}
                         onDoubleClick={handleImageDoubleClick}
                         role="button"
-                        aria-label="Chart area, double-click to edit chart"
+                        aria-label={t("chartAreaDoubleClickToEditChart")}
                       >
                         <ChartRenderer
                           chartType={image.chartType}
@@ -678,7 +680,7 @@ export default function RootImage({
                         className="h-8"
                       >
                         <Edit className="mr-2 h-4 w-4" />
-                        Edit Chart
+                        {t("editChart")}
                       </Button>
                       <Button
                         variant="destructive"
@@ -687,7 +689,7 @@ export default function RootImage({
                         onClick={handleDeleteClick}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete Chart
+                        {t("deleteChart")}
                       </Button>
                     </PopoverContent>
                   </Popover>
@@ -727,7 +729,7 @@ export default function RootImage({
                         tabIndex={0}
                         onDoubleClick={handleImageDoubleClick}
                         role="button"
-                        aria-label="Media embed area, double-click to edit embed"
+                        aria-label={t("mediaEmbedAreaDoubleClickToEditEmbed")}
                       >
                         <EmbedRenderer
                           embedType={image.embedType}
@@ -750,7 +752,7 @@ export default function RootImage({
                         className="h-8"
                       >
                         <Edit className="mr-2 h-4 w-4" />
-                        Edit Embed
+                        {t("editEmbed")}
                       </Button>
                       <Button
                         variant="destructive"
@@ -759,7 +761,7 @@ export default function RootImage({
                         onClick={handleDeleteClick}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete Embed
+                        {t("deleteEmbed")}
                       </Button>
                     </PopoverContent>
                   </Popover>
@@ -775,7 +777,7 @@ export default function RootImage({
                         tabIndex={0}
                         onDoubleClick={handleImageDoubleClick}
                         role="button"
-                        aria-label="Image area, double-click to edit image"
+                        aria-label={t("imageAreaDoubleClickToEditImage")}
                       >
                         {/** biome-ignore lint/performance/noImgElement: This is a valid use case */}
                         <img
@@ -808,7 +810,7 @@ export default function RootImage({
                         className="h-8"
                       >
                         <Edit className="mr-2 h-4 w-4" />
-                        Edit
+                        {t("edit")}
                       </Button>
                       {!image.url && (
                         <Button
@@ -818,7 +820,7 @@ export default function RootImage({
                           onClick={handleDeleteClick}
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Layout
+                          {t("deleteLayout")}
                         </Button>
                       )}
                       {image.url && (
@@ -829,7 +831,7 @@ export default function RootImage({
                           onClick={removeImage}
                         >
                           <ImageOff className="mr-2 h-4 w-4" />
-                          Delete Image
+                          {t("deleteImage")}
                         </Button>
                       )}
                     </PopoverContent>
@@ -844,84 +846,84 @@ export default function RootImage({
             {computedImageUrl && !image.embedType && (
               <ContextMenuItem onSelect={() => handleAction("copy")}>
                 <Copy className="mr-2 h-4 w-4" />
-                Copy image
+                {t("copyImage")}
               </ContextMenuItem>
             )}
             <ContextMenuItem onClick={() => handleAction("copyAddress")}>
               <Link2 className="mr-2 h-4 w-4" />
-              Copy image address
+              {t("copyImageAddress")}
             </ContextMenuItem>
             <ContextMenuItem onClick={() => handleAction("openNewTab")}>
               <ExternalLink className="mr-2 h-4 w-4" />
-              Open image in new tab
+              {t("openImageInNewTab")}
             </ContextMenuItem>
             <ContextMenuItem onClick={() => handleAction("download")}>
               <Download className="mr-2 h-4 w-4" />
-              Download image
+              {t("downloadImage")}
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem onClick={() => handleAction("replace")}>
               <Edit className="mr-2 h-4 w-4" />
-              Replace image...
+              {t("replaceImage")}
             </ContextMenuItem>
             <ContextMenuItem onClick={() => handleAction("fit")}>
               <Maximize2 className="mr-2 h-4 w-4" />
               {image.cropSettings?.objectFit === "contain"
-                ? "Cover Image"
-                : "Fit Image"}
+                ? t("coverImage")
+                : t("fitImage")}
             </ContextMenuItem>
             {computedImageUrl && (
               <ContextMenuItem onClick={() => handleAction("crop")}>
                 <Scissors className="mr-2 h-4 w-4" />
-                Crop Image
+                {t("cropImage")}
               </ContextMenuItem>
             )}
             <ContextMenuSeparator />
             <ContextMenuItem onClick={() => handleAction("card")}>
               <LayoutPanelLeft className="mr-2 h-4 w-4" />
-              Turn into card
+              {t("turnIntoCard")}
             </ContextMenuItem>
             <ContextMenuSub>
               <ContextMenuSubTrigger>
                 <Layout className="mr-2 h-4 w-4" />
-                Change layout
+                {t("changeLayout")}
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="w-48">
                 <ContextMenuItem onClick={() => updateSlideLayout("vertical")}>
                   <div className="mr-2 flex h-4 w-4 flex-col gap-px rounded-sm border border-foreground/50 bg-background p-px">
                     <div className="h-1.5 w-full rounded-[1px] bg-foreground/50" />
                   </div>
-                  Top layout
+                  {t("topLayout")}
                 </ContextMenuItem>
                 <ContextMenuItem onClick={() => updateSlideLayout("left")}>
                   <div className="mr-2 flex h-4 w-4 gap-px rounded-sm border border-foreground/50 bg-background p-px">
                     <div className="h-full w-1.5 rounded-[1px] bg-foreground/50" />
                   </div>
-                  Left layout
+                  {t("leftLayout")}
                 </ContextMenuItem>
                 <ContextMenuItem onClick={() => updateSlideLayout("right")}>
                   <div className="mr-2 flex h-4 w-4 justify-end gap-px rounded-sm border border-foreground/50 bg-background p-px">
                     <div className="h-full w-1.5 rounded-[1px] bg-foreground/50" />
                   </div>
-                  Right layout
+                  {t("rightLayout")}
                 </ContextMenuItem>
               </ContextMenuSubContent>
             </ContextMenuSub>
             <ContextMenuItem onClick={() => handleAction("background")}>
               <ImageIcon className="mr-2 h-4 w-4" />
-              Use as card background
+              {t("useAsCardBackground")}
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem onClick={() => handleAction("removeImage")}>
               <ImageIcon className="mr-2 h-4 w-4" />
-              Remove image
+              {t("removeImage")}
             </ContextMenuItem>
             <ContextMenuItem
               onClick={() => handleAction("removeLayout")}
               className="text-red-500 focus:bg-red-50 focus:text-red-500"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              Remove layout
+              {t("removeLayout")}
             </ContextMenuItem>
           </ContextMenuContent>
         )}

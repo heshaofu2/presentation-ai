@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MdOutlineWidthFull } from "react-icons/md";
 
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { useCommonValues } from "../hooks/useCommonValues";
 import { useUpdateAllSlides } from "../hooks/useUpdateAllSlides";
 
 export function WidthSection() {
+  const t = useTranslations("editor");
   const { currentWidth } = useCommonValues();
   const updateAllSlides = useUpdateAllSlides();
 
@@ -19,7 +21,7 @@ export function WidthSection() {
         className="flex items-center gap-2 text-sm font-semibold text-foreground"
       >
         <MdOutlineWidthFull className="size-4 text-muted-foreground" />
-        Card Width
+        {t("cardWidth")}
       </Label>
       <ToggleGroup
         id="card-width"

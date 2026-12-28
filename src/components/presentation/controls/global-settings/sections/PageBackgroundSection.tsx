@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
@@ -21,6 +22,7 @@ function isImageString(input?: string | null) {
 }
 
 export function PageBackgroundSection() {
+  const t = useTranslations("editor");
   const pageBackground = usePresentationState((s) => s.pageBackground);
   const setPageBackground = usePresentationState((s) => s.setPageBackground);
   const { save } = useDebouncedSave({ delay: 800 });
@@ -93,7 +95,7 @@ export function PageBackgroundSection() {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">
-          Page background
+          {t("pageBackground")}
         </h3>
         <Button
           type="button"
@@ -103,7 +105,7 @@ export function PageBackgroundSection() {
           onClick={() => applyBackground(null)}
         >
           <RotateCcw className="mr-1 h-3.5 w-3.5" />
-          Reset
+          {t("reset")}
         </Button>
       </div>
       <CompactBackgroundSelector

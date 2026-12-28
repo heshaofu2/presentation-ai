@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Image as ImageLucide, Sparkles, Upload } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -21,6 +22,7 @@ export function CompactImageSelector({
   value,
   onChange,
 }: CompactImageSelectorProps) {
+  const t = useTranslations("theme");
   const [imageMode, setImageMode] = useState<ImageMode>("upload-url");
   const [imageUrl, setImageUrl] = useState("");
   const { uploadFile, uploadedFile, isUploading, progress } = useUploadFile();
@@ -87,21 +89,21 @@ export function CompactImageSelector({
           className="text-xs data-[state=active]:bg-background data-[state=active]:shadow"
         >
           <Upload className="mr-1.5 size-3" />
-          Upload
+          {t("upload")}
         </TabsTrigger>
         <TabsTrigger
           value="ai"
           className="text-xs data-[state=active]:bg-background data-[state=active]:shadow"
         >
           <Sparkles className="mr-1.5 size-3" />
-          AI Gen
+          {t("aIGen")}
         </TabsTrigger>
         <TabsTrigger
           value="search"
           className="text-xs data-[state=active]:bg-background data-[state=active]:shadow"
         >
           <ImageLucide className="mr-1.5 size-3" />
-          Search
+          {t("search")}
         </TabsTrigger>
       </TabsList>
 
@@ -110,7 +112,7 @@ export function CompactImageSelector({
           <div className="space-y-3">
             <div className="space-y-2">
               <Label className="text-xs font-medium text-muted-foreground">
-                Image URL
+                {t("imageURL")}
               </Label>
               <Input
                 placeholder="https://example.com/image.jpg"
@@ -125,7 +127,7 @@ export function CompactImageSelector({
                 <span className="w-full border-t border-border/50" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or</span>
+                <span className="bg-card px-2 text-muted-foreground">{t("or")}</span>
               </div>
             </div>
 
@@ -141,7 +143,7 @@ export function CompactImageSelector({
                 className="h-9 w-full text-xs font-medium"
                 onClick={handleApplyImageUrl}
               >
-                Apply Image
+                {t("applyImage")}
               </Button>
             )}
           </div>

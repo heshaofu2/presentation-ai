@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { closestCenter, DndContext } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -32,6 +33,7 @@ export const SlidesContainer = ({
   isReadOnly = false,
   thumbnailStorage,
 }: SlidesContainerProps) => {
+  const t = useTranslations("editor");
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const isPresentingLoading = usePresentationState(
     (s) => s.isPresentingLoading,
@@ -120,10 +122,10 @@ export const SlidesContainer = ({
                   </span>
                   <div className="space-y-1">
                     <p className="text-base font-semibold">
-                      No slides yet
+                      {t("noSlidesYet")}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Start this presentation by adding your first slide.
+                      {t("startThisPresentationByAddingYourFirstSlide")}
                     </p>
                   </div>
                   <Button
@@ -132,7 +134,7 @@ export const SlidesContainer = ({
                     size="sm"
                   >
                     <Plus className="size-4" />
-                    Add first slide
+                    {t("addFirstSlide")}
                   </Button>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { FileText, Upload, X } from "lucide-react";
 import { Controller, useWatch } from "react-hook-form";
 
@@ -30,6 +31,7 @@ export function FontPickerField({
   onUpload,
   getLocalCustomFonts,
 }: FontPickerFieldProps) {
+  const t = useTranslations("theme");
   const fontKey = `fonts.${target}` as const;
   const urlKey = `fonts.${target}Url` as const;
   const weightKey = `fonts.${target}Weight` as const;
@@ -57,7 +59,7 @@ export function FontPickerField({
           className="flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           <Upload className="size-3" />
-          {isUploading ? "Uploading..." : "Upload"}
+          {isUploading ? "Uploading..." : t("upload")}
         </button>
       </div>
 
@@ -73,14 +75,14 @@ export function FontPickerField({
               {currentFamily}
             </p>
             <p className="text-xs text-muted-foreground">
-              Custom uploaded font
+              {t("customUploadedFont")}
             </p>
           </div>
           <button
             type="button"
             onClick={handleRemoveCustomFont}
             className="rounded p-1 transition-colors hover:bg-muted"
-            title="Remove custom font"
+            title={t("removeCustomFont")}
           >
             <X className="size-4" />
           </button>
@@ -121,7 +123,7 @@ export function FontPickerField({
             onValueChange={(val) => field.onChange(Number(val))}
           >
             <SelectTrigger className="w-full appearance-none rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted">
-              <SelectValue placeholder="Font Weight" />
+              <SelectValue placeholder={t("fontWeight")} />
             </SelectTrigger>
             <SelectContent className="z-10002">
               {FONT_WEIGHTS.map(({ value, label }) => (

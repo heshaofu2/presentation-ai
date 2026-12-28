@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Image, useMediaState } from "@platejs/media/react";
 import { ResizableProvider, ResizeHandle } from "@platejs/resizable";
 import { Copy } from "lucide-react";
@@ -63,6 +64,7 @@ export const PresentationImageElement = withHOC(
     ref,
     ...props
   }: PresentationImageElementProps) {
+  const t = useTranslations("editor");
     const { align = "center", focused, readOnly, selected } = useMediaState();
     const { isDragging, handleRef } = useDraggable({
       element: props.element,
@@ -261,7 +263,7 @@ export const PresentationImageElement = withHOC(
                   <div className="flex flex-col items-center gap-2">
                     <Spinner className="h-6 w-6" />
                     <span className="text-sm text-muted-foreground">
-                      Generating image...
+                      {t("generatingImage2")}
                     </span>
                   </div>
                 </div>
@@ -342,11 +344,11 @@ export const PresentationImageElement = withHOC(
                         void copyPresentationImage({
                           ...props.element,
                           url: computedImageUrl,
-                        });
+                        }, t);
                       }}
                     >
                       <Copy className="mr-2 size-4" />
-                      Copy image
+                      {t("copyImage")}
                     </ContextMenuItem>
                   </ContextMenuContent>
                 </ContextMenu>

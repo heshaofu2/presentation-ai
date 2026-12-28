@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { UpdateElementCommand } from "@antv/infographic";
 import {
   autoUpdate,
@@ -78,6 +79,7 @@ export function InfographicFloatingToolbar({
   payload,
   portalContainer,
 }: Props) {
+  const t = useTranslations("editor");
   const {
     type,
     boundingRect,
@@ -244,7 +246,7 @@ export function InfographicFloatingToolbar({
               }}
             >
               <ToolbarButton
-                tooltip="Font color"
+                tooltip={t("fontColor")}
                 className="h-8 min-w-10 rounded-md px-2 text-white hover:bg-white/10 hover:text-white"
               >
                 <div className="flex items-center gap-1.5">
@@ -262,7 +264,7 @@ export function InfographicFloatingToolbar({
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <ToolbarButton
-                  tooltip="Font size"
+                  tooltip={t("fontSize")}
                   className="h-8 min-w-13 rounded-md px-2 text-white hover:bg-white/10 hover:text-white"
                 >
                   <span className="tabular-nums">
@@ -306,7 +308,7 @@ export function InfographicFloatingToolbar({
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <ToolbarButton
-                  tooltip="Alignment"
+                  tooltip={t("alignment")}
                   className="h-8 min-w-20 rounded-md px-2 text-white hover:bg-white/10 hover:text-white"
                 >
                   <TextAlignIcon value={textFormatting.textAlign} />
@@ -349,21 +351,21 @@ export function InfographicFloatingToolbar({
                     className="pl-8 focus:bg-white/10 focus:text-white"
                   >
                     <AlignLeftIcon />
-                    Left
+                    {t("left")}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem
                     value="middle"
                     className="pl-8 focus:bg-white/10 focus:text-white"
                   >
                     <AlignCenterIcon />
-                    Center
+                    {t("center")}
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem
                     value="end"
                     className="pl-8 focus:bg-white/10 focus:text-white"
                   >
                     <AlignRightIcon />
-                    Right
+                    {t("right")}
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
@@ -385,7 +387,7 @@ export function InfographicFloatingToolbar({
               }}
             >
               <ToolbarButton
-                tooltip="Icon color"
+                tooltip={t("iconColor")}
                 className="h-8 min-w-10 rounded-md px-2 text-white hover:bg-white/10 hover:text-white"
               >
                 <div
@@ -396,7 +398,7 @@ export function InfographicFloatingToolbar({
             </ColorPicker>
 
             <ToolbarButton
-              tooltip="Change icon"
+              tooltip={t("changeIcon")}
               onClick={handleChangeIcon}
               className="h-8 rounded-md text-white hover:bg-white/10 hover:text-white"
             >

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import {
   PlateElement,
@@ -19,10 +20,14 @@ import { CanvasPreview } from "./canvas-preview";
 
 const CanvasEditor = dynamic(() => import("./canvas-editor"), {
   ssr: false,
-  loading: () => <p className="m-auto">正在加载画布…</p>,
+  loading: function LoadingCanvas() {
+    const t = useTranslations("editor");
+    return <p className="m-auto">{t("loadingCanvas")}</p>;
+  },
 });
 
 export function CanvasElement(props: PlateElementProps<CanvasNode>) {
+  const t = useTranslations("editor");
   const { editor, element } = props;
   const readOnly = useReadOnly();
   const presenting = usePresentationState((s) => s.isPresenting);
@@ -47,7 +52,7 @@ export function CanvasElement(props: PlateElementProps<CanvasNode>) {
       <div contentEditable={false} className="group/canvas relative">
         {editable ? (
           <button
-            aria-label="编辑画布"
+            aria-label={t("editCanvas")}
             type="button"
             onClick={() => {
               usePresentationState.getState().setActiveRightPanel(null);
@@ -67,7 +72,7 @@ export function CanvasElement(props: PlateElementProps<CanvasNode>) {
                   : undefined
               }
             >
-              编辑画布
+              {t("editCanvas")}
             </span>
           </button>
         ) : (
@@ -86,7 +91,7 @@ export function CanvasElement(props: PlateElementProps<CanvasNode>) {
               onKeyDown={(event) => event.stopPropagation()}
               onClick={(event) => event.stopPropagation()}
             >
-              <DialogTitle className="sr-only">自由画布</DialogTitle>
+              <DialogTitle className="sr-only">{t("freehandCanvas")}</DialogTitle>
               <CanvasEditor
                 scene={element.scene}
                 onCancel={() => setOpen(false)}
@@ -96,7 +101,7 @@ export function CanvasElement(props: PlateElementProps<CanvasNode>) {
                     at: [],
                   });
                   if (!entry || entry[0].type !== "excalidraw")
-                    throw new Error("找不到此画布。");
+                    throw new Error(t("canvasNotFound"));
                   editor.tf.setNodes({ scene, url }, { at: entry[1] });
                   setOpen(false);
                 }}

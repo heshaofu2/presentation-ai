@@ -1,3 +1,5 @@
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, ChevronDown, GripVertical, Plus, X } from "lucide-react";
@@ -44,6 +46,8 @@ export const OutlineItem = memo(function OutlineItem({
   onOpenTemplateModal,
   disabled = false,
 }: OutlineItemProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("generation");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const {
@@ -80,8 +84,8 @@ export const OutlineItem = memo(function OutlineItem({
       TEMPLATE_DEFINITIONS.find((template) =>
         getTemplateSelectionIds(template).includes(selectedTemplateId),
       )?.name ??
-      "Custom")
-    : "Auto";
+      t("custom"))
+    : t("auto");
 
   return (
     <div
@@ -122,7 +126,7 @@ export const OutlineItem = memo(function OutlineItem({
                 disabled && "pointer-events-none opacity-50",
               )}
             >
-              <span className="max-w-20 truncate">{selectedTemplateName}</span>
+              <span className="max-w-20 truncate">{optionLabel(selectedTemplateName)}</span>
               <ChevronDown className="size-3.5 opacity-70" />
             </button>
           </PopoverTrigger>
@@ -143,10 +147,10 @@ export const OutlineItem = memo(function OutlineItem({
               >
                 <div className="flex h-24 w-28 shrink-0 items-center justify-center overflow-hidden rounded border border-border bg-card">
                   <span className="text-[10px] text-muted-foreground">
-                    Auto
+                    {t("auto")}
                   </span>
                 </div>
-                <span className="flex-1 text-sm">Auto (AI)</span>
+                <span className="flex-1 text-sm">{t("autoAI")}</span>
                 {!selectedTemplateId && (
                   <Check className="size-4 shrink-0 text-primary" />
                 )}
@@ -176,7 +180,7 @@ export const OutlineItem = memo(function OutlineItem({
                       {templateDef?.preview}
                     </div>
                     <span className="flex-1 truncate text-sm">
-                      {template.name}
+                      {optionLabel(template.name)}
                     </span>
                     {isSelected && (
                       <Check className="size-4 shrink-0 text-primary" />
@@ -194,7 +198,7 @@ export const OutlineItem = memo(function OutlineItem({
                 <div className="flex h-24 w-28 shrink-0 items-center justify-center overflow-hidden rounded border border-dashed border-primary/50 bg-primary/5">
                   <Plus className="size-4 text-primary" />
                 </div>
-                <span className="flex-1 text-sm">More Layouts</span>
+                <span className="flex-1 text-sm">{t("moreLayouts")}</span>
               </button>
             </div>
           </PopoverContent>

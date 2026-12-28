@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, ExternalLink, Loader2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -21,6 +23,8 @@ export function MediaEmbedPlaceholder({
   onUrlSubmit,
   className,
 }: MediaEmbedPlaceholderProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isValid, setIsValid] = useState(false);
@@ -45,7 +49,7 @@ export function MediaEmbedPlaceholder({
       }
     },
     onUploadError: (uploadError) => {
-      setError("Failed to upload image");
+      setError(t("failedToUploadImage"));
       console.error(uploadError);
     },
   });
@@ -65,7 +69,7 @@ export function MediaEmbedPlaceholder({
     return (
       <div className="p-6 text-center text-muted-foreground">
         <AlertTriangle className="mx-auto mb-2 size-8" />
-        <p>Invalid embed type: {embedType}</p>
+        <p>{t("invalidEmbedType")} {embedType}</p>
       </div>
     );
   }
@@ -81,7 +85,7 @@ export function MediaEmbedPlaceholder({
       const valid = isValidEmbedUrl(newUrl, embedType);
       setIsValid(valid);
       if (!valid) {
-        setError(`Invalid ${safeConfig.name} URL format`);
+        setError(`Invalid ${optionLabel(safeConfig.name)} URL format`);
       }
     } else {
       setIsValid(false);
@@ -118,9 +122,9 @@ export function MediaEmbedPlaceholder({
             {safeConfig.icon}
           </div>
           <div className="text-center">
-            <h3 className="text-lg font-semibold">{safeConfig.name}</h3>
+            <h3 className="text-lg font-semibold">{optionLabel(safeConfig.name)}</h3>
             <p className="text-sm text-muted-foreground">
-              {safeConfig.description}
+              {optionLabel(safeConfig.description)}
             </p>
           </div>
         </div>
@@ -128,7 +132,7 @@ export function MediaEmbedPlaceholder({
         {/* URL Input */}
         <div className="w-full max-w-sm space-y-2">
           <Label htmlFor="embed-url" className="text-sm font-medium">
-            URL
+            {t("uRL")}
           </Label>
           <div className="flex gap-2">
             <Input
@@ -148,7 +152,7 @@ export function MediaEmbedPlaceholder({
                 size="icon"
                 onClick={handleUploadClick}
                 disabled={isUploading}
-                title="Upload image"
+                title={t("uploadImage")}
                 className="size-10 shrink-0"
               >
                 {isUploading ? (
@@ -160,7 +164,7 @@ export function MediaEmbedPlaceholder({
             )}
             {/* Hidden file input */}
             <input
-              aria-label="media embed placeholder control"
+              aria-label={t("mediaEmbedPlaceholderControl")}
               ref={fileInputRef}
               type="file"
               accept="image/*"
@@ -170,7 +174,7 @@ export function MediaEmbedPlaceholder({
           </div>
           {isUploading && (
             <div className="text-xs text-muted-foreground">
-              Uploading… {Math.round(progress)}%
+              {t("uploading")} {Math.round(progress)}%
             </div>
           )}
           {error && (
@@ -187,7 +191,7 @@ export function MediaEmbedPlaceholder({
           disabled={!url.trim() || !isValid || isUploading}
           className="h-10 px-6 font-medium"
         >
-          Add {safeConfig.name}
+          {t("add2")} {optionLabel(safeConfig.name)}
         </Button>
 
         {/* Example URL */}

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { toast } from "sonner";
 import {
@@ -28,6 +29,7 @@ export function useUploadFile({
   onUploadError,
   ...props
 }: UseUploadFileProps = {}) {
+  const t = useTranslations("format");
   const [uploadedFile, setUploadedFile] = React.useState<UploadedFile>();
   const [uploadingFile, setUploadingFile] = React.useState<File>();
   const [progress, setProgress] = React.useState<number>(0);
@@ -47,7 +49,7 @@ export function useUploadFile({
         });
         const result = await response.json();
         if (!response.ok || !result.url)
-          throw new Error(result.message || "图片未上传");
+          throw new Error(result.message || t("imageNotUploaded"));
         nextUploadedFile = {
           key: result.assetId,
           name: file.name,
@@ -66,7 +68,7 @@ export function useUploadFile({
             props.onUploadProgress?.(event);
           },
         });
-        if (!files[0]) throw new Error("上传未完成。");
+        if (!files[0]) throw new Error(t("uploadIncomplete"));
         nextUploadedFile = files[0];
       }
       setUploadedFile(nextUploadedFile);
@@ -77,10 +79,10 @@ export function useUploadFile({
     } catch (error) {
       onUploadError?.(error);
       toast.error(
-        file.type.startsWith("image/") ? "图片未上传" : "文件未上传",
+        file.type.startsWith("image/") ? t("imageNotUploaded") : t("fileNotUploaded"),
         {
           description: getErrorMessage(error),
-          action: { label: "重试", onClick: () => void uploadThing(file) },
+          action: { label: t("retry"), onClick: () => void uploadThing(file) },
         },
       );
       return undefined;

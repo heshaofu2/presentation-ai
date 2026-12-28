@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import {
   DropdownMenuItemIndicator,
@@ -179,6 +181,8 @@ function getTurnIntoValue(block: TElement) {
 }
 
 export function TurnIntoToolbarButton(props: DropdownMenuProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
   const selectedIds = usePluginOption(BlockSelectionPlugin, "selectedIds");
@@ -223,10 +227,10 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {
         <ToolbarButton
           className="min-w-31.25"
           pressed={open}
-          tooltip="Turn into"
+          tooltip={t("turnInto")}
           isDropdown
         >
-          {selectedItem!.label}
+          {optionLabel(selectedItem!.label)}
         </ToolbarButton>
       </DropdownMenuTrigger>
 
@@ -250,7 +254,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {
               props: item.props,
             });
           }}
-          label="Turn into"
+          label={t("turnInto")}
         >
           {turnIntoItems.map(({ icon, label, value: itemValue }) => (
             <DropdownMenuRadioItem
@@ -264,7 +268,7 @@ export function TurnIntoToolbarButton(props: DropdownMenuProps) {
                 </DropdownMenuItemIndicator>
               </span>
               {icon}
-              {label}
+              {optionLabel(label)}
             </DropdownMenuRadioItem>
           ))}
         </ToolbarMenuGroup>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Controller,
   type Control,
@@ -37,6 +38,7 @@ export function StepContent({
   isCustomizing,
   defaultColors,
 }: StepContentProps) {
+  const t = useTranslations("theme");
   if (step === "colors") {
     return (
       <ColorsStep
@@ -62,10 +64,10 @@ export function StepContent({
       <div className="space-y-6 p-8">
         <div className="rounded-lg border-2 border-border bg-card p-8 shadow-lg">
           <h2 className="mb-2 text-2xl font-bold text-foreground">
-            Name Your Theme
+            {t("nameYourTheme")}
           </h2>
           <p className="mb-6 text-sm text-muted-foreground">
-            Give your theme a memorable name.
+            {t("giveYourThemeAMemorableName")}
           </p>
 
           <div className="mb-6">
@@ -73,7 +75,7 @@ export function StepContent({
               htmlFor="theme-name"
               className="mb-2 block text-sm font-semibold text-foreground"
             >
-              Theme Name
+              {t("themeName")}
             </Label>
             <Controller
               name="name"
@@ -82,7 +84,7 @@ export function StepContent({
                 <Input
                   id="theme-name"
                   {...field}
-                  placeholder="Enter a name for your theme"
+                  placeholder={t("enterANameForYourTheme")}
                   className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-foreground transition-all outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
                 />
               )}
@@ -92,7 +94,7 @@ export function StepContent({
           {!isCustomizing && (
             <div className="mb-6">
               <Label className="mb-3 block text-sm font-semibold text-foreground">
-                Theme Mode
+                {t("themeMode")}
               </Label>
               <Controller
                 name="mode"
@@ -124,10 +126,10 @@ export function StepContent({
                         </div>
                         <div className="flex-1">
                           <h3 className="mb-1 font-semibold text-foreground">
-                            Light Mode
+                            {t("lightMode")}
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            Optimized for light backgrounds
+                            {t("optimizedForLightBackgrounds")}
                           </p>
                         </div>
                       </div>
@@ -158,10 +160,10 @@ export function StepContent({
                         </div>
                         <div className="flex-1">
                           <h3 className="mb-1 font-semibold text-foreground">
-                            Dark Mode
+                            {t("darkMode")}
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            Optimized for dark backgrounds
+                            {t("optimizedForDarkBackgrounds")}
                           </p>
                         </div>
                       </div>

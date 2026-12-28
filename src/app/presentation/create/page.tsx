@@ -1,4 +1,6 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import { generationLanguage } from "@/i18n/locale";
 import { openSaveSession } from "@/lib/presentation/save-client";
 import { createEmptyPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
@@ -19,6 +21,8 @@ function getSlideCount(value: string | null): number {
 }
 
 export default function Page() {
+  const t = useTranslations("editor");
+  const locale = useLocale();
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const params = useSearchParams();
@@ -26,7 +30,7 @@ export default function Page() {
   const themeMode = resolvedTheme === "dark" ? "dark" : "light";
   const createTheme = resolvedTheme === "dark" ? "ebony" : "mystique";
   const prompt = params.get("prompt")?.trim() ?? "";
-  const language = params.get("language") ?? "en-US";
+  const language = generationLanguage(locale, params.get("language"));
   const noOfSlides = getSlideCount(params.get("noOfSlides"));
   const webSearchEnabled = params.get("webSearch") === "true";
   const {
@@ -48,7 +52,7 @@ export default function Page() {
 
       // Create empty presentation
       const result = await createEmptyPresentation({
-        title: promptText.substring(0, 50) || "Untitled Presentation",
+        title: promptText.substring(0, 50) || t("untitledPresentation"),
         theme: createTheme,
         language: lang,
       });
@@ -66,13 +70,13 @@ export default function Page() {
         router.replace(`/presentation/generate/${result.presentation.id}`);
       } else {
         setIsGeneratingOutline(false);
-        toast.error(result.message || "Failed to create presentation");
+        toast.error(t("failedToCreatePresentation"));
         router.push("/presentation");
       }
     } catch (error) {
       setIsGeneratingOutline(false);
       console.error("Error creating presentation:", error);
-      toast.error("Failed to create presentation");
+      toast.error(t("failedToCreatePresentation"));
       router.push("/presentation");
     }
   };
@@ -137,8 +141,8 @@ export default function Page() {
             <Spinner className="h-10 w-10 text-primary" />
           </div>
           <div className="space-y-2 text-center">
-            <h2 className="text-2xl font-bold">Loading Presentation Outline</h2>
-            <p className="text-muted-foreground">Please wait a moment...</p>
+            <h2 className="text-2xl font-bold">{t("loadingPresentationOutline")}</h2>
+            <p className="text-muted-foreground">{t("pleaseWaitAMoment")}</p>
           </div>
         </div>
       </ThemeBackground>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   ExternalLink,
@@ -63,6 +64,7 @@ export function EmbedControls({
   cropSettings,
   onCropSettingsChange,
 }: EmbedControlsProps) {
+  const t = useTranslations("editor");
   const [selectedType, setSelectedType] = useState(embedType || "image");
   const [url, setUrl] = useState(embedUrl || "");
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function EmbedControls({
       onEmbedChange("image", uploadedUrl);
     },
     onUploadError: (error) => {
-      setError("Failed to upload image");
+      setError(t("failedToUploadImage"));
       console.error(error);
     },
   });
@@ -103,7 +105,7 @@ export function EmbedControls({
     if (url && selectedType) {
       const valid = isValidEmbedUrl(url, selectedType);
       setIsValid(valid);
-      setError(valid ? null : "Invalid URL for selected embed type");
+      setError(valid ? null : t("invalidURLForSelectedEmbedType"));
     } else {
       setIsValid(false);
       setError(null);
@@ -191,12 +193,12 @@ export function EmbedControls({
                   width={400}
                   height={300}
                   src={url}
-                  alt="Preview"
+                  alt={t("preview")}
                   className="size-full object-cover"
                 />
               ) : (
                 <div className="flex items-center justify-center text-sm text-muted-foreground">
-                  Enter an image URL
+                  {t("enterAnImageURL")}
                 </div>
               )
             ) : (
@@ -235,10 +237,10 @@ export function EmbedControls({
       </div>
 
       <div className="max-w-full space-y-3">
-        <Label className="text-sm font-medium">Embed Type</Label>
+        <Label className="text-sm font-medium">{t("embedType")}</Label>
         <Select value={selectedType} onValueChange={setSelectedType}>
           <SelectTrigger>
-            <SelectValue placeholder="Select embed type" />
+            <SelectValue placeholder={t("selectEmbedType")} />
           </SelectTrigger>
           <SelectContent>
             {embedTypes.map(({ type, config }) => (
@@ -251,13 +253,13 @@ export function EmbedControls({
       </div>
 
       <div className="max-w-full space-y-3">
-        <Label className="text-sm font-medium">URL</Label>
+        <Label className="text-sm font-medium">{t("uRL")}</Label>
         <div className="flex gap-2">
           <Input
             placeholder={
               isImageType
-                ? "Paste your image URL here..."
-                : "Paste your embed URL here..."
+                ? t("pasteYourImageURLHere")
+                : t("pasteYourEmbedURLHere")
             }
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
@@ -271,7 +273,7 @@ export function EmbedControls({
               size="icon"
               onClick={handleUploadClick}
               disabled={isUploading}
-              title="Upload image"
+              title={t("uploadImage2")}
               className="shrink-0"
             >
               {isUploading ? (
@@ -283,7 +285,7 @@ export function EmbedControls({
           )}
           {/* Hidden file input */}
           <input
-            aria-label="embed controls control"
+            aria-label={t("embedControlsControl")}
             ref={fileInputRef}
             type="file"
             accept="image/*"
@@ -293,7 +295,7 @@ export function EmbedControls({
         </div>
         {isUploading && (
           <div className="text-xs text-muted-foreground">
-            Uploading… {Math.round(progress)}%
+            {t("uploading")} {Math.round(progress)}%
           </div>
         )}
         {error && (
@@ -310,7 +312,7 @@ export function EmbedControls({
           disabled={!selectedType || !url || !isValid}
           className="w-full"
         >
-          {isImageType ? "Apply Image URL" : "Apply Embed"}
+          {isImageType ? t("applyImageURL") : t("applyEmbed")}
         </Button>
 
         {embedType && (
@@ -320,7 +322,7 @@ export function EmbedControls({
             className="w-full text-destructive hover:text-destructive"
           >
             <Trash2 className="mr-2 size-4" />
-            Remove Embed
+            {t("removeEmbed")}
           </Button>
         )}
       </div>

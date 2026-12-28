@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { getEquationHtml } from "@platejs/math";
 import { RadicalIcon } from "lucide-react";
 import { type TEquationElement } from "platejs";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 export function EquationElementStatic(
   props: SlateElementProps<TEquationElement>,
 ) {
+  const t = useTranslations("format");
   const { element } = props;
 
   const html = getEquationHtml({
@@ -45,7 +47,7 @@ export function EquationElementStatic(
         ) : (
           <div className="flex h-7 w-full items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
             <RadicalIcon className="size-6 text-muted-foreground/80" />
-            <div>Add a Tex equation</div>
+            <div>{t("addATexEquation")}</div>
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 export interface MediaDevice {
@@ -9,6 +10,7 @@ export interface MediaDevice {
 }
 
 export function useMediaDevices() {
+  const t = useTranslations("media");
   const [videoDevices, setVideoDevices] = useState<MediaDevice[]>([]);
   const [audioDevices, setAudioDevices] = useState<MediaDevice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -49,7 +51,7 @@ export function useMediaDevices() {
       setAudioDevices(audio);
     } catch (err) {
       console.error("Error enumerating devices:", err);
-      setError("Failed to load devices");
+      setError(t("failedToLoadDevices"));
     } finally {
       setIsLoading(false);
     }

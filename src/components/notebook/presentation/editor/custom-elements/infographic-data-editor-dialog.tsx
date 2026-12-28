@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type InfographicOptions } from "@antv/infographic";
 import { Network, X } from "lucide-react";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
@@ -73,6 +74,7 @@ export function InfographicDataEditorDialog({
   syntax,
   themeColors,
 }: InfographicDataEditorDialogProps) {
+  const t = useTranslations("editor");
   const contentRef = useRef<HTMLDivElement>(null);
   const [localData, setLocalData] = useState<EditableInfographicData>(() =>
     createEditableInfographicData({ options: data, syntax }),
@@ -143,18 +145,17 @@ export function InfographicDataEditorDialog({
             <div className="min-w-0">
               <CredenzaTitle className="flex items-center gap-2">
                 <Network className="size-5" />
-                Edit Infographic Data
+                {t("editInfographicData")}
               </CredenzaTitle>
               <CredenzaDescription className="line-clamp-2">
-                Add, remove, reorder, and edit the data driving this
-                infographic.
+                {t("addRemoveReorderAndEditTheDataDriving")}
               </CredenzaDescription>
             </div>
             <Button
               variant="ghost"
               className="size-9 p-0"
               onClick={handleCancel}
-              aria-label="Close infographic data editor"
+              aria-label={t("closeInfographicDataEditor")}
             >
               <X className="size-4" />
             </Button>
@@ -181,9 +182,9 @@ export function InfographicDataEditorDialog({
 
         <CredenzaFooter className="shrink-0 border-t px-4 py-3 sm:px-5 sm:py-4">
           <Button variant="outline" onClick={handleCancel}>
-            Cancel
+            {t("cancel")}
           </Button>
-          <Button onClick={handleSave}>Save Changes</Button>
+          <Button onClick={handleSave}>{t("saveChanges")}</Button>
         </CredenzaFooter>
       </CredenzaContent>
     </Credenza>

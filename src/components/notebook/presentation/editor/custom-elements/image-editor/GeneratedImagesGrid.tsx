@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import Image from "next/image";
@@ -22,6 +23,7 @@ interface GeneratedImagesGridProps {
 export function GeneratedImagesGrid({
   onImageSelect,
 }: GeneratedImagesGridProps) {
+  const t = useTranslations("media");
   const { ref, inView } = useInView();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
@@ -84,7 +86,7 @@ export function GeneratedImagesGrid({
         {showEmptyState && (
           <div className="col-span-3 flex flex-col items-center justify-center gap-3 py-12 text-center text-muted-foreground">
             <Sparkles className="size-8" />
-            <p className="text-sm">No generated images found.</p>
+            <p className="text-sm">{t("noGeneratedImagesFound")}</p>
           </div>
         )}
       </div>

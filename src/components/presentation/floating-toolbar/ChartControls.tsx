@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Settings, Table2 } from "lucide-react";
 import * as React from "react";
 
@@ -39,6 +40,7 @@ const orientationSupportedCharts: string[] = [
 ];
 
 export function ChartControls() {
+  const t = useTranslations("charts");
   const [chartDataEditorOpen, setChartDataEditorOpen] = React.useState(false);
   const {
     element,
@@ -144,12 +146,12 @@ export function ChartControls() {
         <ToolbarGroup>
           <ToolbarButton
             onClick={() => setChartDataEditorOpen(true)}
-            tooltip="Edit Chart Data"
+            tooltip={t("editChartData")}
             size="sm"
             className="gap-1"
           >
             <Table2 className="size-4" />
-            <span>Edit Data</span>
+            <span>{t("editData")}</span>
           </ToolbarButton>
         </ToolbarGroup>
       )}
@@ -159,7 +161,7 @@ export function ChartControls() {
         <ToolbarGroup>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <ToolbarButton tooltip="Chart Variant" size="sm" isDropdown>
+              <ToolbarButton tooltip={t("chartVariant")} size="sm" isDropdown>
                 <span className="capitalize">{variant}</span>
               </ToolbarButton>
             </DropdownMenuTrigger>
@@ -170,29 +172,29 @@ export function ChartControls() {
               <ToolbarMenuGroup
                 value={variant}
                 onValueChange={(v) => handleNodePropertyUpdate("variant", v)}
-                label="Variant"
+                label={t("variant")}
               >
                 <DropdownMenuRadioItem value="default">
-                  Default
+                  {t("default")}
                 </DropdownMenuRadioItem>
                 {elementType === "chart-bar" && (
                   <DropdownMenuRadioItem value="stacked">
-                    Stacked
+                    {t("stacked")}
                   </DropdownMenuRadioItem>
                 )}
                 {elementType === "chart-area" && (
                   <DropdownMenuRadioItem value="stacked">
-                    Stacked
+                    {t("stacked")}
                   </DropdownMenuRadioItem>
                 )}
                 {elementType === "chart-pie" && (
                   <DropdownMenuRadioItem value="donut">
-                    Donut
+                    {t("donut")}
                   </DropdownMenuRadioItem>
                 )}
                 {elementType === "chart-radar" && (
                   <DropdownMenuRadioItem value="outline">
-                    Outline
+                    {t("outline")}
                   </DropdownMenuRadioItem>
                 )}
               </ToolbarMenuGroup>
@@ -206,7 +208,7 @@ export function ChartControls() {
         <ToolbarGroup>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <ToolbarButton tooltip="Interpolation" size="sm" isDropdown>
+              <ToolbarButton tooltip={t("interpolation")} size="sm" isDropdown>
                 <span className="capitalize">{interpolation}</span>
               </ToolbarButton>
             </DropdownMenuTrigger>
@@ -219,20 +221,20 @@ export function ChartControls() {
                 onValueChange={(v) =>
                   handleNodePropertyUpdate("interpolation", v)
                 }
-                label="Interpolation"
+                label={t("interpolation")}
               >
                 <DropdownMenuRadioItem value="linear">
-                  Linear
+                  {t("linear")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="smooth">
-                  Smooth
+                  {t("smooth")}
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="step">Step</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="step">{t("step")}</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="step-start">
-                  Step Start
+                  {t("stepStart")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="step-end">
-                  Step End
+                  {t("stepEnd")}
                 </DropdownMenuRadioItem>
               </ToolbarMenuGroup>
             </DropdownMenuContent>
@@ -245,7 +247,7 @@ export function ChartControls() {
         <ToolbarGroup>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <ToolbarButton tooltip="Point Shape" size="sm" isDropdown>
+              <ToolbarButton tooltip={t("pointShape")} size="sm" isDropdown>
                 <span className="capitalize">{scatterShape}</span>
               </ToolbarButton>
             </DropdownMenuTrigger>
@@ -258,28 +260,28 @@ export function ChartControls() {
                 onValueChange={(s) =>
                   handleNodePropertyUpdate("scatterShape", s)
                 }
-                label="Shape"
+                label={t("shape")}
               >
                 <DropdownMenuRadioItem value="circle">
-                  Circle
+                  {t("circle")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="cross">
-                  Cross
+                  {t("cross")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="diamond">
-                  Diamond
+                  {t("diamond")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="heart">
-                  Heart
+                  {t("heart")}
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="pin">Pin</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="plus">Plus</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="pin">{t("pin")}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="plus">{t("plus")}</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="square">
-                  Square
+                  {t("square")}
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="star">Star</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="star">{t("star")}</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="triangle">
-                  Triangle
+                  {t("triangle")}
                 </DropdownMenuRadioItem>
               </ToolbarMenuGroup>
             </DropdownMenuContent>
@@ -292,7 +294,7 @@ export function ChartControls() {
         <ToolbarGroup>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <ToolbarButton tooltip="Orientation" size="sm" isDropdown>
+              <ToolbarButton tooltip={t("orientation")} size="sm" isDropdown>
                 <span className="capitalize">{orientation}</span>
               </ToolbarButton>
             </DropdownMenuTrigger>
@@ -305,13 +307,13 @@ export function ChartControls() {
                 onValueChange={(v) =>
                   handleNodePropertyUpdate("orientation", v)
                 }
-                label="Orientation"
+                label={t("orientation")}
               >
                 <DropdownMenuRadioItem value="vertical">
-                  Vertical
+                  {t("vertical")}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="horizontal">
-                  Horizontal
+                  {t("horizontal")}
                 </DropdownMenuRadioItem>
               </ToolbarMenuGroup>
             </DropdownMenuContent>
@@ -327,11 +329,11 @@ export function ChartControls() {
               onClick={() =>
                 handleNodePropertyUpdate("needle", { enabled: !needleEnabled })
               }
-              tooltip={needleEnabled ? "Hide Needle" : "Show Needle"}
+              tooltip={needleEnabled ? t("hideNeedle") : t("showNeedle")}
               size="sm"
               pressed={needleEnabled}
             >
-              Needle
+              {t("needle")}
             </ToolbarButton>
           </ToolbarGroup>
           <ToolbarGroup>
@@ -339,11 +341,11 @@ export function ChartControls() {
               onClick={() =>
                 handleNodePropertyUpdate("bar", { enabled: !barEnabled })
               }
-              tooltip={barEnabled ? "Hide Bar" : "Show Bar"}
+              tooltip={barEnabled ? t("hideBar") : t("showBar")}
               size="sm"
               pressed={barEnabled}
             >
-              Bar
+              {t("bar")}
             </ToolbarButton>
           </ToolbarGroup>
         </>
@@ -353,12 +355,12 @@ export function ChartControls() {
       <ToolbarGroup>
         <ToolbarButton
           onClick={handleOpenChartEditor}
-          tooltip="Edit Chart"
+          tooltip={t("editChart")}
           size="sm"
           className="gap-1"
         >
           <Settings className="size-4" />
-          <span>Edit Chart</span>
+          <span>{t("editChart")}</span>
         </ToolbarButton>
       </ToolbarGroup>
 
@@ -369,7 +371,7 @@ export function ChartControls() {
         data={chartData || []}
         onDataChange={handleChartDataUpdate}
         chartType={chartDataType}
-        title={`Edit ${selectedOption} Data`}
+        title={t("editDataFor", { name: selectedOption })}
         isComposedChart={isComposedChart}
         seriesChartTypes={seriesChartTypes}
         onSeriesChartTypesChange={handleSeriesChartTypesUpdate}

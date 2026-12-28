@@ -1,4 +1,5 @@
 // font-step/hooks/useFontUpload.ts
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ interface UseFontUploadOptions {
 }
 
 export function useFontUpload({ setValue, control }: UseFontUploadOptions) {
+  const t = useTranslations("theme");
   const [isUploadingHeading, setIsUploadingHeading] = useState(false);
   const [isUploadingBody, setIsUploadingBody] = useState(false);
 
@@ -38,7 +40,7 @@ export function useFontUpload({ setValue, control }: UseFontUploadOptions) {
       if (!file) return;
 
       if (file.size > 2 * 1024 * 1024) {
-        toast.error("Font file must be smaller than 2MB");
+        toast.error(t("tooLarge"));
         return;
       }
 
@@ -62,15 +64,15 @@ export function useFontUpload({ setValue, control }: UseFontUploadOptions) {
           // Load the font immediately using FontFace API
           try {
             await loadCustomFont(serverData.familyName, ufsUrl, 400);
-            toast.success("Font uploaded and loaded successfully");
+            toast.success(t("fontLoaded"));
           } catch (fontLoadError) {
             console.error("Font uploaded but failed to load:", fontLoadError);
-            toast.success("Font uploaded successfully");
+            toast.success(t("fontUploaded"));
           }
         }
       } catch (error) {
         console.error("Font upload failed:", error);
-        toast.error("Upload failed");
+        toast.error(t("uploadFailed"));
       } finally {
         if (target === "heading") setIsUploadingHeading(false);
         else setIsUploadingBody(false);

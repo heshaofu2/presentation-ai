@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { SuggestionPlugin } from "@platejs/suggestion/react";
 import { PencilLineIcon } from "lucide-react";
 import { useEditorPlugin, usePluginOption } from "platejs/react";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ToolbarButton } from "./toolbar";
 
 export function SuggestionToolbarButton() {
+  const t = useTranslations("format");
   const { setOption } = useEditorPlugin(SuggestionPlugin);
   const currentUserId = usePluginOption(discussionPlugin, "currentUserId");
   const isSuggesting = usePluginOption(SuggestionPlugin, "isSuggesting");
@@ -26,7 +28,7 @@ export function SuggestionToolbarButton() {
         setOption("isSuggesting", !isSuggesting);
       }}
       onMouseDown={(e) => e.preventDefault()}
-      tooltip={isSuggesting ? "Turn off suggesting" : "Suggestion edits"}
+      tooltip={isSuggesting ? t("turnOffSuggesting") : t("suggestionEdits")}
     >
       <PencilLineIcon />
     </ToolbarButton>

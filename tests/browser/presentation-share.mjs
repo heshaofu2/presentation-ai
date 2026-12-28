@@ -14,19 +14,21 @@ const browser = await chromium.launch({
 });
 const viewport = { width: 1200, height: 820 };
 const owner = await browser.newContext({
+  locale: "en-US",
   viewport,
   permissions: ["clipboard-read", "clipboard-write"],
 });
-const stranger = await browser.newContext({ viewport });
-const visitor = await browser.newContext({ viewport });
+const stranger = await browser.newContext({ viewport, locale: "en-US" });
+const visitor = await browser.newContext({ viewport, locale: "en-US" });
 const mobile = await browser.newContext({
+  locale: "zh-CN",
   viewport: { width: 390, height: 844 },
   isMobile: true,
   hasTouch: true,
 });
 const docPath = "/presentation/share-test";
 const legacyPath = "/share/presentation/share-test";
-const noAccess = "分享链接不可用";
+const noAccess = "Share link unavailable";
 
 async function signIn(context, email, path) {
   const page = await context.newPage();
@@ -125,7 +127,7 @@ try {
     .getByText("Shared heading", { exact: true })
     .waitFor({ timeout: 90000 });
   assert.equal(
-    await other.getByRole("button", { name: "分享", exact: true }).count(),
+    await other.getByRole("button", { name: "Share", exact: true }).count(),
     0,
   );
   assert.equal(
@@ -146,10 +148,10 @@ try {
   await edit.keyboard.press("Escape");
 
   const openDialog = () =>
-    edit.getByRole("button", { name: "分享", exact: true }).click();
+    edit.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = edit.getByRole("dialog");
-  const toggle = dialog.getByRole("switch", { name: "开启链接分享" });
-  const link = dialog.getByRole("textbox", { name: "分享链接" });
+  const toggle = dialog.getByRole("switch", { name: "Enable link sharing" });
+  const link = dialog.getByRole("textbox", { name: "Share link" });
 
   await openDialog();
   await toggle.waitFor();
@@ -162,7 +164,7 @@ try {
     /^\/share\/presentation\/s_[a-f0-9]{32}$/,
   );
   const shareImage = originalImage + "?share=" + first.split("/").at(-1);
-  await dialog.getByRole("button", { name: "复制链接" }).click();
+  await dialog.getByRole("button", { name: "Copy link" }).click();
   assert.equal(
     await edit.evaluate(() => navigator.clipboard.readText()),
     first,
@@ -210,7 +212,7 @@ try {
   );
   assert.equal(await page.locator('[contenteditable="true"]').count(), 0);
   assert.equal(
-    await page.getByRole("button", { name: "分享", exact: true }).count(),
+    await page.getByRole("button", { name: "Share", exact: true }).count(),
     0,
   );
   await other.goto(origin + legacyPath);
@@ -246,8 +248,11 @@ try {
   const phone = await mobile.newPage();
   await phone.goto(first);
   await awaitFrame(phone, "wide");
+  assert.equal(await phone.locator("html").getAttribute("lang"), "zh-CN");
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  await activeFrame(phone, "wide").getByText("Shared heading", { exact: true }).waitFor();
   await phone
-    .getByRole("application", { name: "Phone presentation navigation overlay" })
+    .getByRole("application", { name: "手机演示导航" })
     .tap({ position: { x: 300, y: 300 } });
   await awaitFrame(phone, "portrait");
 
@@ -283,9 +288,9 @@ try {
   assert.equal(await link.inputValue(), first);
   assert.equal((await visitor.request.get(origin + shareImage)).status(), 200);
 
-  await dialog.getByRole("button", { name: "更换链接", exact: true }).click();
-  await edit.getByRole("button", { name: "确认更换" }).click();
-  await dialog.getByText("已更换链接，旧链接已失效。").waitFor();
+  await dialog.getByRole("button", { name: "Replace link", exact: true }).click();
+  await edit.getByRole("button", { name: "Replace", exact: true }).click();
+  await dialog.getByText("Link replaced. The previous link has expired.").waitFor();
   const second = await link.inputValue();
   const newImage = originalImage + "?share=" + second.split("/").at(-1);
   assert.notEqual(second, first);
@@ -297,27 +302,27 @@ try {
   await edit.keyboard.press("Escape");
   await edit.goto(origin + "/presentation");
   const openFixture = edit.getByRole("button", {
-    name: "打开 Share fixture",
+    name: "Open Share fixture",
     exact: true,
   });
   await openFixture.hover();
   await openFixture
     .locator("..")
-    .getByRole("button", { name: "文稿操作" })
+    .getByRole("button", { name: "Presentation actions" })
     .click();
-  await edit.getByRole("menuitem", { name: "移到回收站" }).click();
+  await edit.getByRole("menuitem", { name: "Move to trash" }).click();
   await edit
     .getByRole("alertdialog")
-    .getByRole("button", { name: "移到回收站" })
+    .getByRole("button", { name: "Move to trash" })
     .click();
   await openFixture.waitFor({ state: "hidden" });
-  await edit.getByRole("button", { name: "回收站", exact: true }).click();
-  const restore = edit.getByRole("button", { name: "恢复 Share fixture" });
+  await edit.getByRole("button", { name: "Trash", exact: true }).click();
+  const restore = edit.getByRole("button", { name: "Restore Share fixture" });
   await restore.waitFor();
   await unavailable(second, newImage);
 
   await restore.click();
-  await edit.getByText("回收站为空").waitFor();
+  await edit.getByText("Trash is empty").waitFor();
   await unavailable(second, newImage);
   assert.equal(
     (

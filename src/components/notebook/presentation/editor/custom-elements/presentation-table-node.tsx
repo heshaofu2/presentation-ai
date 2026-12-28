@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   DndPlugin,
   useDropLine,
@@ -227,6 +228,7 @@ const PresentationTableElementWithProvider = withHOC(
     children,
     ...props
   }: PlateElementProps<TTableElement>) {
+  const t = useTranslations("editor");
     const editor = useEditorRef();
     const { tf } = useEditorPlugin(TablePlugin);
     const readOnly = useReadOnly();
@@ -320,7 +322,7 @@ const PresentationTableElementWithProvider = withHOC(
           {showTableGrowthControls && (
             <>
               <Button
-                aria-label="Add column"
+                aria-label={t("addColumn")}
                 className={cn(
                   "z-40 h-full min-h-10 w-5 rounded-md border-border/80 bg-muted/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm",
                   "transition-colors duration-100 hover:bg-background hover:text-foreground",
@@ -329,14 +331,14 @@ const PresentationTableElementWithProvider = withHOC(
                 onClick={insertColumnAfter}
                 onMouseDown={(event) => event.preventDefault()}
                 size="icon"
-                title="Add column"
+                title={t("addColumn")}
                 type="button"
                 variant="outline"
               >
                 <Plus className="size-3.5" data-ppt-ignore="true" />
               </Button>
               <Button
-                aria-label="Add row"
+                aria-label={t("addRow2")}
                 className={cn(
                   "z-40 col-span-2 h-5 w-auto rounded-md border-border/80 bg-muted/80 p-0 text-muted-foreground shadow-xs backdrop-blur-sm",
                   "transition-colors duration-100 hover:bg-background hover:text-foreground",
@@ -345,7 +347,7 @@ const PresentationTableElementWithProvider = withHOC(
                 onClick={insertRowAfter}
                 onMouseDown={(event) => event.preventDefault()}
                 size="icon"
-                title="Add row"
+                title={t("addRow2")}
                 type="button"
                 variant="outline"
               >
@@ -563,6 +565,7 @@ function moveTableColumn(
 }
 
 function ColumnHandle({ colIndex }: { colIndex: number }) {
+  const t = useTranslations("editor");
   const editor = useEditorRef();
   const table = useElement<TTableElement>(KEYS.table);
   const first = useElement<TTableCellElement>();
@@ -601,8 +604,8 @@ function ColumnHandle({ colIndex }: { colIndex: number }) {
     <>
       <button
         type="button"
-        aria-label={`Select column ${colIndex + 1}`}
-        title="Click to select column, drag to move"
+        aria-label={t("selectColumn", { number: colIndex + 1 })}
+        title={t("columnHandleHint")}
         data-ppt-ignore="true"
         className={cn(
           "absolute bottom-full left-1/2 z-40 flex h-5 w-10 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-t-md border border-border bg-muted text-muted-foreground active:cursor-grabbing",

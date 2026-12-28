@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { toUnitLess } from "@platejs/basic-styles";
 import { FontSizePlugin } from "@platejs/basic-styles/react";
 import { Minus, Plus } from "lucide-react";
@@ -41,6 +42,7 @@ const FONT_SIZES = [
 ] as const;
 
 export function FontSizeToolbarButton() {
+  const t = useTranslations("format");
   const [inputValue, setInputValue] = React.useState(DEFAULT_FONT_SIZE);
   const [isFocused, setIsFocused] = React.useState(false);
   const { editor, tf } = useEditorPlugin(FontSizePlugin);
@@ -97,7 +99,7 @@ export function FontSizeToolbarButton() {
       <Popover open={isFocused} modal={false}>
         <PopoverTrigger asChild>
           <input
-            aria-label="font size toolbar button control"
+            aria-label={t("fontSizeToolbarButtonControl")}
             className={cn(
               "h-full w-10 shrink-0 bg-transparent px-1 text-center text-sm hover:bg-muted",
             )}

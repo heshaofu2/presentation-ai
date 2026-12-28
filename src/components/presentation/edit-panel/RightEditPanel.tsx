@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Blocks,
   CaseSensitive,
@@ -19,6 +20,7 @@ const RIGHT_PANEL_BUTTON_CLASSNAME =
   "size-12 text-foreground hover:bg-accent hover:text-accent-foreground";
 
 export function RightEditPanel() {
+  const t = useTranslations("editor");
   const setActiveRightPanel = usePresentationState(
     (s) => s.setActiveRightPanel,
   );
@@ -35,6 +37,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("text")}
             onClick={() => setActiveRightPanel("basicBlocks")}
           >
             <CaseSensitive className="size-5" />
@@ -44,6 +47,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("addElements")}
             onClick={() => setActiveRightPanel("elements")}
           >
             <Blocks className="size-5" />
@@ -53,6 +57,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("addCharts")}
             onClick={() => setActiveRightPanel("charts")}
           >
             <ChartPie className="size-5" />
@@ -62,6 +67,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("addDiagrams")}
             onClick={() => setActiveRightPanel("diagrams")}
           >
             <ChartNoAxesCombined className="size-5" />
@@ -71,6 +77,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("mediaEmbeds")}
             onClick={() => setActiveRightPanel("embed")}
           >
             <LinkIcon className="size-5" />
@@ -80,6 +87,7 @@ export function RightEditPanel() {
             size="icon"
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
+            aria-label={t("record")}
             onClick={() => {
               // enter present mode and open recording setup
               usePresentationState.getState().resetPresentingScaleLocks();

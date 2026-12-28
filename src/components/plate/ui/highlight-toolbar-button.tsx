@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { HighlighterIcon } from "lucide-react";
 import { KEYS } from "platejs";
@@ -112,6 +113,7 @@ const HIGHLIGHT_COLORS = [
 ];
 
 export function HighlightToolbarButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
@@ -197,12 +199,12 @@ export function HighlightToolbarButton() {
           <ToolbarSplitButtonPrimary
             className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
             onClick={handlePrimaryClick}
-            data-state={isHighlighted ? "on" : "off"}
+            data-state={isHighlighted ? t("on") : "off"}
           >
             <HighlighterIcon className="size-4" />
           </ToolbarSplitButtonPrimary>
         </TooltipTrigger>
-        <TooltipContent>Highlight</TooltipContent>
+        <TooltipContent>{t("highlight")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
@@ -251,7 +253,7 @@ export function HighlightToolbarButton() {
                   setOpen(false);
                 }}
               >
-                Remove highlight
+                {t("removeHighlight")}
               </button>
             )}
           </TooltipProvider>

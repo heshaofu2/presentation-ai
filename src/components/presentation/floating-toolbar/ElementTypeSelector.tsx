@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 import * as React from "react";
 
@@ -68,6 +70,8 @@ function getOptionLayoutChangeData(option: LayoutOption) {
 }
 
 export function ElementTypeSelector() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -102,7 +106,7 @@ export function ElementTypeSelector() {
       const filteredOptions = categoryMatches
         ? options
         : options.filter((option) =>
-            [option.name, option.type, option.variant, option.key].some(
+            [optionLabel(option.name), option.name, option.type, option.variant, option.key].some(
               (value) =>
                 String(value ?? "")
                   .toLowerCase()
@@ -116,7 +120,7 @@ export function ElementTypeSelector() {
     }
 
     return nextOptionsGrouped;
-  }, [availableOptionsGrouped, searchQuery]);
+  }, [availableOptionsGrouped, searchQuery, optionLabel]);
 
   const handleOpenChange = React.useCallback((nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -156,7 +160,7 @@ export function ElementTypeSelector() {
           <ToolbarButton
             className="min-w-31.25"
             pressed={open}
-            tooltip="Change Element Type"
+            tooltip={t("changeElementType")}
             isDropdown
           >
             {selectedOption}
@@ -172,9 +176,9 @@ export function ElementTypeSelector() {
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 ref={searchInputRef}
-                aria-label="Search element type"
+                aria-label={t("searchElementType")}
                 className="h-9 w-full rounded-md border border-input bg-background pr-9 pl-9 text-sm outline-hidden transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50"
-                placeholder="Search element type"
+                placeholder={t("searchElementType")}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 onClick={keepSearchFocusInsideMenu}
@@ -189,7 +193,7 @@ export function ElementTypeSelector() {
               {searchQuery ? (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={t("clearSearch")}
                   className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   onClick={(event) => {
                     event.stopPropagation();
@@ -210,7 +214,7 @@ export function ElementTypeSelector() {
               {/* For charts: show compatible charts directly without submenu */}
               {!hasFilteredOptions ? (
                 <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  No layouts found
+                  {t("noLayoutsFound")}
                 </div>
               ) : isCurrentElementChart ? (
                 <div className="grid grid-cols-2 gap-1">
@@ -228,7 +232,7 @@ export function ElementTypeSelector() {
                         }`}
                       >
                         {IconComponent}
-                        <span className="flex-1 text-left">{block.name}</span>
+                        <span className="flex-1 text-left">{optionLabel(block.name)}</span>
                         {isSelected && (
                           <span className="text-xs font-bold">✓</span>
                         )}
@@ -254,7 +258,7 @@ export function ElementTypeSelector() {
                           }`}
                         >
                           {CATEGORY_ICONS[category]}
-                          <span className="flex-1 text-left">{category}</span>
+                          <span className="flex-1 text-left">{optionLabel(category)}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent
                           className={`${FLOATING_TOOLBAR_IGNORE_CLASS} w-56`}
@@ -280,7 +284,7 @@ export function ElementTypeSelector() {
                                 >
                                   {IconComponent}
                                   <span className="flex-1 text-left">
-                                    {block.name}
+                                    {optionLabel(block.name)}
                                   </span>
                                   {isSelected && (
                                     <span className="text-xs font-bold">✓</span>

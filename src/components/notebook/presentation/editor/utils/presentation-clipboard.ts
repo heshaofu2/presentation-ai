@@ -38,7 +38,7 @@ const clipboardImageSchema = z.object({
     .optional(),
 });
 
-export async function copyPresentationImage(image: unknown) {
+export async function copyPresentationImage(image: unknown, t: (key: string) => string) {
   try {
     const data = clipboardImageSchema.parse(image);
     // Use HTML so a menu copy can reach the editor in another tab.
@@ -54,9 +54,9 @@ export async function copyPresentationImage(image: unknown) {
         "text/html": new Blob([template.innerHTML], { type: "text/html" }),
       }),
     ]);
-    toast("Image copied to clipboard");
+    toast(t("imageCopiedToClipboard"));
   } catch {
-    toast.error("Failed to copy image");
+    toast.error(t("failedToCopyImage"));
   }
 }
 

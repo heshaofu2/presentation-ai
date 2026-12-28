@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { hydrateForEditing, activateSaveSession, updatePresentation } from "@/lib/presentation/save-client";
 import { getPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { getCustomThemeById } from "@/app/_actions/presentation/theme-actions";
@@ -51,6 +52,7 @@ function parsePersistedArray<T>(value: unknown): T[] {
 }
 
 export default function PresentationGenerateWithIdPage() {
+  const t = useTranslations("generation");
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
@@ -86,14 +88,14 @@ export default function PresentationGenerateWithIdPage() {
   const isGeneratePresentationDisabled =
     isGeneratingPresentation || isGeneratingOutline;
   const generatePresentationButtonLabel = isGeneratingOutline
-    ? "Generating Outline..."
+    ? t("generatingOutline")
     : isGeneratingPresentation
-      ? "Generating Presentation..."
+      ? t("generatingPresentation")
       : isSavingBeforeGenerate
-        ? "Saving Outline..."
+        ? t("savingOutline")
       : hasOutline
-        ? "Generate Presentation"
-        : "Generate Outline";
+        ? t("generatePresentation")
+        : t("generateOutline");
 
   // Use React Query to fetch presentation data
   const { data: serverDocument, isLoading: isLoadingPresentation } = useQuery(
@@ -102,7 +104,7 @@ export default function PresentationGenerateWithIdPage() {
       queryFn: async () => {
         const result = await getPresentation(id);
         if (!result.success) {
-          throw new Error(result.message ?? "Failed to load presentation");
+          throw new Error(result.message ?? t("failedToLoadPresentation"));
         }
         return result.presentation ? {...result.presentation, canEdit: Boolean(result.canEdit)} : null;
       },
@@ -311,7 +313,7 @@ export default function PresentationGenerateWithIdPage() {
     });
 
     if (!result.success) {
-      throw new Error(result.message ?? "Failed to save presentation");
+      throw new Error(result.message ?? t("failedToSavePresentation"));
     }
   }
 
@@ -341,7 +343,7 @@ export default function PresentationGenerateWithIdPage() {
       const message =
         error instanceof Error
           ? error.message
-          : "Failed to save the latest outline.";
+          : t("failedToSaveTheLatestOutline");
       toast.error(message);
       setIsSavingBeforeGenerate(false);
       return;
@@ -369,8 +371,8 @@ export default function PresentationGenerateWithIdPage() {
             <Spinner className="h-10 w-10 text-primary" />
           </div>
           <div className="space-y-2 text-center">
-            <h2 className="text-2xl font-bold">Loading Presentation Outline</h2>
-            <p className="text-muted-foreground">Please wait a moment...</p>
+            <h2 className="text-2xl font-bold">{t("loadingPresentationOutline")}</h2>
+            <p className="text-muted-foreground">{t("pleaseWaitAMoment")}</p>
           </div>
         </div>
       </ThemeBackground>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Check, Palette } from "lucide-react";
 import { useMemo } from "react";
 
@@ -13,6 +14,7 @@ export function CompactColorGrid({
   selected?: string;
   onPick: (color: string) => void;
 }) {
+  const t = useTranslations("theme");
   const palette = useMemo(() => DEFAULT_COLORS.slice(0, 21), []);
 
   return (
@@ -64,7 +66,7 @@ export function CompactColorGrid({
           />
           <Button variant="outline" size="sm" className="h-9 px-3 text-xs">
             <Palette className="mr-2 size-3.5" />
-            Picker
+            {t("picker")}
           </Button>
         </div>
       </div>

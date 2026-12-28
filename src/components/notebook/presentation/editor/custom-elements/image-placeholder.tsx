@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK, type ElementDragItemNode } from "@platejs/dnd";
 import {
   BarChart3,
@@ -48,6 +49,7 @@ export default function ImagePlaceholder({
   imageNotFound = false,
   onOpenEditor,
 }: ImagePlaceholderProps) {
+  const t = useTranslations("editor");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const setSlides = usePresentationState((s) => s.setSlides);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
@@ -79,7 +81,7 @@ export default function ImagePlaceholder({
       }
     },
     onUploadError: (error) => {
-      toast.error("Failed to upload image");
+      toast.error(t("failedToUploadImage"));
       console.error(error);
     },
   });
@@ -150,7 +152,7 @@ export default function ImagePlaceholder({
             imageSource: undefined,
           },
         });
-        toast.success("Chart added to slide");
+        toast.success(t("chartAddedToSlide"));
       },
       collect: (monitor) => ({
         isOver: monitor.isOver(),
@@ -175,7 +177,7 @@ export default function ImagePlaceholder({
       {isOver && canDrop ? (
         <div className="flex flex-col items-center gap-2 text-primary">
           <BarChart3 className="size-12" />
-          <p className="text-sm font-medium">Drop chart here</p>
+          <p className="text-sm font-medium">{t("dropChartHere")}</p>
         </div>
       ) : (
         <div>
@@ -185,12 +187,12 @@ export default function ImagePlaceholder({
                 <ImageIcon />
               </EmptyMedia>
               <EmptyTitle className="text-primary">
-                {imageNotFound ? "Image not found" : "No image yet"}
+                {imageNotFound ? t("imageNotFound") : t("noImageYet")}
               </EmptyTitle>
               <EmptyDescription>
                 {imageNotFound
-                  ? "Try uploading, generating, or searching for another image"
-                  : "Upload or generate an image"}
+                  ? t("tryUploadingGeneratingOrSearchingForAnotherImage")
+                  : t("uploadOrGenerateAnImage")}
               </EmptyDescription>
             </EmptyHeader>
 
@@ -209,7 +211,7 @@ export default function ImagePlaceholder({
                 ) : (
                   <>
                     <Upload className="size-4" />
-                    Upload
+                    {t("upload")}
                   </>
                 )}
               </Button>
@@ -224,7 +226,7 @@ export default function ImagePlaceholder({
                 className="gap-2"
               >
                 <Sparkles className="size-4" />
-                AI Image
+                {t("aIImage")}
               </Button>
 
               <Button
@@ -237,7 +239,7 @@ export default function ImagePlaceholder({
                 className="gap-2"
               >
                 <Search className="size-4" />
-                Search for Image
+                {t("searchForImage")}
               </Button>
             </EmptyContent>
           </Empty>
@@ -246,7 +248,7 @@ export default function ImagePlaceholder({
 
       {/* Hidden file input */}
       <input
-        aria-label="image placeholder control"
+        aria-label={t("imagePlaceholderControl")}
         ref={fileInputRef}
         type="file"
         accept="image/*"

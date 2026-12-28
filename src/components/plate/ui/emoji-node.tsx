@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { EmojiInlineIndexSearch, insertEmoji } from "@platejs/emoji";
 import { EmojiPlugin } from "@platejs/emoji/react";
 import {
@@ -20,6 +21,7 @@ import {
 } from "./inline-combobox";
 
 export function EmojiInputElement(props: PlateElementProps) {
+  const t = useTranslations("format");
   const { children, editor, element } = props;
   const data = usePluginOption(EmojiPlugin, "data")!;
   const [value, setValue] = React.useState("");
@@ -47,7 +49,7 @@ export function EmojiInputElement(props: PlateElementProps) {
         <InlineComboboxInput />
 
         <InlineComboboxContent>
-          {!isPending && <InlineComboboxEmpty>No results</InlineComboboxEmpty>}
+          {!isPending && <InlineComboboxEmpty>{t("noResults")}</InlineComboboxEmpty>}
 
           <InlineComboboxGroup>
             {filteredEmojis.map((emoji) => (

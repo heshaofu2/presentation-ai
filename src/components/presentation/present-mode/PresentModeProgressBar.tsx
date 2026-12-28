@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 
@@ -10,6 +11,7 @@ interface PresentModeProgressBarProps {
 export function PresentModeProgressBar({
   slideIds,
 }: PresentModeProgressBarProps) {
+  const t = useTranslations("sharing");
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
 
@@ -29,7 +31,7 @@ export function PresentModeProgressBar({
                 : "bg-white/20 hover:bg-white/40",
             )}
             onClick={() => setCurrentSlideId(slideId)}
-            aria-label={`Go to slide ${index + 1}`}
+            aria-label={t("goToSlide", { number: index + 1 })}
           />
         ))}
       </div>

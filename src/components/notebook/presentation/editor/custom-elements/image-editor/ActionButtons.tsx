@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Download, Loader2, Scan, Scissors, Trash, Upload } from "lucide-react";
 import { type TElement } from "platejs";
 import { useEditorRef } from "platejs/react";
@@ -35,6 +36,7 @@ export function ActionButtons({
   onCropSettingsChange,
   showInOverlay = false,
 }: ActionButtonsProps) {
+  const t = useTranslations("editor");
   const editor = useEditorRef(slideId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { saveImmediately } = useDebouncedSave();
@@ -78,7 +80,7 @@ export function ActionButtons({
       }
     },
     onUploadError: (error) => {
-      toast.error("Failed to upload image");
+      toast.error(t("failedToUploadImage"));
       console.error(error);
     },
   });
@@ -107,7 +109,7 @@ export function ActionButtons({
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Failed to download image:", err);
-      toast.error("Failed to download image");
+      toast.error(t("failedToDownloadImage"));
     }
   }, [imageUrl]);
 
@@ -156,7 +158,7 @@ export function ActionButtons({
       );
       void saveImmediately();
     }
-    toast.success("Image deleted");
+    toast.success(t("imageDeleted"));
   }, [isRootImage, slideId, editor, element, saveImmediately]);
 
   if (showInOverlay) {
@@ -170,7 +172,7 @@ export function ActionButtons({
                 variant="secondary"
                 className="h-8 w-8 rounded-full"
                 onClick={handleDownload}
-                title="Download Image"
+                title={t("downloadImage2")}
               >
                 <Download className="h-4 w-4" />
               </Button>
@@ -183,7 +185,7 @@ export function ActionButtons({
                     variant="secondary"
                     className="h-8 w-8 rounded-full"
                     onClick={onOpenCrop}
-                    title="Crop Image"
+                    title={t("cropImage")}
                   >
                     <Scissors className="h-4 w-4" />
                   </Button>
@@ -200,7 +202,7 @@ export function ActionButtons({
                       "bg-primary/20 text-primary hover:bg-primary/30",
                   )}
                   onClick={handleToggleFit}
-                  title="Toggle Fit/Cover"
+                  title={t("toggleFitCover")}
                 >
                   <Scan className="h-4 w-4" />
                 </Button>
@@ -216,7 +218,7 @@ export function ActionButtons({
             className="h-8 w-8 rounded-full"
             onClick={handleUploadClick}
             disabled={isUploading}
-            title="Upload Image"
+            title={t("uploadImage")}
           >
             {isUploading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -233,7 +235,7 @@ export function ActionButtons({
                 variant="secondary"
                 className="h-8 w-8 rounded-full text-destructive hover:bg-destructive hover:text-destructive-foreground"
                 onClick={handleDelete}
-                title="Delete Image"
+                title={t("deleteImage")}
               >
                 <Trash className="h-4 w-4" />
               </Button>
@@ -268,7 +270,7 @@ export function ActionButtons({
         ) : (
           <Upload className="h-4 w-4" />
         )}
-        {isUploading ? `${progress}%` : "Upload"}
+        {isUploading ? `${progress}%` : t("upload")}
       </Button>
 
       {/* Hidden file input */}

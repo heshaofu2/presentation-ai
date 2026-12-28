@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { FlipHorizontal } from "lucide-react";
 import * as React from "react";
 
@@ -17,6 +18,7 @@ import {
 import { useToolbarContext } from "./ToolbarContext";
 
 export function SidednessControl() {
+  const t = useTranslations("editor");
   const [open, setOpen] = React.useState(false);
   const {
     supportsSidednessControl,
@@ -36,7 +38,7 @@ export function SidednessControl() {
           <ToolbarButton
             className="min-w-25"
             pressed={open}
-            tooltip="Change Sidedness"
+            tooltip={t("changeSidedness")}
             isDropdown
           >
             <FlipHorizontal className="size-4" />
@@ -52,7 +54,7 @@ export function SidednessControl() {
             onValueChange={(sidedness) => {
               handleNodePropertyUpdate("sidedness", sidedness);
             }}
-            label="Sidedness"
+            label={t("sidedness")}
           >
             {sidednessOptions.map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>

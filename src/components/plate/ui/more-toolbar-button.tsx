@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";
 import {
   KeyboardIcon,
@@ -21,13 +22,14 @@ import {
 import { ToolbarButton } from "./toolbar";
 
 export function MoreToolbarButton(props: DropdownMenuProps) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Insert">
+        <ToolbarButton pressed={open} tooltip={t("insert")}>
           <MoreHorizontalIcon />
         </ToolbarButton>
       </DropdownMenuTrigger>
@@ -45,7 +47,7 @@ export function MoreToolbarButton(props: DropdownMenuProps) {
             }}
           >
             <KeyboardIcon />
-            Keyboard input
+            {t("keyboardInput")}
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -57,7 +59,7 @@ export function MoreToolbarButton(props: DropdownMenuProps) {
             }}
           >
             <SuperscriptIcon />
-            Superscript
+            {t("superscript")}
             {/* (⌘+,) */}
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -69,7 +71,7 @@ export function MoreToolbarButton(props: DropdownMenuProps) {
             }}
           >
             <SubscriptIcon />
-            Subscript
+            {t("subscript")}
             {/* (⌘+.) */}
           </DropdownMenuItem>
         </DropdownMenuGroup>

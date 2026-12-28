@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   ResizableProvider,
   ResizeHandle,
@@ -61,6 +62,7 @@ function getEmbedAspectRatioClass(provider: string): string {
 export const MediaEmbedElement = withHOC(
   ResizableProvider,
   function MediaEmbedElement(props: PlateElementProps<TMediaEmbedElement>) {
+  const t = useTranslations("format");
     const element = useElement<TMediaEmbedElement>();
     const focused = useFocused();
     const selected = useSelected();
@@ -244,7 +246,7 @@ export const MediaEmbedElement = withHOC(
                   height={300}
                   src={url}
                   alt={
-                    isInfographic ? "Embedded infographic" : "Embedded image"
+                    isInfographic ? t("embeddedInfographic") : t("embeddedImage")
                   }
                   className={cn(
                     "h-auto w-full rounded-sm object-contain",
@@ -277,7 +279,7 @@ export const MediaEmbedElement = withHOC(
           </Resizable>
 
           <Caption style={{ width }} align={align}>
-            <CaptionTextarea placeholder="Write a caption..." />
+            <CaptionTextarea placeholder={t("writeACaption")} />
           </Caption>
         </figure>
 

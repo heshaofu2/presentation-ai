@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { AIChatPlugin } from "@platejs/ai/react";
 import {
   AlertCircleIcon,
@@ -304,6 +306,8 @@ const groups: Group[] = [
 export function SlashInputElement(
   props: PlateElementProps<TComboboxInputElement>,
 ) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const { editor, element } = props;
 
   return (
@@ -312,11 +316,11 @@ export function SlashInputElement(
         <InlineComboboxInput />
 
         <InlineComboboxContent>
-          <InlineComboboxEmpty>No results</InlineComboboxEmpty>
+          <InlineComboboxEmpty>{t("noResults")}</InlineComboboxEmpty>
 
           {groups.map(({ group, items }) => (
             <InlineComboboxGroup key={group}>
-              <InlineComboboxGroupLabel>{group}</InlineComboboxGroupLabel>
+              <InlineComboboxGroupLabel>{optionLabel(group)}</InlineComboboxGroupLabel>
 
               {items.map(
                 ({ focusEditor, icon, keywords, label, value, onSelect }) => (
@@ -324,13 +328,13 @@ export function SlashInputElement(
                     key={value}
                     value={value}
                     onClick={() => onSelect(editor, value)}
-                    label={label}
+                    label={optionLabel(label ?? value)}
                     focusEditor={focusEditor}
-                    group={group}
+                    group={optionLabel(group)}
                     keywords={keywords}
                   >
                     <div className="mr-2 text-muted-foreground">{icon}</div>
-                    {label ?? value}
+                    {optionLabel(label ?? value)}
                   </InlineComboboxItem>
                 ),
               )}

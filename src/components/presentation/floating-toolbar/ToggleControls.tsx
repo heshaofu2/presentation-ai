@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ListOrdered, MinusIcon } from "lucide-react";
 
 import { ToolbarButton, ToolbarGroup } from "@/components/plate/ui/toolbar";
 import { useToolbarContext } from "./ToolbarContext";
 
 export function ToggleControls() {
+  const t = useTranslations("editor");
   const {
     supportsNumberedControl,
     supportsShowLineControl,
@@ -28,7 +30,7 @@ export function ToggleControls() {
             onClick={() => {
               handleNodePropertyUpdate("numbered", !currentNumbered);
             }}
-            tooltip="Toggle Numbered"
+            tooltip={t("toggleNumbered")}
           >
             <ListOrdered className="size-4" />
           </ToolbarButton>
@@ -43,7 +45,7 @@ export function ToggleControls() {
             onClick={() => {
               handleNodePropertyUpdate("showLine", !currentShowLine);
             }}
-            tooltip="Toggle Show Line"
+            tooltip={t("toggleShowLine")}
           >
             <MinusIcon className="size-4" />
           </ToolbarButton>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Infographic } from "@antv/infographic";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +33,7 @@ const alignmentClasses = {
 export default function AntvInfographicStatic(
   props: SlateElementProps<TAntvInfographicElement>,
 ) {
+  const t = useTranslations("editor");
   const { element, children } = props;
   const align = element.align ?? "center";
 
@@ -174,9 +176,9 @@ export default function AntvInfographicStatic(
         {/* Error state */}
         {hasError && !element.isLoading && (
           <div className="flex h-50 w-full flex-col items-center justify-center rounded-lg bg-red-50 text-red-500 dark:bg-red-950">
-            <p className="font-medium">Failed to render diagram</p>
+            <p className="font-medium">{t("failedToRenderDiagram")}</p>
             <p className="mt-1 text-sm text-red-400">
-              Please try again with different content
+              {t("pleaseTryAgainWithDifferentContent")}
             </p>
           </div>
         )}

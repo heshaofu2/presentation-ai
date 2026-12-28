@@ -1,5 +1,9 @@
 "use client";
 
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import { localizeTemplate } from "@/i18n/template";
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { ChevronRight, LayoutGrid, Menu, X } from "lucide-react";
 import { m as motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -31,6 +35,7 @@ interface TemplateCardProps {
 }
 
 function TemplateCard({ template, onClick }: TemplateCardProps) {
+  const optionLabel = useOptionLabel();
   return (
     <motion.button
       onClick={onClick}
@@ -42,7 +47,7 @@ function TemplateCard({ template, onClick }: TemplateCardProps) {
         {template.preview}
       </div>
       <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">
-        {template.name}
+        {optionLabel(template.name)}
       </span>
     </motion.button>
   );
@@ -59,6 +64,9 @@ export function SlideTemplateModal({
   onClose,
   slideId,
 }: SlideTemplateModalProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
+  const locale = useSampleLocale();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
@@ -76,7 +84,7 @@ export function SlideTemplateModal({
     const updatedSlides = slides.map((slide) => {
       if (slide.id !== slideId) return slide;
       return {
-        ...template.template,
+        ...localizeTemplate(template.template, locale),
         id: slideId,
       } as PlateSlide;
     });
@@ -121,7 +129,7 @@ export function SlideTemplateModal({
                 <Menu className="size-4" />
               </Button>
             )}
-            <CredenzaTitle>Select a layout</CredenzaTitle>
+            <CredenzaTitle>{t("selectALayout")}</CredenzaTitle>
           </div>
           <Button
             onClick={onClose}
@@ -150,7 +158,7 @@ export function SlideTemplateModal({
                     )}
                   >
                     <LayoutGrid className="size-4" />
-                    <span>All Layouts</span>
+                    <span>{t("allLayouts")}</span>
                   </button>
                   {TEMPLATE_CATEGORIES.map((category) => (
                     <button
@@ -166,7 +174,7 @@ export function SlideTemplateModal({
                     >
                       <div className="flex items-center gap-2">
                         {category.icon}
-                        <span>{category.name}</span>
+                        <span>{optionLabel(category.name)}</span>
                       </div>
                       <ChevronRight className="size-3" />
                     </button>
@@ -189,7 +197,7 @@ export function SlideTemplateModal({
                         <div className="mb-3 flex items-center gap-2">
                           {category.icon}
                           <h3 className="text-sm font-medium">
-                            {category.name}
+                            {optionLabel(category.name)}
                           </h3>
                         </div>
                         {renderTemplateGrid(categoryTemplates)}
@@ -217,7 +225,7 @@ export function SlideTemplateModal({
                   )}
                 >
                   <LayoutGrid className="size-4" />
-                  <span>All Layouts</span>
+                  <span>{t("allLayouts")}</span>
                 </button>
                 {TEMPLATE_CATEGORIES.map((category) => (
                   <button
@@ -232,7 +240,7 @@ export function SlideTemplateModal({
                     )}
                   >
                     {category.icon}
-                    <span>{category.name}</span>
+                    <span>{optionLabel(category.name)}</span>
                   </button>
                 ))}
               </div>
@@ -251,7 +259,7 @@ export function SlideTemplateModal({
                         <div className="mb-3 flex items-center gap-2">
                           {category.icon}
                           <h3 className="text-sm font-medium">
-                            {category.name}
+                            {optionLabel(category.name)}
                           </h3>
                         </div>
                         {renderTemplateGrid(categoryTemplates)}

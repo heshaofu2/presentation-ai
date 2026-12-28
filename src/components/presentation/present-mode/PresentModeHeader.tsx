@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +32,7 @@ export function PresentModeHeader({
   canExit = true,
   presentationTitle,
 }: PresentModeHeaderProps) {
+  const t = useTranslations("sharing");
   const [mounted, setMounted] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const isPresenting = usePresentationState((s) => s.isPresenting);
@@ -89,10 +91,10 @@ export function PresentModeHeader({
               {isExiting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
-                  Exiting…
+                  {t("exiting")}
                 </>
               ) : (
-                "Exit Presentation"
+                t("exitPresentation")
               )}
             </Button>}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMediaState } from "@platejs/media/react";
 import { ResizableProvider } from "@platejs/resizable";
 import { type TAudioElement } from "platejs";
@@ -10,6 +11,7 @@ import { Caption, CaptionTextarea } from "./caption";
 export const AudioElement = withHOC(
   ResizableProvider,
   function AudioElement(props: PlateElementProps<TAudioElement>) {
+  const t = useTranslations("format");
     const { align = "center", readOnly, unsafeUrl } = useMediaState();
 
     return (
@@ -20,7 +22,7 @@ export const AudioElement = withHOC(
         >
           <div className="h-16">
             <audio
-              aria-label="media audio node control"
+              aria-label={t("mediaAudioNodeControl")}
               className="size-full"
               src={unsafeUrl}
               controls
@@ -33,7 +35,7 @@ export const AudioElement = withHOC(
             <CaptionTextarea
               className="h-20"
               readOnly={readOnly}
-              placeholder="Write a caption..."
+              placeholder={t("writeACaption")}
             />
           </Caption>
         </figure>

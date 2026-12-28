@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { type TElement } from "platejs";
 import { useEditorRef } from "platejs/react";
@@ -32,6 +33,7 @@ export function GenerateControls({
   onOpenCrop,
   imageDimensions,
 }: GenerateControlsProps) {
+  const t = useTranslations("editor");
   const editor = useEditorRef(slideId);
   const { saveImmediately } = useDebouncedSave();
 
@@ -136,7 +138,7 @@ export function GenerateControls({
                 width={400}
                 height={300}
                 src={element.url}
-                alt="Preview"
+                alt={t("preview")}
                 className="h-full w-full object-cover"
               />
             ) : (

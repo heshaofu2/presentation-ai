@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Loader2, Sparkles, X } from "lucide-react";
 import { m as motion } from "motion/react";
 import { useSession } from "next-auth/react";
@@ -37,6 +39,8 @@ const IMAGE_STYLES: ImageStyle[] = ["3D", "Sketch", "Flat"];
 const TEXT_DENSITIES: TextDensity[] = ["Minimal", "Balanced", "Detailed"];
 
 export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
   const { data: session } = useSession();
   const imageModels = useMemo(
     () => getAvailableImageModels(session?.user?.isAdmin === true),
@@ -118,11 +122,10 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                 <div className="space-y-1.5">
                   <h3 className="font-semibold leading-none tracking-tight flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    Generate Slide
+                    {t("generateSlide")}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Describe what you want on this slide and AI will generate it
-                    for you.
+                    {t("describeWhatYouWantOnThisSlideAnd")}
                   </p>
                 </div>
                 <Tabs
@@ -133,8 +136,8 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                   className="w-full sm:w-auto"
                 >
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="Slide">Standard Slide</TabsTrigger>
-                    <TabsTrigger value="Infograph">Infographic</TabsTrigger>
+                    <TabsTrigger value="Slide">{t("standardSlide")}</TabsTrigger>
+                    <TabsTrigger value="Infograph">{t("infographic")}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -143,7 +146,7 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                 <div className="flex flex-wrap items-center gap-4 py-3 border-y border-border/50">
                   <div className="flex flex-col space-y-2 flex-1 min-w-35">
                     <Label className="text-xs font-medium text-muted-foreground">
-                      Model
+                      {t("model")}
                     </Label>
                     <Select
                       value={imageModel}
@@ -166,7 +169,7 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
 
                   <div className="flex flex-col space-y-2 flex-1 min-w-35">
                     <Label className="text-xs font-medium text-muted-foreground">
-                      Style
+                      {t("style")}
                     </Label>
                     <Select
                       value={imageStyle}
@@ -179,8 +182,8 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                       </SelectTrigger>
                       <SelectContent>
                         {IMAGE_STYLES.map((style) => (
-                          <SelectItem key={style} value={style}>
-                            {style}
+                          <SelectItem key={style} value={optionLabel(style)}>
+                            {optionLabel(style)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -189,7 +192,7 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
 
                   <div className="flex flex-col space-y-2 flex-1 min-w-35">
                     <Label className="text-xs font-medium text-muted-foreground">
-                      Text Density
+                      {t("textDensity")}
                     </Label>
                     <Select
                       value={textDensity}
@@ -202,8 +205,8 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                       </SelectTrigger>
                       <SelectContent>
                         {TEXT_DENSITIES.map((density) => (
-                          <SelectItem key={density} value={density}>
-                            {density}
+                          <SelectItem key={density} value={optionLabel(density)}>
+                            {optionLabel(density)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -216,7 +219,7 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="E.g., A comparison between Q1 and Q2 marketing strategies..."
+                placeholder={t("eGAComparisonBetweenQ1AndQ2")}
                 rows={4}
                 className="resize-none focus-visible:ring-1"
               />
@@ -224,11 +227,11 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
               <div className="flex items-center justify-end gap-3 pt-2">
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                   <X className="mr-2 h-4 w-4" />
-                  Cancel
+                  {t("cancel")}
                 </Button>
                 <Button type="submit" disabled={!prompt.trim()}>
                   <Sparkles className="mr-2 h-4 w-4" />
-                  Generate
+                  {t("generate")}
                 </Button>
               </div>
             </div>
@@ -237,15 +240,14 @@ export function GenerateSlideUI({ slideId, onClose }: GenerateSlideUIProps) {
           <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-border/50 bg-muted/20 backdrop-blur-sm">
             <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
             <h3 className="font-medium text-lg mb-2">
-              Generating your slide...
+              {t("generatingYourSlide")}
             </h3>
             <p className="text-sm text-muted-foreground text-center max-w-sm mb-6">
-              AI is currently designing the layout, writing the content, and
-              sourcing the perfect images.
+              {t("aIIsCurrentlyDesigningTheLayoutWritingThe")}
             </p>
             <Button variant="outline" onClick={handleCancel}>
               <X className="mr-2 h-4 w-4" />
-              Cancel Generation
+              {t("cancelGeneration")}
             </Button>
           </div>
         )}

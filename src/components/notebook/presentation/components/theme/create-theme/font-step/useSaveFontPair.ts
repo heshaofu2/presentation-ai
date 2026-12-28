@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ interface FontPairData {
 }
 
 export function useSaveFontPair(onSuccess?: () => void) {
+  const t = useTranslations("theme");
   const [isSaving, setIsSaving] = useState(false);
   const queryClient = useQueryClient();
 
@@ -19,7 +21,7 @@ export function useSaveFontPair(onSuccess?: () => void) {
     const { heading, body, headingUrl, bodyUrl } = data;
 
     if (!heading || !body) {
-      toast.error("Please select both heading and body fonts");
+      toast.error(t("choosePair"));
       return false;
     }
 
@@ -33,17 +35,17 @@ export function useSaveFontPair(onSuccess?: () => void) {
       });
 
       if (result.success) {
-        toast.success("Font pair saved successfully");
+        toast.success(t("pairSaved"));
         await queryClient.invalidateQueries({ queryKey: ["userFontPairs"] });
         onSuccess?.();
         return true;
       } else {
-        toast.error(result.message || "Failed to save font pair");
+        toast.error(result.message || t("pairFailed"));
         return false;
       }
     } catch (error) {
       console.error("Error saving font pair:", error);
-      toast.error("Failed to save font pair");
+      toast.error(t("pairFailed"));
       return false;
     } finally {
       setIsSaving(false);

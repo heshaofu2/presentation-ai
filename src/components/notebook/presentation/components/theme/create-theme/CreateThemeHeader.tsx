@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ArrowLeft, Palette, X } from "lucide-react";
 
 import { type CreateThemeStep } from "./create-theme-types";
@@ -15,11 +16,12 @@ export function CreateThemeHeader({
   onBack,
   onClose,
 }: CreateThemeHeaderProps) {
+  const t = useTranslations("theme");
   const getStepTitle = (): string => {
     const titles: Record<CreateThemeStep, string> = {
-      colors: "Colors",
-      fonts: "Fonts",
-      design: "Design",
+      colors: t("colors"),
+      fonts: t("fonts"),
+      design: t("design"),
       save: "Save & Publish",
     };
     return titles[currentStep];

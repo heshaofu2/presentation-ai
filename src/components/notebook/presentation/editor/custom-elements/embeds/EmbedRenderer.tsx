@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState } from "react";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
@@ -24,6 +25,7 @@ export function EmbedRenderer({
   className,
   style,
 }: EmbedRendererProps) {
+  const t = useTranslations("editor");
   const [hasError, setHasError] = useState(false);
   const config = getEmbedConfig(embedType);
 
@@ -37,7 +39,7 @@ export function EmbedRenderer({
         style={style}
       >
         <p className="text-sm text-muted-foreground">
-          Unsupported embed type: {embedType}
+          {t("unsupportedEmbedType")} {embedType}
         </p>
       </div>
     );
@@ -58,7 +60,7 @@ export function EmbedRenderer({
       >
         <div className="text-center">
           <p className="mb-2 text-sm text-muted-foreground">
-            Failed to load embed
+            {t("failedToLoadEmbed")}
           </p>
           <a
             href={url}
@@ -66,7 +68,7 @@ export function EmbedRenderer({
             rel="noopener noreferrer"
             className="text-sm text-blue-600 hover:underline"
           >
-            Open {config.name} link
+            {t("open")} {config.name} {t("link")}
           </a>
         </div>
       </div>
@@ -101,7 +103,7 @@ export function EmbedRenderer({
           )}
           style={style}
         >
-          <p className="text-sm text-muted-foreground">Invalid YouTube URL</p>
+          <p className="text-sm text-muted-foreground">{t("invalidYouTubeURL")}</p>
         </div>
       );
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Check, Edit3, Trash2 } from "lucide-react";
 import {
   useCallback,
@@ -492,6 +494,8 @@ function getChartVariantGroupName(type: string) {
 }
 
 export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("charts");
   const { saveImmediately } = useDebouncedSave();
   const slides = usePresentationState((s) => s.slides);
   const setSlides = usePresentationState((s) => s.setSlides);
@@ -564,12 +568,14 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
         const groupName = getChartVariantGroupName(variant.type);
 
         return matchesPanelSearch(chartSearchQuery, [
+          optionLabel(variant.name),
+          optionLabel(groupName),
           variant.name,
           variant.type,
           groupName,
         ]);
       }),
-    [chartSearchQuery, chartVariants],
+    [chartSearchQuery, chartVariants, optionLabel],
   );
   const groupedChartVariants = useMemo(() => {
     return filteredChartVariants.reduce<Record<string, ChartVariant[]>>(
@@ -1100,23 +1106,22 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-6 text-center">
         <p className="text-sm text-muted-foreground">
-          No chart data available. Drop a chart element onto the image area to
-          add one.
+          {t("noChartDataAvailableDropAChartElement")}
         </p>
       </div>
     );
   }
 
-  const chartDisplayName = CHART_TYPE_NAMES[chartType] ?? "Chart";
+  const chartDisplayName = CHART_TYPE_NAMES[chartType] ?? t("chart");
 
   return (
     <>
       <Tabs defaultValue="conversion" className="flex h-full flex-col">
         <div className="border-b px-2 py-1">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="conversion">Conversion</TabsTrigger>
-            <TabsTrigger value="data">Data</TabsTrigger>
-            <TabsTrigger value="customize">Customize</TabsTrigger>
+            <TabsTrigger value="conversion">{t("conversion")}</TabsTrigger>
+            <TabsTrigger value="data">{t("data")}</TabsTrigger>
+            <TabsTrigger value="customize">{t("customize")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -1126,16 +1131,16 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
             <div className="space-y-6 p-6">
               {/* Chart Conversion Options */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Transform Chart</Label>
+                <Label className="text-sm font-medium">{t("transformChart")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Click a chart variant to transform your data
+                  {t("clickAChartVariantToTransformYourData")}
                 </p>
               </div>
 
               <PanelSearchFilter
                 className="-mx-6 border-y"
                 onQueryChange={setChartSearchQuery}
-                placeholder="Search chart types..."
+                placeholder={t("searchChartTypes")}
                 query={chartSearchQuery}
               />
 
@@ -1145,7 +1150,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                     <div key={groupName} className="space-y-3">
                       {/* Show group header */}
                       <h3 className="text-xs font-medium text-muted-foreground">
-                        {groupName}
+                        {optionLabel(groupName)}
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         {groupChartVariants.map((variant) => {
@@ -1172,7 +1177,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
 
                           return (
                             <button
-                              key={`${variant.type}-${variant.name}-${absoluteIndex}`}
+                              key={`${variant.type}-${optionLabel(variant.name)}-${absoluteIndex}`}
                               ref={(node) => {
                                 if (absoluteIndex >= 0) {
                                   chartVariantRefs.current[absoluteIndex] =
@@ -1216,7 +1221,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                                 />
                               </div>
                               <span className="text-center text-xs font-medium">
-                                {variant.name}
+                                {optionLabel(variant.name)}
                               </span>
                             </button>
                           );
@@ -1227,7 +1232,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                 )
               ) : (
                 <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  No chart variants match your search.
+                  {t("noChartVariantsMatchYourSearch")}
                 </div>
               )}
             </div>
@@ -1238,14 +1243,14 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
             <div className="space-y-6 p-6">
               {/* Edit Data Button */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Edit Chart Data</Label>
+                <Label className="text-sm font-medium">{t("editChartData")}</Label>
                 <Button
                   onClick={() => setChartDataEditorOpen(true)}
                   className="w-full justify-start gap-2"
                   variant="outline"
                 >
                   <Edit3 className="h-4 w-4" />
-                  Edit Chart Data
+                  {t("editChartData")}
                 </Button>
               </div>
 
@@ -1253,7 +1258,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {isGaugeChart && (
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">
-                    Gauge Value
+                    {t("gaugeValue")}
                   </Label>
                   <BlurInput
                     type="number"
@@ -1266,7 +1271,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                     className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Value between 0-100
+                    {t("valueBetween0100")}
                   </p>
                 </div>
               )}
@@ -1280,28 +1285,28 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {supportsVariant && (
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">
-                    Variant
+                    {t("variant")}
                   </Label>
                   <Select
                     value={variant}
                     onValueChange={(v) => updateChartOption("variant", v)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select variant" />
+                      <SelectValue placeholder={t("selectVariant")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="default">Default</SelectItem>
+                      <SelectItem value="default">{t("default")}</SelectItem>
                       {chartType === "chart-bar" && (
-                        <SelectItem value="stacked">Stacked</SelectItem>
+                        <SelectItem value="stacked">{t("stacked")}</SelectItem>
                       )}
                       {chartType === "chart-area" && (
-                        <SelectItem value="stacked">Stacked</SelectItem>
+                        <SelectItem value="stacked">{t("stacked")}</SelectItem>
                       )}
                       {chartType === "chart-pie" && (
-                        <SelectItem value="donut">Donut</SelectItem>
+                        <SelectItem value="donut">{t("donut")}</SelectItem>
                       )}
                       {chartType === "chart-radar" && (
-                        <SelectItem value="outline">Outline</SelectItem>
+                        <SelectItem value="outline">{t("outline")}</SelectItem>
                       )}
                     </SelectContent>
                   </Select>
@@ -1312,21 +1317,21 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {supportsCurveType && (
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">
-                    Interpolation
+                    {t("interpolation")}
                   </Label>
                   <Select
                     value={interpolation}
                     onValueChange={(v) => updateChartOption("interpolation", v)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select interpolation" />
+                      <SelectValue placeholder={t("selectInterpolation")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="linear">Linear</SelectItem>
-                      <SelectItem value="smooth">Smooth</SelectItem>
-                      <SelectItem value="step">Step</SelectItem>
-                      <SelectItem value="step-start">Step Start</SelectItem>
-                      <SelectItem value="step-end">Step End</SelectItem>
+                      <SelectItem value="linear">{t("linear")}</SelectItem>
+                      <SelectItem value="smooth">{t("smooth")}</SelectItem>
+                      <SelectItem value="step">{t("step")}</SelectItem>
+                      <SelectItem value="step-start">{t("stepStart")}</SelectItem>
+                      <SelectItem value="step-end">{t("stepEnd")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1336,25 +1341,25 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {supportsScatterShape && (
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">
-                    Point Shape
+                    {t("pointShape")}
                   </Label>
                   <Select
                     value={scatterShape}
                     onValueChange={(v) => updateChartOption("scatterShape", v)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select shape" />
+                      <SelectValue placeholder={t("selectShape")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="circle">Circle</SelectItem>
-                      <SelectItem value="cross">Cross</SelectItem>
-                      <SelectItem value="diamond">Diamond</SelectItem>
-                      <SelectItem value="heart">Heart</SelectItem>
-                      <SelectItem value="pin">Pin</SelectItem>
-                      <SelectItem value="plus">Plus</SelectItem>
-                      <SelectItem value="square">Square</SelectItem>
-                      <SelectItem value="star">Star</SelectItem>
-                      <SelectItem value="triangle">Triangle</SelectItem>
+                      <SelectItem value="circle">{t("circle")}</SelectItem>
+                      <SelectItem value="cross">{t("cross")}</SelectItem>
+                      <SelectItem value="diamond">{t("diamond")}</SelectItem>
+                      <SelectItem value="heart">{t("heart")}</SelectItem>
+                      <SelectItem value="pin">{t("pin")}</SelectItem>
+                      <SelectItem value="plus">{t("plus")}</SelectItem>
+                      <SelectItem value="square">{t("square")}</SelectItem>
+                      <SelectItem value="star">{t("star")}</SelectItem>
+                      <SelectItem value="triangle">{t("triangle")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1364,18 +1369,18 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {supportsOrientation && (
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">
-                    Orientation
+                    {t("orientation")}
                   </Label>
                   <Select
                     value={orientation}
                     onValueChange={(v) => updateChartOption("orientation", v)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select orientation" />
+                      <SelectValue placeholder={t("selectOrientation")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="vertical">Vertical</SelectItem>
-                      <SelectItem value="horizontal">Horizontal</SelectItem>
+                      <SelectItem value="vertical">{t("vertical")}</SelectItem>
+                      <SelectItem value="horizontal">{t("horizontal")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1384,10 +1389,10 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Radial Gauge specific controls */}
               {isRadialGauge && (
                 <div className="space-y-4 rounded-lg border p-4">
-                  <Label className="text-sm font-medium">Gauge Options</Label>
+                  <Label className="text-sm font-medium">{t("gaugeOptions")}</Label>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="needle-enabled" className="text-sm">
-                      Show Needle
+                      {t("showNeedle")}
                     </Label>
                     <Switch
                       id="needle-enabled"
@@ -1399,7 +1404,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="bar-enabled" className="text-sm">
-                      Show Bar
+                      {t("showBar")}
                     </Label>
                     <Switch
                       id="bar-enabled"
@@ -1415,12 +1420,12 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Chart Title & Subtitle */}
               <div className="space-y-3">
                 <Label className="text-xs text-muted-foreground">
-                  Chart Labels
+                  {t("chartLabels")}
                 </Label>
                 <div className="space-y-2">
                   <BlurInput
                     id="chart-title"
-                    placeholder="Chart title"
+                    placeholder={t("chartTitle")}
                     value={chartTitle}
                     onChange={(value) =>
                       updateChartOption("title", { text: String(value) })
@@ -1428,7 +1433,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   />
                   <BlurInput
                     id="chart-subtitle"
-                    placeholder="Chart subtitle"
+                    placeholder={t("chartSubtitle")}
                     value={chartSubtitle}
                     onChange={(value) =>
                       updateChartOption("subtitle", { text: String(value) })
@@ -1440,7 +1445,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Legend Settings */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="legend-toggle">Legend</Label>
+                  <Label htmlFor="legend-toggle">{t("legend")}</Label>
                   <Switch
                     id="legend-toggle"
                     checked={showLegend}
@@ -1462,7 +1467,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   )}
                 >
                   <Label htmlFor="legend-position" className="text-xs">
-                    Position
+                    {t("position")}
                   </Label>
                   <Select
                     value={legendPosition}
@@ -1478,13 +1483,13 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                     }}
                   >
                     <SelectTrigger id="legend-position" className="mt-1.5">
-                      <SelectValue placeholder="Position" />
+                      <SelectValue placeholder={t("position")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="top">Top</SelectItem>
-                      <SelectItem value="right">Right</SelectItem>
-                      <SelectItem value="bottom">Bottom</SelectItem>
-                      <SelectItem value="left">Left</SelectItem>
+                      <SelectItem value="top">{t("top")}</SelectItem>
+                      <SelectItem value="right">{t("right")}</SelectItem>
+                      <SelectItem value="bottom">{t("bottom")}</SelectItem>
+                      <SelectItem value="left">{t("left")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1493,7 +1498,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Animation Settings */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="animation-toggle">Animation</Label>
+                  <Label htmlFor="animation-toggle">{t("animation")}</Label>
                   <Switch
                     id="animation-toggle"
                     checked={animationEnabled}
@@ -1516,10 +1521,10 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                 >
                   <div className="flex items-center justify-between">
                     <Label htmlFor="animation-duration" className="text-xs">
-                      Duration
+                      {t("duration")}
                     </Label>
                     <span className="text-xs text-muted-foreground">
-                      {animationDuration}ms
+                      {animationDuration}{t("ms")}
                     </span>
                   </div>
                   <Slider
@@ -1543,7 +1548,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Background Settings */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="background-toggle">Background</Label>
+                  <Label htmlFor="background-toggle">{t("background")}</Label>
                   <Switch
                     id="background-toggle"
                     checked={backgroundVisible}
@@ -1564,7 +1569,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   )}
                 >
                   <Label htmlFor="background-fill" className="text-xs">
-                    Color
+                    {t("color")}
                   </Label>
                   <div className="mt-1.5 flex gap-2">
                     <Input
@@ -1599,11 +1604,11 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {/* Donut Inner Labels - Only for Donut Charts */}
               {isDonutChart && (
                 <div className="space-y-3 rounded-lg border p-4">
-                  <h5 className="text-sm font-medium">Inner Labels</h5>
+                  <h5 className="text-sm font-medium">{t("innerLabels")}</h5>
                   <div className="space-y-2">
                     <BlurInput
                       id="inner-label-title"
-                      placeholder="Title (e.g. Total)"
+                      placeholder={t("titleEGTotal")}
                       value={innerLabelTitle}
                       onChange={(value) => {
                         const newLabels: InnerLabelConfig[] = [];
@@ -1625,7 +1630,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                     />
                     <BlurInput
                       id="inner-label-value"
-                      placeholder="Value (e.g. $100,000)"
+                      placeholder={t("valueEG100000")}
                       value={innerLabelValue}
                       onChange={(value) => {
                         const newLabels: InnerLabelConfig[] = [];
@@ -1648,7 +1653,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="inner-circle-fill" className="text-xs">
-                      Background Color
+                      {t("backgroundColor")}
                     </Label>
                     <div className="flex gap-2">
                       <Input
@@ -1677,7 +1682,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="inner-radius-ratio" className="text-xs">
-                        Inner Radius: {Math.round(innerRadiusRatio * 100)}%
+                        {t("innerRadius")} {Math.round(innerRadiusRatio * 100)}%
                       </Label>
                     </div>
                     <Slider
@@ -1700,11 +1705,11 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
               {supportsAxes && (
                 <div className="space-y-4 rounded-lg border p-4">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">X-Axis</Label>
+                    <Label className="text-sm font-medium">{t("xAxis")}</Label>
                     <div className="flex gap-3">
                       <div className="flex items-center gap-2">
                         <Label htmlFor="x-axis-labels" className="text-xs">
-                          Labels
+                          {t("labels")}
                         </Label>
                         <Switch
                           id="x-axis-labels"
@@ -1718,7 +1723,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                       </div>
                       <div className="flex items-center gap-2">
                         <Label htmlFor="x-axis-grid" className="text-xs">
-                          Grid
+                          {t("grid")}
                         </Label>
                         <Switch
                           id="x-axis-grid"
@@ -1734,7 +1739,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="x-axis-title-toggle" className="text-xs">
-                      Title
+                      {t("title")}
                     </Label>
                     <Switch
                       id="x-axis-title-toggle"
@@ -1748,7 +1753,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <BlurInput
                     id="x-axis-title"
-                    placeholder="X-axis title"
+                    placeholder={t("xAxisTitle")}
                     value={xAxisTitleText}
                     disabled={!xAxisTitleEnabled}
                     onChange={(value) =>
@@ -1761,11 +1766,11 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   <div className="h-px bg-border" />
 
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">Y-Axis</Label>
+                    <Label className="text-sm font-medium">{t("yAxis")}</Label>
                     <div className="flex gap-3">
                       <div className="flex items-center gap-2">
                         <Label htmlFor="y-axis-labels" className="text-xs">
-                          Labels
+                          {t("labels")}
                         </Label>
                         <Switch
                           id="y-axis-labels"
@@ -1779,7 +1784,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                       </div>
                       <div className="flex items-center gap-2">
                         <Label htmlFor="y-axis-grid" className="text-xs">
-                          Grid
+                          {t("grid")}
                         </Label>
                         <Switch
                           id="y-axis-grid"
@@ -1795,7 +1800,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="y-axis-title-toggle" className="text-xs">
-                      Title
+                      {t("title")}
                     </Label>
                     <Switch
                       id="y-axis-title-toggle"
@@ -1809,7 +1814,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   </div>
                   <BlurInput
                     id="y-axis-title"
-                    placeholder="Y-axis title"
+                    placeholder={t("yAxisTitle")}
                     value={yAxisTitleText}
                     disabled={!yAxisTitleEnabled}
                     onChange={(value) =>
@@ -1829,7 +1834,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
                   onClick={handleRemoveChart}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Remove Chart
+                  {t("removeChart")}
                 </Button>
               </div>
             </div>
@@ -1847,14 +1852,13 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Sankey cycle removed</DialogTitle>
+            <DialogTitle>{t("sankeyCycleRemoved")}</DialogTitle>
             <DialogDescription>
-              Sankey charts cannot contain circular flow paths. The conversion
-              was applied after removing{" "}
+              {t("sankeyChartsCannotContainCircularFlowPathsThe")}{" "}
               {removedSankeyLinks.length === 1
                 ? "1 link"
                 : `${removedSankeyLinks.length} links`}{" "}
-              that would create a cycle.
+              {t("thatWouldCreateACycle")}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border bg-muted/30 p-3 text-sm">
@@ -1870,13 +1874,13 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
             </div>
             {removedSankeyLinks.length > 4 && (
               <p className="mt-2 text-xs text-muted-foreground">
-                {removedSankeyLinks.length - 4} more removed.
+                {removedSankeyLinks.length - 4} {t("moreRemoved")}
               </p>
             )}
           </div>
           <DialogFooter>
             <Button onClick={() => setRemovedSankeyLinks([])}>
-              Close warning
+              {t("closeWarning")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1889,7 +1893,7 @@ export function ChartEditorControls({ slideId }: ChartEditorControlsProps) {
         data={chartData || []}
         onDataChange={handleChartDataUpdate}
         chartType={chartDataMode}
-        title={`Edit ${chartDisplayName} Data`}
+        title={t("editDataFor", { name: optionLabel(chartDisplayName) })}
         isComposedChart={isComposedChart}
         seriesChartTypes={seriesChartTypes}
         onSeriesChartTypesChange={handleSeriesChartTypesUpdate}

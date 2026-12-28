@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Check, ChevronRight, LayoutGrid, Menu, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
@@ -37,6 +39,7 @@ function SelectableTemplateCard({
   onToggle,
   disabled,
 }: SelectableTemplateCardProps) {
+  const optionLabel = useOptionLabel();
   return (
     <motion.button
       onClick={onToggle}
@@ -73,7 +76,7 @@ function SelectableTemplateCard({
               : "text-muted-foreground group-hover:text-foreground",
           )}
         >
-          {template.name}
+          {optionLabel(template.name)}
         </span>
       </div>
     </motion.button>
@@ -93,6 +96,8 @@ export function OutlineTemplateModal({
   mode,
   outlineId,
 }: OutlineTemplateModalProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("generation");
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isSidebarVisible, setIsSidebarVisible] = useState(false);
@@ -235,10 +240,10 @@ export function OutlineTemplateModal({
               )}
               <div className="min-w-0">
                 <CredenzaTitle>
-                  {mode === "global" ? "Select Layouts" : "Select Layout"}
+                  {mode === "global" ? t("selectLayouts") : t("selectLayout")}
                 </CredenzaTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {effectiveSelection.length}/{selectionLimit} selected
+                  {effectiveSelection.length}/{selectionLimit} {t("selected")}
                 </p>
               </div>
             </div>
@@ -251,11 +256,11 @@ export function OutlineTemplateModal({
                     size="sm"
                     className="h-8"
                   >
-                    Clear All
+                    {t("clearAll")}
                   </Button>
                 )}
                 <Button onClick={handleApply} size="sm" className="h-8">
-                  {mode === "global" ? "Done" : "Apply"}
+                  {mode === "global" ? t("done") : t("apply")}
                 </Button>
                 <Button
                   onClick={onClose}
@@ -297,7 +302,7 @@ export function OutlineTemplateModal({
                     )}
                   >
                     <LayoutGrid className="size-4" />
-                    <span>All Templates</span>
+                    <span>{t("allTemplates")}</span>
                   </button>
                   {TEMPLATE_CATEGORIES.map((category) => (
                     <button
@@ -313,7 +318,7 @@ export function OutlineTemplateModal({
                     >
                       <div className="flex items-center gap-2">
                         {category.icon}
-                        <span>{category.name}</span>
+                        <span>{optionLabel(category.name)}</span>
                       </div>
                       <ChevronRight className="size-4" />
                     </button>
@@ -336,7 +341,7 @@ export function OutlineTemplateModal({
                         <div className="mb-3 flex items-center gap-2">
                           {category.icon}
                           <h3 className="text-sm font-medium">
-                            {category.name}
+                            {optionLabel(category.name)}
                           </h3>
                         </div>
                         {renderTemplateGrid(categoryTemplates)}
@@ -364,7 +369,7 @@ export function OutlineTemplateModal({
                   )}
                 >
                   <LayoutGrid className="size-4" />
-                  <span>All Layouts</span>
+                  <span>{t("allLayouts")}</span>
                 </button>
                 {TEMPLATE_CATEGORIES.map((category) => (
                   <button
@@ -379,7 +384,7 @@ export function OutlineTemplateModal({
                     )}
                   >
                     {category.icon}
-                    <span>{category.name}</span>
+                    <span>{optionLabel(category.name)}</span>
                   </button>
                 ))}
               </div>
@@ -398,7 +403,7 @@ export function OutlineTemplateModal({
                         <div className="mb-3 flex items-center gap-2">
                           {category.icon}
                           <h3 className="text-sm font-medium">
-                            {category.name}
+                            {optionLabel(category.name)}
                           </h3>
                         </div>
                         {renderTemplateGrid(categoryTemplates)}
@@ -414,11 +419,11 @@ export function OutlineTemplateModal({
             <div className="flex flex-col gap-2 border-t px-4 py-3">
               {effectiveSelection.length > 0 && (
                 <Button onClick={handleClearAll} variant="outline">
-                  Clear All
+                  {t("clearAll")}
                 </Button>
               )}
               <Button onClick={handleApply}>
-                {mode === "global" ? "Done" : "Apply"}
+                {mode === "global" ? t("done") : t("apply")}
               </Button>
             </div>
           </div>

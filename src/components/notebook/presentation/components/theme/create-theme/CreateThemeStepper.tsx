@@ -1,5 +1,6 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
 import { Check, Palette, Shapes, Type } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function CreateThemeStepper({
   currentStep,
   onStepClick,
 }: CreateThemeStepperProps) {
+  const optionLabel = useOptionLabel();
   return (
     <div className="flex items-center gap-4">
       {steps.map((item, index) => {
@@ -41,7 +43,7 @@ export function CreateThemeStepper({
                   ? "scale-110 bg-blue-600 text-white shadow-lg"
                   : "bg-muted text-muted-foreground hover:bg-muted/70",
               )}
-              title={item.label}
+              title={optionLabel(item.label)}
               type="button"
             >
               <IconComponent className="size-5" />

@@ -39,7 +39,7 @@ const until = async (check, msg) => {
   throw new Error(msg);
 };
 try {
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ locale: "en-US" });
   const login = await ctx.newPage();
   await login.goto(origin + "/auth/signin?lang=en&callbackUrl=/presentation/test-1");
   await login.getByLabel("Email").fill("test@example.test");
@@ -313,8 +313,8 @@ try {
 
   await destination.bringToFront();
   await thumbs.first().hover();
-  await destination.getByRole("button", { name: "第 1 张卡片操作" }).click();
-  await destination.getByRole("menuitem", { name: "复制 2 张卡片" }).click();
+  await destination.getByRole("button", { name: "Card 1 actions" }).click();
+  await destination.getByRole("menuitem", { name: "Duplicate 2 cards" }).click();
   await thumbs.nth(4).waitFor();
   await destination.getByRole("menu").waitFor({ state: "hidden" });
   assert.deepEqual(await headings(), ["Heading", "Source card", ...originals]);
@@ -324,9 +324,9 @@ try {
     "first duplicate has focus",
   );
   await thumbs.last().click({ button: "right" });
-  await destination.getByRole("menuitem", { name: "删除卡片" }).click();
+  await destination.getByRole("menuitem", { name: "Delete card" }).click();
   const dialog = destination.getByRole("alertdialog");
-  await dialog.getByRole("button", { name: "取消" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await thumbs.count(), 5);
 
@@ -334,8 +334,8 @@ try {
   await thumbs.nth(3).click({ modifiers: ["Shift"] });
   assert.equal(await selected.count(), 2);
   await destination.keyboard.press("Backspace");
-  await dialog.getByText("删除这 2 张卡片？").waitFor();
-  await dialog.getByRole("button", { name: "删除" }).click();
+  await dialog.getByText("Delete these 2 cards?").waitFor();
+  await dialog.getByRole("button", { name: "Delete" }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(await headings(), originals);
   assert.equal(
@@ -362,8 +362,8 @@ try {
   await destination.keyboard.press(`${mod}+a`);
   assert.equal(await selected.count(), 7);
   await destination.keyboard.press("Delete");
-  await dialog.getByText("删除后将留下一张新的空白卡片。").waitFor();
-  await dialog.getByRole("button", { name: "删除" }).click();
+  await dialog.getByText("A new blank card will remain after deletion.").waitFor();
+  await dialog.getByRole("button", { name: "Delete" }).click();
   await until(() => {
     const { slides } = JSON.parse(value("test-10"));
     return slides.length === 1 && slides[0].content[0].children[0].text === "";
@@ -429,13 +429,13 @@ try {
   await edit(a, "-confirmed");
   await until(() => value("test-2").includes("-confirmed"), "first save");
   await edit(b, "-conflict");
-  await b.getByRole("button", { name: "刷新获取最新版" }).waitFor();
+  await b.getByRole("button", { name: "Refresh to load the latest version" }).waitFor();
   assert(!value("test-2").includes("-conflict"));
-  await b.getByRole("button", { name: "刷新获取最新版" }).click();
+  await b.getByRole("button", { name: "Refresh to load the latest version" }).click();
   await ed(b).waitFor();
   assert((await ed(b).innerText()).includes("-confirmed"));
-  await b.getByText("查看上次本地修改").click();
-  assert((await b.getByLabel("本地草稿").inputValue()).includes("-conflict"));
+  await b.getByText("View previous local changes").click();
+  assert((await b.getByLabel("Local draft").inputValue()).includes("-conflict"));
   console.log("PASS stale tab rejected and draft retained after refresh");
   const q = await open(3);
   await edit(q, "-quick");
@@ -452,10 +452,10 @@ try {
       : r.continue(),
   );
   await edit(f, "-reject");
-  await f.getByRole("button", { name: "重试", exact: true }).waitFor();
+  await f.getByRole("button", { name: "Retry", exact: true }).waitFor();
   assert(!value("test-4").includes("-reject"));
   blocked = false;
-  await f.getByRole("button", { name: "重试", exact: true }).click();
+  await f.getByRole("button", { name: "Retry", exact: true }).click();
   await until(() => value("test-4").includes("-reject"), "permission retry");
   console.log("PASS rejected save");
   const n = await open(5);
@@ -479,7 +479,7 @@ try {
   const off = await open(6);
   await off.route("**/save", (r) => r.abort());
   await edit(off, "-offline");
-  await off.getByText("未保存", { exact: false }).first().waitFor();
+  await off.getByText("Not saved", { exact: false }).first().waitFor();
   await off.unroute("**/save");
   await off.evaluate(() => window.dispatchEvent(new Event("online")));
   await until(() => value("test-6").includes("-offline"), "reconnect");
@@ -506,10 +506,10 @@ try {
       }),
     );
   });
-  await img.getByText("图片未上传", { exact: true }).waitFor();
+  await img.getByText("Image not uploaded", { exact: true }).waitFor();
   assert(!value("test-7").includes("blob:"));
   await img.unroute("**/api/slides/images");
-  await img.getByRole("button", { name: "重试", exact: true }).click();
+  await img.getByRole("button", { name: "Retry", exact: true }).click();
   await until(
     () => value("test-7").includes("/api/slides/images/"),
     "image save",
@@ -569,11 +569,11 @@ try {
   const closed = await open(8);
   await closed.route("**/save", (r) => r.abort());
   await edit(closed, "-closed-tab");
-  await closed.getByRole("button", { name: "重试", exact: true }).waitFor();
+  await closed.getByRole("button", { name: "Retry", exact: true }).waitFor();
   await closed.close();
   const reopened = await open(8);
-  await reopened.getByText("查看上次本地修改").click();
-  await reopened.getByRole("button", { name: "恢复草稿并继续编辑" }).click();
+  await reopened.getByText("View previous local changes").click();
+  await reopened.getByRole("button", { name: "Restore draft and continue editing" }).click();
   await until(
     () => value("test-8").includes("-closed-tab"),
     "closed tab recovery",
@@ -671,16 +671,16 @@ try {
   assert.equal((await cliWrite(replacePage, otherUrl)).status(), 403);
   await dashboard.goto(origin + "/presentation");
   const button = (name) => dashboard.getByRole("button", { name, exact: true });
-  const openTest = button("打开 Test 2");
+  const openTest = button("Open Test 2");
   await openTest.hover();
   await openTest
     .locator("..")
-    .getByRole("button", { name: "文稿操作" })
+    .getByRole("button", { name: "Presentation actions" })
     .click();
-  await dashboard.getByRole("menuitem", { name: "移到回收站" }).click();
+  await dashboard.getByRole("menuitem", { name: "Move to trash" }).click();
   await dashboard
     .getByRole("alertdialog")
-    .getByRole("button", { name: "移到回收站" })
+    .getByRole("button", { name: "Move to trash" })
     .click();
   await dashboard.getByRole("alertdialog").waitFor({ state: "hidden" });
   await openTest.waitFor({ state: "hidden" });
@@ -712,17 +712,17 @@ try {
     ).status(),
     404,
   );
-  await button("收藏").click();
-  await dashboard.getByText("暂无文稿").waitFor();
-  await button("回收站").click();
-  await button("恢复 Test 2").waitFor();
+  await button("Favorites").click();
+  await dashboard.getByText("No presentations yet").waitFor();
+  await button("Trash").click();
+  await button("Restore Test 2").waitFor();
   assert.equal(
-    await dashboard.getByRole("button", { name: /^恢复 / }).count(),
+    await dashboard.getByRole("button", { name: /^Restore / }).count(),
     1,
   );
-  await button("恢复 Test 2").click();
-  await dashboard.getByText("回收站为空").waitFor();
-  await button("收藏").click();
+  await button("Restore Test 2").click();
+  await dashboard.getByText("Trash is empty").waitFor();
+  await button("Favorites").click();
   await openTest.waitFor();
   assert.equal(value("test-2"), beforeTrash);
   assert.equal(
@@ -751,14 +751,14 @@ try {
     `UPDATE "BaseDocument" SET "trashExpiresAt"=now()+interval '1 day' WHERE id IN ('test-3','test-4')`,
   );
   await dashboard.reload();
-  await button("回收站").click();
-  await button("恢复 Test 3").waitFor();
+  await button("Trash").click();
+  await button("Restore Test 3").waitFor();
   query(`UPDATE "BaseDocument" SET "trashExpiresAt"=now() WHERE id='test-3'`);
-  await button("恢复 Test 3").click();
-  await button("恢复 Test 3").waitFor({ state: "hidden" });
+  await button("Restore Test 3").click();
+  await button("Restore Test 3").waitFor({ state: "hidden" });
   query(`UPDATE "BaseDocument" SET "userId"='other' WHERE id='test-4'`);
-  await button("恢复 Test 4").click();
-  await dashboard.getByText("回收站为空").waitFor();
+  await button("Restore Test 4").click();
+  await dashboard.getByText("Trash is empty").waitFor();
   assert.equal(
     query(
       `SELECT count(*) FROM "BaseDocument" WHERE id IN ('test-3','test-4') AND "trashExpiresAt" IS NOT NULL`,
@@ -770,7 +770,7 @@ try {
   );
 
   await dashboard.goto(origin + "/presentation");
-  await dashboard.getByRole("button", { name: "新建空白文稿" }).click();
+  await dashboard.getByRole("button", { name: "New blank presentation" }).click();
   const blankEditor = dashboard
     .locator('[data-slide-frame] [contenteditable="true"]')
     .first();
@@ -778,7 +778,7 @@ try {
   const createdUrl = dashboard.url();
   await dashboard.goto(origin + "/presentation");
   await dashboard.getByRole("button", {
-    name: "打开 Untitled Presentation",
+    name: "Open Untitled Presentation",
     exact: true,
   }).click();
   await dashboard.waitForURL(createdUrl);

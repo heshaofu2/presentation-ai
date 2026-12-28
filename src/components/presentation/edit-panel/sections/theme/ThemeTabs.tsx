@@ -1,9 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useThemePanelState } from "./theme-panel-state";
 
 export function ThemeTabs() {
+  const t = useTranslations("theme");
   const { tab, setTab } = useThemePanelState();
 
   const handleTabChange = (tab: "standard" | "public") => {
@@ -23,7 +25,7 @@ export function ThemeTabs() {
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          内置主题
+          {t("builtInThemes")}
         </button>
         <button
           type="button"
@@ -35,7 +37,7 @@ export function ThemeTabs() {
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          My themes
+          {t("myThemes2")}
         </button>
       </div>
     </div>

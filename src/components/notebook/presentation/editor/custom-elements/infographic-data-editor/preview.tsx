@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   BrushSelect,
   ClickSelect,
@@ -103,6 +104,7 @@ function buildPreviewPayload({
 }
 
 export function InfographicDataPreview(props: InfographicDataPreviewProps) {
+  const t = useTranslations("editor");
   const containerRef = useRef<HTMLDivElement>(null);
   const infographicRef = useRef<Infographic | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -278,7 +280,7 @@ export function InfographicDataPreview(props: InfographicDataPreviewProps) {
       )}
       {previewState === "error" && (
         <div className="absolute inset-0 z-10 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          Preview unavailable for this data shape.
+          {t("previewUnavailableForThisDataShape")}
         </div>
       )}
       <div

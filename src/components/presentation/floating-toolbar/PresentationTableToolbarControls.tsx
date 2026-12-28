@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import {
   getCellTypes,
@@ -82,6 +83,7 @@ function getElementBackground(element: TElement | undefined) {
 }
 
 export function PresentationTableToolbarControls() {
+  const t = useTranslations("editor");
   const { editor, tf } = useEditorPlugin(TablePlugin);
   const isSelectionInTable = useEditorSelector(
     (currentEditor) => currentEditor.api.some({ match: { type: KEYS.table } }),
@@ -156,10 +158,10 @@ export function PresentationTableToolbarControls() {
   const tableToolbarActive = scope === "table";
   const colorTooltip =
     scope === "table"
-      ? "Table background"
+      ? t("tableBackground")
       : scope === "row"
-        ? "Row background"
-        : "Cell background";
+        ? t("rowBackground")
+        : t("cellBackground");
   const pickerColor = getElementBackground(
     scope === "row"
       ? selectedRowEntry?.[0]
@@ -448,7 +450,7 @@ export function PresentationTableToolbarControls() {
           onClick={() => updateBackground(null)}
           onMouseDown={(event) => event.preventDefault()}
           size="sm"
-          tooltip="Clear background"
+          tooltip={t("clearBackground")}
         >
           <EraserIcon className="h-4 w-4" />
         </ToolbarButton>
@@ -461,7 +463,7 @@ export function PresentationTableToolbarControls() {
             onClick={() => runCellScopedAction(() => tf.table.merge())}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Merge selected cells"
+            tooltip={t("mergeSelectedCells")}
           >
             <CombineIcon className="h-4 w-4" />
           </ToolbarButton>
@@ -470,7 +472,7 @@ export function PresentationTableToolbarControls() {
             onClick={() => runCellScopedAction(() => tf.table.split())}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Split merged cell"
+            tooltip={t("splitMergedCell")}
           >
             <SquareSplitHorizontalIcon className="h-4 w-4" />
           </ToolbarButton>
@@ -480,7 +482,7 @@ export function PresentationTableToolbarControls() {
               <ToolbarButton
                 disabled={!tableSelected}
                 size="sm"
-                tooltip="Cell borders"
+                tooltip={t("cellBorders")}
               >
                 <Grid2X2Icon className="h-4 w-4" />
               </ToolbarButton>
@@ -500,7 +502,7 @@ export function PresentationTableToolbarControls() {
             onClick={() => insertRow(true)}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Insert row above"
+            tooltip={t("insertRowAbove")}
           >
             <ArrowUp className="h-4 w-4" />
           </ToolbarButton>
@@ -509,7 +511,7 @@ export function PresentationTableToolbarControls() {
             onClick={() => insertRow()}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Insert row below"
+            tooltip={t("insertRowBelow")}
           >
             <ArrowDown className="h-4 w-4" />
           </ToolbarButton>
@@ -519,7 +521,7 @@ export function PresentationTableToolbarControls() {
               onClick={() => runCellScopedAction(() => tf.remove.tableRow())}
               onMouseDown={(event) => event.preventDefault()}
               size="sm"
-              tooltip="Delete row"
+              tooltip={t("deleteRow")}
             >
               <XIcon className="h-4 w-4" />
             </ToolbarButton>
@@ -534,7 +536,7 @@ export function PresentationTableToolbarControls() {
             onClick={() => insertColumn(true)}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Insert column left"
+            tooltip={t("insertColumnLeft")}
           >
             <ArrowLeft className="h-4 w-4" />
           </ToolbarButton>
@@ -543,18 +545,18 @@ export function PresentationTableToolbarControls() {
             onClick={() => insertColumn()}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Insert column right"
+            tooltip={t("insertColumnRight")}
           >
             <ArrowRight className="h-4 w-4" />
           </ToolbarButton>
           {cellToolbarActive && (
             <ToolbarButton
-              aria-label="Delete column"
+              aria-label={t("deleteColumn")}
               disabled={!tableSelected || (!hasSelectedCells && isAcrossColumns)}
               onClick={removeColumn}
               onMouseDown={(event) => event.preventDefault()}
               size="sm"
-              tooltip="Delete column"
+              tooltip={t("deleteColumn")}
             >
               <XIcon className="h-4 w-4" />
             </ToolbarButton>
@@ -569,7 +571,7 @@ export function PresentationTableToolbarControls() {
             onClick={removeSelectedTable}
             onMouseDown={(event) => event.preventDefault()}
             size="sm"
-            tooltip="Delete table"
+            tooltip={t("deleteTable")}
           >
             <Trash2Icon className="h-4 w-4" />
           </ToolbarButton>
@@ -582,6 +584,7 @@ export function PresentationTableToolbarControls() {
 function TableBordersDropdownMenuContent(
   props: React.ComponentProps<typeof DropdownMenuPrimitive.Content>,
 ) {
+  const t = useTranslations("editor");
   const editor = useEditorRef();
   const {
     getOnSelectTableBorder,
@@ -611,28 +614,28 @@ function TableBordersDropdownMenuContent(
           onCheckedChange={getOnSelectTableBorder("top")}
         >
           <BorderTopIcon />
-          <div>Top border</div>
+          <div>{t("topBorder")}</div>
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={hasRightBorder}
           onCheckedChange={getOnSelectTableBorder("right")}
         >
           <BorderRightIcon />
-          <div>Right border</div>
+          <div>{t("rightBorder")}</div>
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={hasBottomBorder}
           onCheckedChange={getOnSelectTableBorder("bottom")}
         >
           <BorderBottomIcon />
-          <div>Bottom border</div>
+          <div>{t("bottomBorder")}</div>
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={hasLeftBorder}
           onCheckedChange={getOnSelectTableBorder("left")}
         >
           <BorderLeftIcon />
-          <div>Left border</div>
+          <div>{t("leftBorder")}</div>
         </DropdownMenuCheckboxItem>
       </DropdownMenuGroup>
 
@@ -642,14 +645,14 @@ function TableBordersDropdownMenuContent(
           onCheckedChange={getOnSelectTableBorder("none")}
         >
           <BorderNoneIcon />
-          <div>No border</div>
+          <div>{t("noBorder")}</div>
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={hasOuterBorders}
           onCheckedChange={getOnSelectTableBorder("outer")}
         >
           <BorderAllIcon />
-          <div>Outside borders</div>
+          <div>{t("outsideBorders")}</div>
         </DropdownMenuCheckboxItem>
       </DropdownMenuGroup>
     </DropdownMenuContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { testSlides } from "@/components/notebook/presentation/components/theme/create-theme/test-slide";
 import { ScaledSlide } from "@/components/notebook/presentation/components/theme/ScaledSlide";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
@@ -18,11 +19,12 @@ const SCALE = 0.53;
 export function ThemeModalPreview({
   selectedThemeData,
 }: ThemeModalPreviewProps) {
+  const t = useTranslations("theme");
   return (
     <div className="hidden h-full min-h-0 flex-col overflow-y-auto bg-muted/30 lg:flex lg:basis-[60%]">
       {/* Preview Header */}
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-4">
-        <h2 className="text-lg font-semibold">Preview</h2>
+        <h2 className="text-lg font-semibold">{t("preview")}</h2>
       </div>
 
       {/* Preview Content */}

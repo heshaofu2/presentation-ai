@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -49,6 +50,7 @@ export function FontCombobox({
   onOpenChange: (open: boolean) => void;
   className?: string;
 }) {
+  const t = useTranslations("editor");
   const { visibleFonts, hasMore, isLoadingMore, loadMore } = usePaginatedFonts(
     fonts,
     searchValue,
@@ -100,7 +102,7 @@ export function FontCombobox({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search fonts..."
+            placeholder={t("searchFonts")}
             value={searchValue}
             onValueChange={onSearchChange}
           />
@@ -133,12 +135,12 @@ export function FontCombobox({
                         <div className="flex items-center justify-center py-2">
                           <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                           <span className="text-xs text-muted-foreground">
-                            Loading more fonts...
+                            {t("loadingMoreFonts")}
                           </span>
                         </div>
                       ) : (
                         <div className="py-2 text-center text-xs text-muted-foreground">
-                          Scroll for more fonts...
+                          {t("scrollForMoreFonts")}
                         </div>
                       )}
                     </div>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { keyToLabel } from "../chart-utils";
 import { EditableHeader } from "./editable-header";
 import { type ChartDataField, type ChartEditorSchema } from "./schemas";
@@ -29,6 +30,7 @@ export function GridHeader({
   onSeriesChartTypeChange,
   isComposedChart = false,
 }: GridHeaderProps) {
+  const t = useTranslations("editor");
   return (
     <thead className="sticky top-0 z-10">
       <tr className="border-b-2 border-border bg-muted/60">
@@ -63,17 +65,17 @@ export function GridHeader({
         ))}
 
         <th className="h-8 w-10 border-l border-border bg-muted/80">
-          <span className="sr-only">Delete row</span>
+          <span className="sr-only">{t("deleteRow")}</span>
         </th>
       </tr>
       {schema.mode === "hierarchical" && (
         <tr className="border-b border-border bg-muted/30 text-[11px] text-muted-foreground">
           <td
-            aria-label="Hierarchy indicator"
+            aria-label={t("hierarchyIndicator")}
             className="border-r border-border"
           />
           <td className="px-2 py-1" colSpan={fields.length + 1}>
-            Parent values must match another row's Name exactly.
+            {t("parentValuesMustMatchAnotherRowSName")}
           </td>
         </tr>
       )}

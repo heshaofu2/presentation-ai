@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
 import { UserRound } from "lucide-react";
 import { SlateElement, type SlateElementProps } from "platejs/static";
@@ -41,6 +42,7 @@ function getEditedLabel(updatedAt: string | null | undefined) {
 export function ContributorStatic(
   props: SlateElementProps<TContributorElement>,
 ) {
+  const t = useTranslations("editor");
   const presentationId = usePresentationState((s) => s.currentPresentationId);
   const updatedAt = usePresentationState((s) => s.currentPresentationUpdatedAt);
   const { data: owner } = usePresentationOwner(presentationId);
@@ -89,7 +91,7 @@ export function ContributorStatic(
         </div>
         <div className="min-w-0">
           <div className="text-2xl leading-tight font-bold">
-            <span>by </span>
+            <span>{t("by")} </span>
             <span>{ownerName}</span>
           </div>
           <div className="text-base leading-snug opacity-75">{editedLabel}</div>

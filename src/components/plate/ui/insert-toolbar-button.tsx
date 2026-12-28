@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";
 import {
   CalendarIcon,
@@ -234,13 +236,15 @@ const groups: Group[] = [
 ];
 
 export function InsertToolbarButton(props: DropdownMenuProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Insert" isDropdown>
+        <ToolbarButton pressed={open} tooltip={t("insert")} isDropdown>
           <PlusIcon />
         </ToolbarButton>
       </DropdownMenuTrigger>
@@ -250,7 +254,7 @@ export function InsertToolbarButton(props: DropdownMenuProps) {
         align="start"
       >
         {groups.map(({ group, items: nestedItems }) => (
-          <ToolbarMenuGroup key={group} label={group}>
+          <ToolbarMenuGroup key={group} label={optionLabel(group)}>
             {nestedItems.map(({ icon, label, value, onSelect }) => (
               <DropdownMenuItem
                 key={value}
@@ -261,7 +265,7 @@ export function InsertToolbarButton(props: DropdownMenuProps) {
                 }}
               >
                 {icon}
-                {label}
+                {label && optionLabel(label)}
               </DropdownMenuItem>
             ))}
           </ToolbarMenuGroup>

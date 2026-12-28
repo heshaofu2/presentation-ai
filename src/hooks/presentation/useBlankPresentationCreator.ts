@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from "next-intl";
+import { generationLanguage } from "@/i18n/locale";
 import { openSaveSession } from "@/lib/presentation/save-client";
 import { createBlankPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { usePresentationState } from "@/states/presentation-state";
@@ -7,10 +9,13 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 export function useBlankPresentationCreator() {
+  const t = useTranslations("editor");
+  const locale = useLocale();
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const [isCreating, setIsCreating] = useState(false);
-  const { language, setCurrentPresentation, setTheme } = usePresentationState();
+  const language = generationLanguage(locale);
+  const { setCurrentPresentation, setTheme } = usePresentationState();
 
   const createBlank = useCallback(async () => {
     if (isCreating) return;
@@ -20,7 +25,7 @@ export function useBlankPresentationCreator() {
       const theme = resolvedTheme === "dark" ? "ebony" : "mystique";
 
       const result = await createBlankPresentation(
-        "Untitled Presentation",
+        t("untitledPresentation"),
         theme,
         language,
       );
@@ -34,11 +39,11 @@ export function useBlankPresentationCreator() {
         );
         router.push(`/presentation/${result.presentation.id}`);
       } else {
-        toast.error(result.message || "Failed to create presentation");
+        toast.error(t("failedToCreatePresentation"));
       }
     } catch (error) {
       console.error("Error creating blank presentation:", error);
-      toast.error("Failed to create presentation");
+      toast.error(t("failedToCreatePresentation"));
     } finally {
       setIsCreating(false);
     }
@@ -49,6 +54,7 @@ export function useBlankPresentationCreator() {
     router,
     setCurrentPresentation,
     setTheme,
+    t,
   ]);
 
   return {

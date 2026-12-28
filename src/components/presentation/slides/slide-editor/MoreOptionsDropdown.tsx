@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Copy, MoreVertical, Trash2 } from "lucide-react";
 
 import { PRESENTATION_PORTAL_CONTENT_CLASS } from "@/components/presentation/overlay-layers";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useSlideEditorContext } from "./SlideEditorContext";
 
 export function MoreOptionsDropdown() {
+  const t = useTranslations("editor");
   const {
     isMenuOpen,
     setIsMenuOpen,
@@ -49,7 +51,7 @@ export function MoreOptionsDropdown() {
           className="cursor-pointer"
         >
           <Copy className="mr-2 size-4" />
-          Duplicate card
+          {t("duplicateCard")}
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
@@ -61,7 +63,7 @@ export function MoreOptionsDropdown() {
           className="cursor-pointer text-destructive focus:text-destructive"
         >
           <Trash2 className="mr-2 size-4" />
-          Delete
+          {t("delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

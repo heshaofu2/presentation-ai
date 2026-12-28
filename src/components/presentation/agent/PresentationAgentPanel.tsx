@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ type Proposal = {
 };
 
 export function PresentationAgentPanel() {
+  const t = useTranslations("editor");
   const aiEnabled = useSession().data?.user.aiEnabled;
   const request = usePresentationState((state) => state.cardEditRequest);
 
@@ -40,10 +42,10 @@ export function PresentationAgentPanel() {
       <div className="flex items-center justify-between border-b p-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="size-4" />
-          Edit this card
+          {t("editThisCard")}
         </h2>
         <Button
-          aria-label="Close card AI editor"
+          aria-label={t("closeCardAIEditor")}
           variant="ghost"
           size="icon"
           onClick={close}
@@ -51,7 +53,7 @@ export function PresentationAgentPanel() {
           <X className="size-4" />
         </Button>
       </div>
-      {!aiEnabled && <p className="p-4 text-sm">此账号暂未开通 AI 编辑。</p>}
+      {!aiEnabled && <p className="p-4 text-sm">{t("aIEditingIsUnavailableForThisAccount")}</p>}
       {aiEnabled && request && (
         <CardEditProposal key={request.id} request={request} close={close} />
       )}
@@ -66,6 +68,7 @@ function CardEditProposal({
   request: CardEditRequest;
   close: () => void;
 }) {
+  const t = useTranslations("editor");
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [message, setMessage] = useState("");
 
@@ -76,7 +79,7 @@ function CardEditProposal({
       (slide) => slide.id === request.slideId,
     )?.content;
     if (!original) {
-      setMessage("This card is no longer available.");
+      setMessage(t("thisCardIsNoLongerAvailable"));
       return;
     }
 
@@ -90,8 +93,8 @@ function CardEditProposal({
         if (("text" in input ? input.text : input.blocks)?.length === 0) {
           setMessage(
             request.operation === "layout"
-              ? "This card has no text blocks or boxes to rearrange."
-              : "This card has no text to edit.",
+              ? t("thisCardHasNoTextBlocksOrBoxes")
+              : t("thisCardHasNoTextToEdit"),
           );
           return;
         }
@@ -108,7 +111,7 @@ function CardEditProposal({
         });
         const payload = await response.json();
         if (!response.ok) {
-          throw new Error(payload.error || "AI editing failed. Try again.");
+          throw new Error(payload.error || t("aIEditingFailedTryAgain"));
         }
 
         const edit = cardEditResultSchema.parse(payload);
@@ -118,7 +121,7 @@ function CardEditProposal({
             : reflowCard(content, edit.layout);
 
         if (JSON.stringify(updated) === JSON.stringify(content)) {
-          setMessage("AI suggested no changes.");
+          setMessage(t("aISuggestedNoChanges"));
           return;
         }
 
@@ -128,7 +131,7 @@ function CardEditProposal({
                 (item, index) => item !== input.text?.[index]?.trim(),
               )
             : [
-                `${edit.layout.orientation === "horizontal" ? "Side-by-side" : "Stacked"} ${edit.layout.boxType} boxes`,
+                `${edit.layout.orientation === "horizontal" ? "Side-by-side" : t("stacked")} ${edit.layout.boxType} boxes`,
               ];
         setProposal({
           presentationId: currentPresentationId,
@@ -141,7 +144,7 @@ function CardEditProposal({
           setMessage(
             error instanceof Error
               ? error.message
-              : "AI editing failed. Try again.",
+              : t("aIEditingFailedTryAgain"),
           );
         }
       }
@@ -162,7 +165,7 @@ function CardEditProposal({
     ) {
       setProposal(null);
       setMessage(
-        "This card changed while AI was editing it. Run the command again.",
+        t("thisCardChangedWhileAIWasEditingIt"),
       );
       return;
     }
@@ -174,7 +177,7 @@ function CardEditProposal({
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 text-sm">
       {proposal ? (
         <>
-          <h3 className="font-medium">Suggested changes</h3>
+          <h3 className="font-medium">{t("suggestedChanges")}</h3>
           <ul className="min-h-0 space-y-2 overflow-y-auto">
             {proposal.preview.map((text, index) => (
               <li key={index} className="rounded-md border p-2">
@@ -183,15 +186,15 @@ function CardEditProposal({
             ))}
           </ul>
           <div className="flex gap-2">
-            <Button onClick={apply}>Apply to card</Button>
+            <Button onClick={apply}>{t("applyToCard")}</Button>
             <Button variant="outline" onClick={close}>
-              Discard
+              {t("discard")}
             </Button>
           </div>
         </>
       ) : (
         <p role="status" className="text-muted-foreground">
-          {message || "Preparing a suggestion…"}
+          {message || t("preparingASuggestion")}
         </p>
       )}
     </div>

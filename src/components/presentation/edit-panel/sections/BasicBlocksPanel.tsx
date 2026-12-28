@@ -1,6 +1,7 @@
 "use client";
 
-import { basicBlockItems, type PaletteItem } from "./elements";
+import { useTranslations } from "next-intl";
+import { basicBlockItems, usePaletteItems, type PaletteItem } from "./elements";
 import { PaletteItemsPanel } from "./ElementsPanel";
 
 function getBasicBlockFilterValue(item: PaletteItem): string {
@@ -8,13 +9,14 @@ function getBasicBlockFilterValue(item: PaletteItem): string {
 }
 
 export function BasicBlocksPanel({ isLoaded }: { isLoaded: boolean }) {
+  const t = useTranslations("editor");
   return (
     <PaletteItemsPanel
-      emptyMessage="No basic blocks match your search."
+      emptyMessage={t("noBasicBlocksMatchYourSearch")}
       getFilterValue={getBasicBlockFilterValue}
       isLoaded={isLoaded}
-      paletteItems={basicBlockItems}
-      searchPlaceholder="Search basic blocks..."
+      paletteItems={usePaletteItems(basicBlockItems)}
+      searchPlaceholder={t("searchBasicBlocks")}
       source="basicBlocks"
     />
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cva } from "class-variance-authority";
 import {
   PlateElement,
@@ -71,6 +72,7 @@ function QuoteAuthor({
   onChange,
   onFocus,
 }: QuoteAuthorProps) {
+  const t = useTranslations("editor");
   if (isReadOnly) {
     if (!author) return null;
 
@@ -81,7 +83,7 @@ function QuoteAuthor({
     <input
       type="text"
       value={author}
-      placeholder="Author name"
+      placeholder={t("authorName")}
       onFocus={onFocus}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -92,7 +94,7 @@ function QuoteAuthor({
         "border-none bg-transparent outline-none placeholder:text-(--presentation-muted-foreground)/60",
         className,
       )}
-      aria-label="Quote author"
+      aria-label={t("quoteAuthor")}
     />
   );
 }

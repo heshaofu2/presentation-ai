@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   Check,
   Layers,
@@ -120,6 +122,8 @@ export function GradientMaker({
   onApply?: (cssBackground: string, blendModes?: string) => void;
   onClose?: () => void;
 }) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
   const [layers, setLayers] = useState<GradientLayer[]>([
     { ...defaultLayer, id: "layer-1" },
   ]);
@@ -174,8 +178,8 @@ export function GradientMaker({
   const applyToBackground = () => {
     if (onApply) onApply(generateBackgroundImage(), backgroundBlendModes);
     toast({
-      title: "Applied",
-      description: "Background applied to presentation.",
+      title: t("applied"),
+      description: t("backgroundAppliedToPresentation"),
     });
     onClose?.();
   };
@@ -197,8 +201,8 @@ export function GradientMaker({
   const removeLayer = (layerId: string) => {
     if (layers.length <= 1) {
       toast({
-        title: "Cannot remove layer",
-        description: "At least one layer is required.",
+        title: t("cannotRemoveLayer"),
+        description: t("atLeastOneLayerIsRequired"),
         variant: "destructive",
       });
       return;
@@ -248,8 +252,8 @@ export function GradientMaker({
   const removeColorStop = (id: string) => {
     if (activeLayer.colorStops.length <= 2) {
       toast({
-        title: "Cannot remove color stop",
-        description: "A gradient requires at least two stops.",
+        title: t("cannotRemoveColorStop"),
+        description: t("aGradientRequiresAtLeastTwoStops"),
         variant: "destructive",
       });
       return;
@@ -271,7 +275,7 @@ export function GradientMaker({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Layers className="h-5 w-5" /> Background Preview
+            <Layers className="h-5 w-5" /> {t("backgroundPreview")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -286,7 +290,7 @@ export function GradientMaker({
               variant="default"
               className="w-full"
             >
-              <Check className="mr-2 h-4 w-4" /> Save Background
+              <Check className="mr-2 h-4 w-4" /> {t("saveBackground")}
             </Button>
           </div>
         </CardContent>
@@ -294,7 +298,7 @@ export function GradientMaker({
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Layer Controls</CardTitle>
+          <CardTitle>{t("layerControls")}</CardTitle>
           <Button
             onClick={() => {
               setLayers([{ ...defaultLayer, id: "layer-1" }]);
@@ -303,15 +307,15 @@ export function GradientMaker({
             size="sm"
             variant="outline"
           >
-            <RotateCcw className="mr-2 h-4 w-4" /> Reset All
+            <RotateCcw className="mr-2 h-4 w-4" /> {t("resetAll")}
           </Button>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <Label>Gradient Layers ({layers.length})</Label>
+              <Label>{t("gradientLayers")}{layers.length})</Label>
               <Button onClick={addLayer} size="sm" variant="outline">
-                <Plus className="mr-2 h-4 w-4" /> Add Layer
+                <Plus className="mr-2 h-4 w-4" /> {t("addLayer")}
               </Button>
             </div>
             <div className="max-h-40 space-y-2 overflow-y-auto">
@@ -327,10 +331,10 @@ export function GradientMaker({
                   />
                   <div className="flex-1">
                     <div className="text-sm font-medium">
-                      Layer {index + 1} ({layer.type})
+                      {t("layer")} {index + 1} ({layer.type})
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {layer.opacity}% opacity • {layer.blendMode}
+                      {layer.opacity}{t("opacity")} {layer.blendMode}
                     </div>
                   </div>
                   <div className="flex gap-1">
@@ -379,12 +383,12 @@ export function GradientMaker({
 
           <div className="space-y-4">
             <Label className="text-base font-semibold">
-              Editing: Layer{" "}
+              {t("editingLayer")}{" "}
               {layers.findIndex((l) => l.id === activeLayerId) + 1}
             </Label>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Opacity ({activeLayer.opacity}%)</Label>
+                <Label>{t("opacity2")}{activeLayer.opacity}%)</Label>
                 <Slider
                   value={[activeLayer.opacity]}
                   onValueChange={([v]) => updateActiveLayer({ opacity: v })}
@@ -395,7 +399,7 @@ export function GradientMaker({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Blend Mode</Label>
+                <Label>{t("blendMode")}</Label>
                 <Select
                   value={activeLayer.blendMode}
                   onValueChange={(v) => updateActiveLayer({ blendMode: v })}
@@ -421,13 +425,13 @@ export function GradientMaker({
               }
             >
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="linear">Linear</TabsTrigger>
-                <TabsTrigger value="radial">Radial</TabsTrigger>
+                <TabsTrigger value="linear">{t("linear")}</TabsTrigger>
+                <TabsTrigger value="radial">{t("radial")}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="linear" className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Direction ({activeLayer.direction}°)</Label>
+                  <Label>{t("direction")}{activeLayer.direction}°)</Label>
                   <Slider
                     value={[activeLayer.direction]}
                     onValueChange={([v]) => updateActiveLayer({ direction: v })}
@@ -442,7 +446,7 @@ export function GradientMaker({
               <TabsContent value="radial" className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Shape</Label>
+                    <Label>{t("shape")}</Label>
                     <Select
                       value={activeLayer.shape}
                       onValueChange={(v) =>
@@ -453,13 +457,13 @@ export function GradientMaker({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="circle">Circle</SelectItem>
-                        <SelectItem value="ellipse">Ellipse</SelectItem>
+                        <SelectItem value="circle">{t("circle")}</SelectItem>
+                        <SelectItem value="ellipse">{t("ellipse")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Size</Label>
+                    <Label>{t("size")}</Label>
                     <Select
                       value={activeLayer.size}
                       onValueChange={(v) =>
@@ -472,7 +476,7 @@ export function GradientMaker({
                       <SelectContent>
                         {radialSizes.map((s) => (
                           <SelectItem key={s.value} value={s.value}>
-                            {s.label}
+                            {optionLabel(s.label)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -482,13 +486,13 @@ export function GradientMaker({
 
                 {activeLayer.size === "custom" && (
                   <div className="rounded-lg border bg-muted/50 p-4">
-                    <Label className="text-sm font-medium">Custom Radius</Label>
+                    <Label className="text-sm font-medium">{t("customRadius")}</Label>
                     <div className="grid grid-cols-1 gap-4">
                       <div className="space-y-2">
                         <Label className="text-xs">
                           {activeLayer.shape === "circle"
-                            ? "Radius"
-                            : "X Radius"}{" "}
+                            ? t("radius")
+                            : t("xRadius")}{" "}
                           ({activeLayer.customRadius.x}px)
                         </Label>
                         <Slider
@@ -510,7 +514,7 @@ export function GradientMaker({
                       {activeLayer.shape === "ellipse" && (
                         <div className="space-y-2">
                           <Label className="text-xs">
-                            Y Radius ({activeLayer.customRadius.y}px)
+                            {t("yRadius")}{activeLayer.customRadius.y}px)
                           </Label>
                           <Slider
                             value={[activeLayer.customRadius.y]}
@@ -535,7 +539,7 @@ export function GradientMaker({
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Label>Position</Label>
+                    <Label>{t("position")}</Label>
                     <Button
                       variant="outline"
                       size="sm"
@@ -546,15 +550,15 @@ export function GradientMaker({
                       }
                     >
                       {activeLayer.useCustomPosition
-                        ? "Use Presets"
-                        : "Custom Position"}
+                        ? t("usePresets")
+                        : t("customPosition")}
                     </Button>
                   </div>
                   {activeLayer.useCustomPosition ? (
                     <div className="rounded-lg border bg-muted/50 p-4">
                       <div className="space-y-2">
                         <Label className="text-xs">
-                          X Position ({activeLayer.positionX}%)
+                          {t("xPosition")}{activeLayer.positionX}%)
                         </Label>
                         <Slider
                           value={[activeLayer.positionX]}
@@ -569,7 +573,7 @@ export function GradientMaker({
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs">
-                          Y Position ({activeLayer.positionY}%)
+                          {t("yPosition")}{activeLayer.positionY}%)
                         </Label>
                         <Slider
                           value={[activeLayer.positionY]}
@@ -608,9 +612,9 @@ export function GradientMaker({
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Color Stops</Label>
+                <Label>{t("colorStops")}</Label>
                 <Button onClick={addColorStop} size="sm" variant="outline">
-                  <Plus className="mr-2 h-4 w-4" /> Add Color
+                  <Plus className="mr-2 h-4 w-4" /> {t("addColor")}
                 </Button>
               </div>
               <div className="space-y-3">

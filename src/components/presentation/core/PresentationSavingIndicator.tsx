@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   canResumeDraft,
@@ -12,6 +13,7 @@ import {
 import { usePresentationState } from "@/states/presentation-state";
 
 export function PresentationSavingIndicator() {
+  const t = useTranslations("editor");
   const status = usePresentationState((s) => s.savingStatus);
   const id = usePresentationState((s) => s.currentPresentationId);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -30,21 +32,21 @@ export function PresentationSavingIndicator() {
   return (
     <>
       <span role="status" className="text-xs text-muted-foreground">
-        {status === "saving" && "Saving…"}
-        {status === "saved" && "Saved"}
+        {status === "saving" && t("saving")}
+        {status === "saved" && t("saved")}
         {(status === "login" || status === "error") && (
           <>
-            {status === "login" ? "未保存，请重新登录 " : "未保存 "}
+            {status === "login" ? t("notSavedSignInAgain") : t("notSaved")}
             {status === "login" && (
               <a href="/auth/signin" target="_blank" rel="noreferrer">
-                登录
+                {t("signIn")}
               </a>
             )}
-            <button onClick={() => void retrySave(id)}>重试</button>
+            <button onClick={() => void retrySave(id)}>{t("retry")}</button>
           </>
         )}
         {draft && status !== "conflict" && (
-          <button onClick={() => setReview(true)}>查看上次本地修改</button>
+          <button onClick={() => setReview(true)}>{t("viewPreviousLocalChanges")}</button>
         )}
       </span>
       <dialog
@@ -57,15 +59,15 @@ export function PresentationSavingIndicator() {
       >
         <h2 className="font-semibold">
           {status === "conflict"
-            ? "文稿已在其他页面更新，请刷新后继续编辑。"
-            : "上次保留的本地修改"}
+            ? t("thisPresentationWasUpdatedElsewhereRefreshToContinue")
+            : t("previousLocalChanges")}
         </h2>
         {draft && (
           <>
-            <p className="my-2 text-sm">可复制下方草稿，刷新后仍可查看。</p>
+            <p className="my-2 text-sm">{t("copyTheDraftBelowItWillRemainAvailable")}</p>
             <textarea
               readOnly
-              aria-label="本地草稿"
+              aria-label={t("localDraft")}
               className="my-2 h-48 w-full border p-2"
               value={draft}
             />
@@ -73,7 +75,7 @@ export function PresentationSavingIndicator() {
         )}
         {review && canResumeDraft(id) && (
           <button className="mr-3" onClick={() => resumeDraft(id)}>
-            恢复草稿并继续编辑
+            {t("restoreDraftAndContinueEditing")}
           </button>
         )}
         <button
@@ -82,7 +84,7 @@ export function PresentationSavingIndicator() {
             status === "conflict" ? reloadLatest(id) : setReview(false)
           }
         >
-          {status === "conflict" ? "刷新获取最新版" : "关闭"}
+          {status === "conflict" ? t("refreshToLoadTheLatestVersion") : t("close")}
         </button>
       </dialog>
     </>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +30,7 @@ export function FontList({
   onSearchChange: (value: string) => void;
   isLoadingFonts: boolean;
 }) {
+  const t = useTranslations("editor");
   const { visibleFonts, hasMore, isLoadingMore, loadMore } = usePaginatedFonts(
     fonts,
     searchValue,
@@ -50,12 +52,12 @@ export function FontList({
       <div className="w-full space-y-2">
         <div className="relative">
           <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Loading fonts..." disabled className="pl-8" />
+          <Input placeholder={t("loadingFonts")} disabled className="pl-8" />
         </div>
         <div className="flex h-96 w-full items-center justify-center rounded-md border">
           <div className="flex items-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            <span>Loading fonts...</span>
+            <span>{t("loadingFonts")}</span>
           </div>
         </div>
       </div>
@@ -67,7 +69,7 @@ export function FontList({
       <div className="relative">
         <Search className="absolute top-2.5 left-2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search fonts..."
+          placeholder={t("searchFonts")}
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-8"
@@ -91,12 +93,12 @@ export function FontList({
                   <div className="flex items-center justify-center py-2">
                     <Loader2 className="mr-2 h-3 w-3 animate-spin" />
                     <span className="text-xs text-muted-foreground">
-                      Loading more fonts...
+                      {t("loadingMoreFonts")}
                     </span>
                   </div>
                 ) : (
                   <div className="py-2 text-center text-xs text-muted-foreground">
-                    Scroll for more fonts...
+                    {t("scrollForMoreFonts")}
                   </div>
                 )}
               </div>
@@ -104,7 +106,7 @@ export function FontList({
           </FontPreviews>
           {visibleFonts.length === 0 && !hasMore && (
             <div className="py-4 text-center text-muted-foreground">
-              No fonts found
+              {t("noFontsFound")}
             </div>
           )}
         </div>

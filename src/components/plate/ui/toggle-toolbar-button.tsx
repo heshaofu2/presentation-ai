@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   useToggleToolbarButton,
   useToggleToolbarButtonState,
@@ -12,11 +13,12 @@ import { ToolbarButton } from "./toolbar";
 export function ToggleToolbarButton(
   props: React.ComponentProps<typeof ToolbarButton>,
 ) {
+  const t = useTranslations("format");
   const state = useToggleToolbarButtonState();
   const { props: buttonProps } = useToggleToolbarButton(state);
 
   return (
-    <ToolbarButton {...props} {...buttonProps} tooltip="Toggle">
+    <ToolbarButton {...props} {...buttonProps} tooltip={t("toggle")}>
       <ListCollapseIcon />
     </ToolbarButton>
   );

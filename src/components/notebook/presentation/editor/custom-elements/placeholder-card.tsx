@@ -1,5 +1,8 @@
 "use client";
 
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import { localizeTemplate } from "@/i18n/template";
+import { useTranslations } from "next-intl";
 import { ImageIcon, LayoutTemplate, Sparkles } from "lucide-react";
 import { m as motion } from "motion/react";
 import { nanoid } from "nanoid";
@@ -277,6 +280,7 @@ function ContentListPreview() {
 }
 
 export default function PlaceHolderCard(props: PlateElementProps) {
+  const t = useTranslations("editor");
   const { editor, element } = props;
   // Use useEditorSelector to properly subscribe to content changes
   // This ensures the component re-renders when content changes
@@ -310,6 +314,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
     setShowGenerateUI(false);
   };
 
+  const locale = useSampleLocale();
   const applyTemplate = (template: keyof typeof templates) => {
     const slides = usePresentationState.getState().slides;
 
@@ -319,7 +324,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
         return slide;
       }
       return {
-        ...templates[template]!,
+        ...localizeTemplate(templates[template]!, locale),
         id: editor.id,
       };
     });
@@ -360,7 +365,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             element.type === "h6" && "[font-size:var(--presentation-h6-size)]",
           )}
         >
-          {element.type === "p" ? "Type Something..." : "Untitled Card"}
+          {element.type === "p" ? t("typeSomething") : t("untitledCard")}
         </div>
       )}
 
@@ -386,7 +391,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             transition={{ delay: 0.1 }}
             className="mb-4 text-sm font-medium text-muted-foreground"
           >
-            Or start with a template
+            {t("orStartWithATemplate")}
           </motion.p>
 
           {/* Template buttons grid */}
@@ -414,12 +419,12 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             />
             <TemplateButton
               icon={<LayoutTemplate className="size-5" />}
-              label="Templates"
+              label={t("templates")}
               onClick={handleOpenTemplates}
             />
             <TemplateButton
               icon={<Sparkles className="size-5" />}
-              label="Generate"
+              label={t("generate")}
               onClick={handleGenerate}
             />
           </motion.div>
