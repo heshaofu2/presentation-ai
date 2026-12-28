@@ -3,7 +3,6 @@ import {
   useRef,
   useState,
   type ComponentPropsWithRef,
-  type MouseEventHandler,
 } from "react";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
@@ -15,7 +14,6 @@ interface SlideThumbnailProps extends ComponentPropsWithRef<"button"> {
   index: number;
   slideId?: string;
   isActive: boolean;
-  onClick: MouseEventHandler<HTMLButtonElement>;
   children: React.ReactNode;
   widthSize?: "S" | "M" | "L";
   containerWidth?: number;
@@ -27,7 +25,6 @@ export function SlideThumbnail({
   index,
   slideId,
   isActive,
-  onClick,
   children,
   widthSize = "M",
   containerWidth,
@@ -152,10 +149,11 @@ export function SlideThumbnail({
       aria-current={slideId && isActive ? true : undefined}
       className={cn(
         "group relative cursor-pointer overflow-hidden rounded-md border transition-colors hover:border-primary",
-        isActive ? "border-primary ring ring-primary" : "border-muted",
+        isActive || buttonProps["aria-pressed"] === true
+          ? "border-primary ring ring-primary"
+          : "border-muted",
         className,
       )}
-      onClick={onClick}
     >
       <div className="absolute top-1 left-2 z-10 rounded-sm bg-muted px-1 py-0.5 text-xs font-medium text-muted-foreground">
         {index + 1}

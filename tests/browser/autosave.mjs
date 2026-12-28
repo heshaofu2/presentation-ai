@@ -49,7 +49,7 @@ try {
     p.locator('[contenteditable="true"] .slate-p [data-slate-string]').first();
   await ed(login).waitFor({ timeout: 90000 });
   const open = async (n) => {
-    let p = await ctx.newPage();
+    const p = await ctx.newPage();
     await p.goto(origin + "/presentation/test-" + n);
     await ed(p).waitFor();
     return p;
@@ -150,6 +150,87 @@ try {
   );
   assert.equal(await destination.locator(".slide-wrapper").count(), 3);
   console.log("PASS whole-card clipboard and regular text clipboard");
+
+  const thumbs = destination.locator("[data-slide-thumbnail]");
+  const selected = destination.locator(
+    '[data-slide-thumbnail][aria-pressed="true"]',
+  );
+  const headings = () =>
+    destination.locator(".slide-wrapper .slate-h1").allTextContents();
+  const originals = ["Heading", "Source card", "Heading"];
+  await thumbs.nth(1).click();
+  await thumbs.first().click({ modifiers: [mod] });
+  assert.equal(await selected.count(), 2);
+  await destination.keyboard.press(`${mod}+c`);
+  await source.bringToFront();
+  await ed(source).click();
+  await source.keyboard.press(`${mod}+v`);
+  await source.locator(".slide-wrapper").nth(2).waitFor();
+  assert.deepEqual(
+    await source.locator(".slide-wrapper .slate-h1").allTextContents(),
+    ["Source card", "Heading", "Source card"],
+  );
+
+  await destination.bringToFront();
+  await thumbs.first().hover();
+  await destination.getByRole("button", { name: "第 1 张卡片操作" }).click();
+  await destination.getByRole("menuitem", { name: "复制 2 张卡片" }).click();
+  await thumbs.nth(4).waitFor();
+  await destination.getByRole("menu").waitFor({ state: "hidden" });
+  assert.deepEqual(await headings(), ["Heading", "Source card", ...originals]);
+  assert.equal(await selected.count(), 2);
+  await until(
+    () => thumbs.nth(2).evaluate((node) => node === document.activeElement),
+    "first duplicate has focus",
+  );
+  await thumbs.last().click({ button: "right" });
+  await destination.getByRole("menuitem", { name: "删除卡片" }).click();
+  const dialog = destination.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await thumbs.count(), 5);
+
+  await thumbs.nth(2).click();
+  await thumbs.nth(3).click({ modifiers: ["Shift"] });
+  assert.equal(await selected.count(), 2);
+  await destination.keyboard.press("Backspace");
+  await dialog.getByText("删除这 2 张卡片？").waitFor();
+  await dialog.getByRole("button", { name: "删除" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await headings(), originals);
+  assert.equal(
+    await thumbs.last().evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await until(
+    () => JSON.parse(value("test-10")).slides.length === 3,
+    "batch deletion saved",
+  );
+  await destination.keyboard.press(`${mod}+z`);
+  await thumbs.nth(4).waitFor();
+  await until(
+    () => JSON.parse(value("test-10")).slides.length === 5,
+    "batch undo saved",
+  );
+  await thumbs.nth(3).click();
+  await thumbs.first().click({ modifiers: [mod] });
+  await destination.keyboard.press(`${mod}+c`);
+  await thumbs.last().click();
+  await destination.keyboard.press(`${mod}+v`);
+  await thumbs.nth(6).waitFor();
+  assert.deepEqual((await headings()).slice(-2), ["Heading", "Source card"]);
+  await destination.keyboard.press(`${mod}+a`);
+  assert.equal(await selected.count(), 7);
+  await destination.keyboard.press("Delete");
+  await dialog.getByText("删除后将留下一张新的空白卡片。").waitFor();
+  await dialog.getByRole("button", { name: "删除" }).click();
+  await until(() => {
+    const { slides } = JSON.parse(value("test-10"));
+    return slides.length === 1 && slides[0].content[0].children[0].text === "";
+  }, "deleting all cards persists a blank slide");
+  console.log(
+    "PASS sidebar selection, batch clipboard, duplicate, delete and undo",
+  );
   await source.close();
   await destination.close();
 

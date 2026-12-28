@@ -15,9 +15,9 @@ const { BoxGroupPlugin, BoxItemPlugin } = await load.import(
 );
 const {
   copyPresentationBlocks,
-  copyPresentationSlide,
+  copyPresentationSlides,
   pastePresentationBlocks,
-  readPresentationSlide,
+  readPresentationSlides,
 } = await load.import(
   "@/components/notebook/presentation/editor/utils/presentation-clipboard",
 );
@@ -169,12 +169,12 @@ test("copies a complete editable slide with its settings and fresh IDs on each p
   };
   const original = structuredClone(source);
   const clipboard = createClipboard();
-  copyPresentationSlide(source, clipboard);
+  copyPresentationSlides([source], clipboard);
   source.content[0].children[0].text = "Edited after copying";
 
   const [first, second] = normalizePresentationSlides([
-    readPresentationSlide(clipboard),
-    readPresentationSlide(clipboard),
+    ...readPresentationSlides(clipboard),
+    ...readPresentationSlides(clipboard),
   ]);
   assert.notEqual(first.id, original.id);
   assert.notEqual(first.id, second.id);
@@ -191,23 +191,52 @@ test("copies a complete editable slide with its settings and fresh IDs on each p
   assert.deepEqual(withoutIds(first), withoutIds(original));
 });
 
+test("copies slides in order and rejects an invalid batch as a whole", () => {
+  const clipboard = createClipboard();
+  const source = [
+    { id: "b", content: [paragraph("title", "Second")] },
+    { id: "a", content: [paragraph("title", "First")] },
+  ];
+  copyPresentationSlides(source, clipboard);
+  assert.equal(clipboard.getData("text/plain"), "Second\n\nFirst");
+  const pasted = normalizePresentationSlides(readPresentationSlides(clipboard));
+  assert.deepEqual(
+    pasted.map((s) => s.content[0].children[0].text),
+    ["Second", "First"],
+  );
+  assert.equal(new Set([...source, ...pasted].map((s) => s.id)).size, 4);
+  assert.notEqual(pasted[0].content[0].id, pasted[1].content[0].id);
+
+  for (const invalid of [
+    [],
+    [source[0], null],
+    [source[0], { id: "x", content: [null] }],
+  ]) {
+    clipboard.setData(
+      "application/x-presentation-slide",
+      JSON.stringify(invalid),
+    );
+    assert.equal(readPresentationSlides(clipboard), null);
+  }
+});
+
 test("ordinary text, copied blocks and malformed slide data are not treated as slides", () => {
   const clipboard = createClipboard();
   clipboard.setData("text/plain", '{ "content": [] }');
-  assert.equal(readPresentationSlide(clipboard), null);
+  assert.equal(readPresentationSlides(clipboard), null);
 
   const source = createEditor(boxes);
   blockSelection(source).set("boxes");
   assert.equal(copyPresentationBlocks(source, clipboard), true);
-  assert.equal(readPresentationSlide(clipboard), null);
+  assert.equal(readPresentationSlides(clipboard), null);
 
   clipboard.setData("application/x-presentation-slide", "{");
-  assert.equal(readPresentationSlide(clipboard), null);
+  assert.equal(readPresentationSlides(clipboard), null);
   clipboard.setData(
     "application/x-presentation-slide",
     JSON.stringify({ id: "bad", content: [null] }),
   );
-  assert.equal(readPresentationSlide(clipboard), null);
+  assert.equal(readPresentationSlides(clipboard), null);
 });
 
 test("copies a selected uploaded image into another document without changing its asset URL or crop", () => {

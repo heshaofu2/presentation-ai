@@ -34,43 +34,45 @@ export function useSlideOperations() {
     };
   };
 
-  const addSlide = (
+  const insertSlides = (
     position: InsertPosition,
-    id: string,
-    slide?: PlateSlide,
+    id: string | undefined,
+    additions: PlateSlide[],
   ) => {
-    const newSlide = buildSlide(slide);
     const { slides } = usePresentationState.getState();
+    const index =
+      id === undefined
+        ? slides.length
+        : slides.findIndex((slide) => slide.id === id);
+    if (index < 0 || !additions[0]) return;
+
     const updatedSlides = [...slides];
-    const index = slides.findIndex((slide) => slide.id === id);
-    const insertIndex = position === "before" ? index : index + 1;
-    updatedSlides.splice(insertIndex, 0, newSlide);
+    const insertIndex =
+      id !== undefined && position === "after" ? index + 1 : index;
+    updatedSlides.splice(insertIndex, 0, ...additions);
     setSlides(updatedSlides);
-    setCurrentSlideId(newSlide.id);
+    setCurrentSlideId(additions[0].id);
   };
 
-  const addFirstSlide = (slide?: PlateSlide) => {
-    const newSlide = buildSlide(slide);
+  const addSlide = (position: InsertPosition, id: string, slide?: PlateSlide) =>
+    insertSlides(position, id, [buildSlide(slide)]);
+
+  const addFirstSlide = () => insertSlides("before", undefined, [buildSlide()]);
+
+  const deleteSlides = (ids: string[]) => {
     const { slides } = usePresentationState.getState();
+    const removed = new Set(ids);
+    const index = slides.findIndex((slide) => removed.has(slide.id));
+    if (index < 0) return;
 
-    if (slides.length === 0) {
-      setSlides([newSlide]);
-      setCurrentSlideId(newSlide.id);
-      return;
-    }
-
-    const updatedSlides = [...slides, newSlide];
-    setSlides(updatedSlides);
-    setCurrentSlideId(newSlide.id);
+    const remaining = slides.filter((slide) => !removed.has(slide.id));
+    // The autosave and hydration paths treat an empty array as an unloaded deck.
+    if (!remaining.length) remaining.push(buildSlide());
+    const next = remaining[index] ?? remaining[remaining.length - 1]!;
+    setSlides(remaining);
+    setCurrentSlideId(next.id);
+    return next.id;
   };
 
-  const deleteSlide = (id: string) => {
-    const { slides } = usePresentationState.getState();
-    const updatedSlides = [...slides];
-    const index = updatedSlides.findIndex((slide) => slide.id === id);
-    updatedSlides.splice(index, 1);
-    setSlides(updatedSlides);
-  };
-
-  return { addSlide, addFirstSlide, deleteSlide };
+  return { addSlide, addFirstSlide, insertSlides, deleteSlides };
 }
