@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations, useLocale } from "next-intl";
 import { Excalidraw, exportToBlob } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type {
@@ -25,6 +26,9 @@ export default function CanvasEditor({
   onSave: (scene: CanvasScene, url: string) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations("editor");
+  const locale = useLocale();
+  const errors = useTranslations("canvasErrors");
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [files, setFiles] = useState<BinaryFiles | null>(null);
   const [error, setError] = useState("");
@@ -39,13 +43,13 @@ export default function CanvasEditor({
         if (active) setFiles(result);
       },
       () => {
-        if (active) setError("画布图片加载失败。");
+        if (active) setError(t("couldNotLoadACanvasImage"));
       },
     );
     return () => {
       active = false;
     };
-  }, [scene, attempt]);
+  }, [scene, attempt, t]);
 
   async function save() {
     if (!api || saving) return;
@@ -81,7 +85,9 @@ export default function CanvasEditor({
       onSave({ elements, appState, files: refs }, url);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "画布保存失败，请重试。",
+        cause instanceof Error && errors.has(cause.message)
+          ? errors(cause.message)
+          : t("couldNotSaveTheCanvasTryAgain"),
       );
     } finally {
       setSaving(false);
@@ -91,7 +97,7 @@ export default function CanvasEditor({
   return (
     <>
       <div className="flex items-center gap-3 border-b px-4 py-2">
-        <span className="mr-auto font-medium">自由画布</span>
+        <span className="mr-auto font-medium">{t("freehandCanvas")}</span>
         {error && (
           <span role="alert" className="text-sm text-destructive">
             {error}
@@ -99,14 +105,14 @@ export default function CanvasEditor({
         )}
         {error && !files && (
           <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-            重新加载
+            {t("reload")}
           </Button>
         )}
         <Button variant="ghost" disabled={saving} onClick={onCancel}>
-          取消
+          {t("cancel")}
         </Button>
         <Button disabled={!api || saving} onClick={save}>
-          {saving ? "保存中…" : "完成"}
+          {saving ? t("saving") : t("done")}
         </Button>
       </div>
       <div className="min-h-0 flex-1" inert={saving}>
@@ -119,7 +125,7 @@ export default function CanvasEditor({
               scrollToContent: true,
             }}
             excalidrawAPI={setApi}
-            langCode="zh-CN"
+            langCode={locale}
             autoFocus
             handleKeyboardGlobally={false}
           />

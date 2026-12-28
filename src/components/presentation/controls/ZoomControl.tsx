@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ const ZOOM_LEVELS = [
 ];
 
 export function ZoomControl() {
+  const t = useTranslations("editor");
   const zoomLevel = usePresentationState((s) => s.zoomLevel);
   const setZoomLevel = usePresentationState((s) => s.setZoomLevel);
 
@@ -60,7 +62,7 @@ export function ZoomControl() {
           className="flex items-center justify-between"
           onClick={() => setZoomLevel(1)}
         >
-          <span>Fit</span>
+          <span>{t("fit")}</span>
           {zoomLevel === 1 && <Check className="size-4" />}
         </DropdownMenuItem>
       </DropdownMenuContent>

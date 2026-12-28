@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
 import { GripVertical } from "lucide-react";
 import { useEditorRef } from "platejs/react";
@@ -31,7 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { ChartPreview } from "./ChartPreview";
-import { chartItems, type PaletteItem } from "./elements";
+import { chartItems as buildCharts, usePaletteItems, type PaletteItem } from "./elements";
 import { PanelSearchFilter } from "./PanelSearchFilter";
 import { matchesPanelSearch } from "./PanelSearchFilter";
 
@@ -88,6 +89,7 @@ function getChartFilterValue(item: PaletteItem): string {
 }
 
 export function ChartPanel({ isLoaded }: { isLoaded: boolean }) {
+  const chartItems = usePaletteItems(buildCharts);
   const paletteDropTarget = usePresentationState((s) => s.paletteDropTarget);
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
   const setPaletteDropTarget = usePresentationState(
@@ -166,6 +168,7 @@ function TrackedChartPanel({
     (s) => s.setPaletteDropTarget,
   );
   const updateSlide = usePresentationState((s) => s.updateSlide);
+  const chartItems = usePaletteItems(buildCharts);
   const slides = usePresentationState((s) => s.slides);
   const editor = useEditorRef<MyEditor>(paletteDropTarget.editorId);
 
@@ -276,10 +279,12 @@ function ChartPanelContent({
   insertFocusedItem?: (item: PaletteItem) => void;
   replaceTrackedDrop?: (item: PaletteItem) => void;
 }) {
+  const t = useTranslations("charts");
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
   const [searchQuery, setSearchQuery] = useState("");
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const applyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chartItems = usePaletteItems(buildCharts);
   const filteredChartItems = useMemo(
     () =>
       chartItems.filter((item) => {
@@ -291,7 +296,7 @@ function ChartPanelContent({
           category,
         ]);
       }),
-    [searchQuery],
+    [chartItems, searchQuery],
   );
 
   const focusCard = useCallback((index: number) => {
@@ -441,7 +446,7 @@ function ChartPanelContent({
     <div className="flex h-full flex-col overflow-hidden">
       <PanelSearchFilter
         onQueryChange={setSearchQuery}
-        placeholder="Search charts..."
+        placeholder={t("searchCharts")}
         query={searchQuery}
       />
       <div className="scrollbar-thin flex-1 overflow-y-auto px-4 scrollbar-thumb-primary scrollbar-track-transparent">
@@ -464,7 +469,7 @@ function ChartPanelContent({
           </div>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No charts match your search.
+            {t("noChartsMatchYourSearch")}
           </div>
         )}
       </div>

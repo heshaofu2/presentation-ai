@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { LineHeightPlugin } from "@platejs/basic-styles/react";
 import {
   DropdownMenuItemIndicator,
@@ -19,6 +20,7 @@ import {
 import { ToolbarButton } from "./toolbar";
 
 export function LineHeightToolbarButton(props: DropdownMenuProps) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const { defaultNodeValue, validNodeValues: values = [] } =
     editor.getInjectProps(LineHeightPlugin);
@@ -33,7 +35,7 @@ export function LineHeightToolbarButton(props: DropdownMenuProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Line height" isDropdown>
+        <ToolbarButton pressed={open} tooltip={t("lineHeight")} isDropdown>
           <WrapText />
         </ToolbarButton>
       </DropdownMenuTrigger>

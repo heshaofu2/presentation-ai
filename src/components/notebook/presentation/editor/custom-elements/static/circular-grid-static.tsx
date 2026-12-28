@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ const ITEM_COLUMN_GAP_PX = 160;
 const ITEM_ROW_GAP_PX = 56;
 
 export default function CircularGridStatic(props: SlateElementProps) {
+  const t = useTranslations("editor");
   const element = props.element as TCircularGridGroupElement &
     StaticDiagramElement;
   const alignment = element.alignment ?? "center";
@@ -108,7 +110,7 @@ export default function CircularGridStatic(props: SlateElementProps) {
                     ),
                   }}
                 >
-                  {element.centerText ?? "Smart Diagram"}
+                  {element.centerText ?? t("smartDiagram")}
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DndPlugin } from "@platejs/dnd";
 import { expandListItemsWithChildren } from "@platejs/list";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
@@ -674,6 +675,7 @@ const DragHandle = React.memo(function DragHandle({
   resetPreview: () => void;
   setPreviewTop: (top: number) => void;
 }) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const element = useElement();
 
@@ -847,7 +849,7 @@ const DragHandle = React.memo(function DragHandle({
           </span>
         </div>
       </TooltipTrigger>
-      <TooltipContent>Hold and drag to move, or click to edit</TooltipContent>
+      <TooltipContent>{t("holdAndDragToMoveOrClickTo")}</TooltipContent>
     </Tooltip>
   );
 });

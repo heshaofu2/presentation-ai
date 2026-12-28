@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -70,6 +72,8 @@ const TAB_OPTIONS: {
 ];
 
 export function PresentationImageEditorPanel() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("media");
   const aiEnabled = useSession().data?.user.aiEnabled;
   const presentationImageEditorInitialMode = usePresentationState(
     (s) => s.presentationImageEditorInitialMode,
@@ -136,7 +140,7 @@ export function PresentationImageEditorPanel() {
   const { uploadFile, isUploading, progress } = useUploadFile({
     onUploadComplete: (file) => {
       if (!file.ufsUrl) {
-        toast.error("Uploaded image URL was not returned");
+        toast.error(t("uploadedImageURLWasNotReturned"));
         return;
       }
 
@@ -164,7 +168,7 @@ export function PresentationImageEditorPanel() {
       });
     },
     onUploadError: (error) => {
-      toast.error("Failed to upload image");
+      toast.error(t("failedToUploadImage"));
       console.error(error);
     },
   });
@@ -276,7 +280,7 @@ export function PresentationImageEditorPanel() {
             onClick={() => setIsCropModalOpen(true)}
           >
             <Scissors className="size-4" />
-            Crop
+            {t("crop")}
           </Button>
         </div>
       </div>
@@ -289,9 +293,9 @@ export function PresentationImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Generate Image</h3>
+              <h3 className="leading-none font-medium">{t("generateImage")}</h3>
               <p className="text-sm text-muted-foreground">
-                Create unique images using AI.
+                {t("createUniqueImagesUsingAI")}
               </p>
             </div>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-6">
@@ -310,9 +314,9 @@ export function PresentationImageEditorPanel() {
           <div className="flex h-full flex-col">
             <div className="flex flex-none items-start justify-between gap-3 px-6 py-4">
               <div className="min-w-0 space-y-1">
-                <h3 className="leading-none font-medium">Uploaded Images</h3>
+                <h3 className="leading-none font-medium">{t("uploadedImages")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Select from your uploaded images.
+                  {t("selectFromYourUploadedImages")}
                 </p>
               </div>
               <Button
@@ -330,7 +334,7 @@ export function PresentationImageEditorPanel() {
                 ) : (
                   <>
                     <Upload className="size-4" />
-                    Upload
+                    {t("upload")}
                   </>
                 )}
               </Button>
@@ -348,9 +352,9 @@ export function PresentationImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Generated Images</h3>
+              <h3 className="leading-none font-medium">{t("generatedImages")}</h3>
               <p className="text-sm text-muted-foreground">
-                Select from your AI-generated images.
+                {t("selectFromYourAIGeneratedImages")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -366,9 +370,9 @@ export function PresentationImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Search Images</h3>
+              <h3 className="leading-none font-medium">{t("searchImages")}</h3>
               <p className="text-sm text-muted-foreground">
-                Find images from Unsplash, Pixabay, or live web results.
+                {t("findImagesFromUnsplashPixabayOrLiveWeb")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -388,9 +392,9 @@ export function PresentationImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Search GIFs</h3>
+              <h3 className="leading-none font-medium">{t("searchGIFs")}</h3>
               <p className="text-sm text-muted-foreground">
-                Find animated GIFs from Giphy.
+                {t("findAnimatedGIFsFromGiphy")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -410,7 +414,7 @@ export function PresentationImageEditorPanel() {
     <div className="flex size-full flex-col border-l bg-background">
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-2">
-        <h2 className="text-sm font-semibold">Image Editor</h2>
+        <h2 className="text-sm font-semibold">{t("imageEditor")}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -423,7 +427,7 @@ export function PresentationImageEditorPanel() {
 
       {/* Hidden file input */}
       <input
-        aria-label="presentation image editor panel control"
+        aria-label={t("presentationImageEditorPanelControl")}
         ref={fileInputRef}
         type="file"
         accept="image/*"
@@ -439,7 +443,7 @@ export function PresentationImageEditorPanel() {
               {currentTab && (
                 <div className="flex items-center gap-2">
                   {currentTab.icon}
-                  <span>{currentTab.label}</span>
+                  <span>{optionLabel(currentTab.label)}</span>
                 </div>
               )}
             </SelectValue>
@@ -453,7 +457,7 @@ export function PresentationImageEditorPanel() {
               >
                 <div className="flex items-center gap-2">
                   {tab.icon}
-                  <span>{tab.label}</span>
+                  <span>{optionLabel(tab.label)}</span>
                 </div>
               </SelectItem>
             ))}

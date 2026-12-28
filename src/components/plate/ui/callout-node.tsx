@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useBlockSelected } from "@platejs/selection/react";
 import { TextApi } from "platejs";
 import { PlateElement, useReadOnly } from "platejs/react";
@@ -47,12 +48,13 @@ export function CalloutElement({
   className,
   ...props
 }: React.ComponentProps<typeof PlateElement>) {
+  const t = useTranslations("format");
   const isBlockSelected = useBlockSelected();
   const readOnly = useReadOnly();
   const isEmpty = props.element.children.every((child) =>
     TextApi.isText(child) ? child.text === "" : props.editor.api.isEmpty(child),
   );
-  const bodyPlaceholder = !readOnly && isEmpty ? "Add text…" : undefined;
+  const bodyPlaceholder = !readOnly && isEmpty ? t("addText") : undefined;
   const elementData = getCalloutElementData(props.element);
   const variant = getCalloutVariant(elementData.variant);
   const variantConfig = CALLOUT_VARIANTS[variant];

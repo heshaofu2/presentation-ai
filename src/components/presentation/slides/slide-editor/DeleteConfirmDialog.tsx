@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,27 +26,28 @@ export function DeleteConfirmDialog({
   onConfirm,
   count = 1,
 }: DeleteConfirmDialogProps) {
+  const t = useTranslations("editor");
   const deletesAll = usePresentationState((s) => s.slides.length === count);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            删除{count > 1 ? `这 ${count} 张` : "这张"}卡片？
+            {t("deleteCardsTitle", { count })}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {deletesAll
-              ? "删除后将留下一张新的空白卡片。"
-              : "确认后将从当前文稿中移除所选卡片。"}
+              ? t("deleteAllHint")
+              : t("deleteCardsHint")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            删除
+            {t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

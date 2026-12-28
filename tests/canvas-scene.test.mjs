@@ -18,7 +18,7 @@ test("reused image references survive a scene edit without duplicate or unused a
 });
 
 test("a missing pasted image prevents committing an incomplete scene", async () => {
-  await assert.rejects(saveCanvasFiles([{ type: "image", fileId: "photo" }], {}, []), /未加载/);
+  await assert.rejects(saveCanvasFiles([{ type: "image", fileId: "photo" }], {}, []), /missing/);
 });
 
 test("browser uploads reject storage failures and can be retried", async t => {
@@ -31,6 +31,6 @@ test("browser uploads reject storage failures and can be retried", async t => {
     return Response.json({ url: "/stored-preview" });
   });
   post.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
-  await assert.rejects(uploadCanvasImage(image), /重试/);
+  await assert.rejects(uploadCanvasImage(image), /saveFailed/);
   assert.equal(await uploadCanvasImage(image), "/stored-preview");
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   closestCenter,
   DndContext,
@@ -68,6 +69,7 @@ function SlideSidebarBase({
   variant = "docked",
   className,
 }: SlideSidebarProps) {
+  const t = useTranslations("editor");
   const { slideIds, handleDragEnd, scrollToSlide } = usePresentationSlides();
   const slidesCount = slideIds.length;
   const stateCurrentSlideId = usePresentationState((s) => s.currentSlideId);
@@ -272,7 +274,7 @@ function SlideSidebarBase({
       ref={slideListRef}
       data-slide-sidebar=""
       tabIndex={slidesCount === 0 && canEdit ? 0 : undefined}
-      aria-label="幻灯片"
+      aria-label={t("slides")}
       onClick={handleSlideClick}
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
@@ -293,7 +295,7 @@ function SlideSidebarBase({
         {!isSheetVariant && (
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">
-              {selectedIds.length > 1 ? `已选 ${selectedIds.length} 张` : "幻灯片"}
+              {selectedIds.length > 1 ? t("slidesSelected", { count: selectedIds.length }) : t("slides")}
             </h2>
 
             <Button
@@ -393,7 +395,7 @@ function SlideSidebarBase({
             <button
               onClick={() => setIsSidebarCollapsed(false)}
               className="rounded-2xl border border-border/70 bg-background/95 px-3 py-4 shadow-lg backdrop-blur"
-              aria-label="Open slides sidebar"
+              aria-label={t("openSlidesSidebar")}
             >
               <PanelLeftOpen className="size-5 text-primary" />
             </button>
@@ -408,7 +410,7 @@ function SlideSidebarBase({
           >
             <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
               <h2 className="text-sm font-semibold">
-                幻灯片
+                {t("slides")}
               </h2>
               <Button
                 onClick={() => setIsSidebarCollapsed(true)}
@@ -523,6 +525,7 @@ const MemoPreviewItem = React.memo(
     containerWidth?: number;
     canReorder: boolean;
   }) {
+    const t = useTranslations("editor");
     // Each item fetches its own slide - stable reference unless THIS slide changes
     const slide = usePresentationState((s) =>
       s.slides.find((slide) => slide.id === slideId),
@@ -562,7 +565,7 @@ const MemoPreviewItem = React.memo(
         isActive={isActive}
         data-dragging={isDragging || undefined}
         aria-pressed={isSelected}
-        title={canReorder ? "按住 Ctrl 或 ⌘ 点选多张，按住 Shift 连选" : undefined}
+        title={canReorder ? t("multiSelectHint") : undefined}
         widthSize={(slide.width ?? "M") as "S" | "M" | "L"}
         formatCategory={slide.formatCategory ?? "presentation"}
         aspectRatio={

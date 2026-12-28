@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Baseline, PaintBucket, RotateCcw } from "lucide-react";
 import { KEYS } from "platejs";
 
@@ -27,6 +28,7 @@ function isHexColor(value: string) {
 }
 
 export function ColorControl() {
+  const t = useTranslations("editor");
   const {
     element,
     elementType,
@@ -62,7 +64,7 @@ export function ColorControl() {
             handleNodePropertyUpdate("backgroundColor", color);
           }}
         >
-          <ToolbarButton tooltip="Choose Background Color" size="sm">
+          <ToolbarButton tooltip={t("chooseBackgroundColor")} size="sm">
             <PaintBucket className="size-4" />
           </ToolbarButton>
         </ColorPicker>
@@ -73,7 +75,7 @@ export function ColorControl() {
           onClick={() => {
             handleNodePropertyUpdate("backgroundColor", undefined);
           }}
-          tooltip="Reset Background Color"
+          tooltip={t("resetBackgroundColor")}
           size="sm"
           className="gap-1"
         >
@@ -87,7 +89,7 @@ export function ColorControl() {
           handleNodePropertyUpdate(colorProperty, color);
         }}
       >
-        <ToolbarButton tooltip="Choose Color" size="sm">
+        <ToolbarButton tooltip={t("chooseColor")} size="sm">
           {shouldShowBackgroundColor ? (
             <Baseline className="size-4" />
           ) : (
@@ -107,7 +109,7 @@ export function ColorControl() {
               handleNodePropertyUpdate("color", undefined);
             }
           }}
-          tooltip="Reset Color"
+          tooltip={t("resetColor")}
           size="sm"
           className="gap-1"
         >

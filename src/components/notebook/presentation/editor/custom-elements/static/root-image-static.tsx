@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/performance/noImgElement: This is a valid use case */
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -20,6 +21,7 @@ export default function RootImageStatic({
   layoutType,
   slideId,
 }: RootImageProps) {
+  const t = useTranslations("editor");
   const isSideLayout = layoutType === "left" || layoutType === "right";
   const rootImageGeneration = usePresentationState(
     (s) => s.rootImageGeneration,
@@ -71,10 +73,10 @@ export default function RootImageStatic({
             <Spinner className="size-8" />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Generating root image
+                {t("generatingRootImage")}
               </p>
               <p className="text-xs text-muted-foreground">
-                This can take a moment.
+                {t("thisCanTakeAMoment")}
               </p>
             </div>
           </div>

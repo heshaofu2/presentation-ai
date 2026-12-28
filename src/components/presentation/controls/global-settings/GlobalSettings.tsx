@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ImageIcon, LayoutGridIcon, Settings, TypeIcon, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { TypographySizeSection } from "./sections/TypographySizeSection";
 import { WidthSection } from "./sections/WidthSection";
 
 export function GlobalSettings() {
+  const t = useTranslations("editor");
   const setActiveRightPanel = usePresentationState(
     (s) => s.setActiveRightPanel,
   );
@@ -25,7 +27,7 @@ export function GlobalSettings() {
       <div className="flex items-center justify-between border-b p-3 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
         <div className="flex items-center gap-2">
           <Settings className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold tracking-wide">Page Setup</h2>
+          <h2 className="text-sm font-semibold tracking-wide">{t("pageSetup")}</h2>
         </div>
         <Button
           variant="ghost"
@@ -43,15 +45,15 @@ export function GlobalSettings() {
           <TabsList className="w-full">
             <TabsTrigger value="cards" className="flex-1 gap-1.5">
               <LayoutGridIcon className="size-4" />
-              Cards
+              {t("cards")}
             </TabsTrigger>
             <TabsTrigger value="theme" className="flex-1 gap-1.5">
               <TypeIcon className="size-4" />
-              Theme
+              {t("theme")}
             </TabsTrigger>
             <TabsTrigger value="background" className="flex-1 gap-1.5">
               <ImageIcon className="size-4" />
-              Background
+              {t("background")}
             </TabsTrigger>
           </TabsList>
 

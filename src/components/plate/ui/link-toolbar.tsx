@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   flip,
   offset,
@@ -57,6 +58,7 @@ export function LinkFloatingToolbar({
 }: {
   state?: LinkFloatingToolbarState;
 }) {
+  const t = useTranslations("format");
   const activeCommentId = usePluginOption({ key: KEYS.comment }, "activeId");
   const activeSuggestionId = usePluginOption(
     { key: KEYS.suggestion },
@@ -130,7 +132,7 @@ export function LinkFloatingToolbar({
 
         <FloatingLinkUrlInput
           className={inputVariants()}
-          placeholder="Paste link"
+          placeholder={t("pasteLink")}
           data-plate-focus
         />
       </div>
@@ -141,7 +143,7 @@ export function LinkFloatingToolbar({
         </div>
         <input
           className={inputVariants()}
-          placeholder="Text to display"
+          placeholder={t("textToDisplay")}
           data-plate-focus
           {...textInputProps}
         />
@@ -158,7 +160,7 @@ export function LinkFloatingToolbar({
         type="button"
         {...editButtonProps}
       >
-        Edit link
+        {t("editLink")}
       </button>
 
       <Separator orientation="vertical" />
@@ -204,6 +206,7 @@ export function LinkFloatingToolbar({
 }
 
 function LinkOpenButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const selection = useEditorSelection();
 
@@ -228,7 +231,7 @@ function LinkOpenButton() {
       onMouseOver={(e) => {
         e.stopPropagation();
       }}
-      aria-label="Open link in a new tab"
+      aria-label={t("openLinkInANewTab")}
       target="_blank"
     >
       <ExternalLink width={18} />

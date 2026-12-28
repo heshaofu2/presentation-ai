@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { productName } from "@/config/brand";
 import { signOut, useSession } from "next-auth/react";
 import { CircleUserRound } from "lucide-react";
@@ -15,13 +16,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function AccountMenu() {
+  const t = useTranslations("account");
   const { data } = useSession();
   if (!data?.user) return null;
   const user = data.user;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="个人账号">
+        <Button variant="ghost" size="icon" aria-label={t("account")}>
           <CircleUserRound className="size-5" />
         </Button>
       </DropdownMenuTrigger>
@@ -29,14 +31,14 @@ export function AccountMenu() {
         <DropdownMenuLabel>{user.maskedPhone || user.email || productName}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/presentation/account">账号设置</Link>
+          <Link href="/presentation/account">{t("accountSettings")}</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/presentation/cli">Skill 导入密钥</Link>
+          <Link href="/presentation/cli">{t("skillImportToken")}</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut({ redirectTo: "/auth/signin" })}>
-          退出登录
+          {t("signOut2")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

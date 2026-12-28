@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link, Link2Off, Trash2 } from "lucide-react";
 import { type TElement } from "platejs";
 
@@ -20,6 +21,7 @@ import { FLOATING_TOOLBAR_IGNORE_CLASS } from "./toolbar-interaction";
 import { useToolbarContext } from "./ToolbarContext";
 
 export function EmbedControls() {
+  const t = useTranslations("editor");
   const { editor, element, handleNodePropertyUpdate, isMediaEmbedElement } =
     useToolbarContext();
 
@@ -63,7 +65,7 @@ export function EmbedControls() {
           <SelectTrigger
             className={`${FLOATING_TOOLBAR_IGNORE_CLASS} h-8 w-34 border-none bg-transparent px-2 text-xs shadow-none`}
           >
-            <SelectValue placeholder="Provider" />
+            <SelectValue placeholder={t("provider")} />
           </SelectTrigger>
           <SelectContent className={FLOATING_TOOLBAR_IGNORE_CLASS}>
             {embedTypes.map(({ type, config }) => (
@@ -78,7 +80,7 @@ export function EmbedControls() {
           disabled={!url.trim()}
           onClick={normalizeUrl}
           size="sm"
-          tooltip="Normalize Embed Link"
+          tooltip={t("normalizeEmbedLink")}
         >
           <Link className="size-4" />
         </ToolbarButton>
@@ -87,7 +89,7 @@ export function EmbedControls() {
           disabled={!url.trim()}
           onClick={removeUrl}
           size="sm"
-          tooltip="Remove Embed Link"
+          tooltip={t("removeEmbedLink")}
         >
           <Link2Off className="size-4" />
         </ToolbarButton>
@@ -97,7 +99,7 @@ export function EmbedControls() {
         <ToolbarButton
           onClick={deleteEmbed}
           size="sm"
-          tooltip="Delete Embed"
+          tooltip={t("deleteEmbed")}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="size-4" />

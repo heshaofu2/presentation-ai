@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Ban, ImageIcon, PaintBucket, Palette } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -23,6 +24,7 @@ export function CompactBackgroundSelector({
   value,
   onChange,
 }: CompactBackgroundSelectorProps) {
+  const t = useTranslations("theme");
   // Determine current background type
   const derivedType: BackgroundType = useMemo(() => {
     if (!value || !value.type) return "none";
@@ -86,31 +88,31 @@ export function CompactBackgroundSelector({
         onValueChange={(v) => handleTypeChange(v as BackgroundType)}
       >
         <SelectTrigger className="h-10 w-full border-input bg-background">
-          <SelectValue placeholder="Select background type" />
+          <SelectValue placeholder={t("selectBackgroundType")} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="none">
             <div className="flex items-center gap-2">
               <Ban className="size-4 text-muted-foreground" />
-              <span>None</span>
+              <span>{t("none")}</span>
             </div>
           </SelectItem>
           <SelectItem value="solid">
             <div className="flex items-center gap-2">
               <PaintBucket className="size-4 text-muted-foreground" />
-              <span>Solid Color</span>
+              <span>{t("solidColor")}</span>
             </div>
           </SelectItem>
           <SelectItem value="gradient">
             <div className="flex items-center gap-2">
               <Palette className="size-4 text-muted-foreground" />
-              <span>Gradient</span>
+              <span>{t("gradient")}</span>
             </div>
           </SelectItem>
           <SelectItem value="image">
             <div className="flex items-center gap-2">
               <ImageIcon className="size-4 text-muted-foreground" />
-              <span>Image</span>
+              <span>{t("image")}</span>
             </div>
           </SelectItem>
         </SelectContent>

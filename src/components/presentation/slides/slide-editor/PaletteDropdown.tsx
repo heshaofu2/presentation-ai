@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   AlignCenter,
   ArrowDown,
@@ -24,6 +25,7 @@ import { useSlideEditorContext } from "./SlideEditorContext";
 import { layoutMap } from "./types";
 
 export function PaletteDropdown() {
+  const t = useTranslations("editor");
   const {
     selectedLayout,
     currentSlide,
@@ -156,7 +158,7 @@ export function PaletteDropdown() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Palette className="size-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Card color</span>
+              <span className="text-sm font-medium">{t("cardColor")}</span>
             </div>
             <ColorPicker
               value={
@@ -174,7 +176,7 @@ export function PaletteDropdown() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <AlignCenter className="size-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Content alignment</span>
+              <span className="text-sm font-medium">{t("contentAlignment2")}</span>
             </div>
             <div className="flex gap-1">
               {[
@@ -183,7 +185,7 @@ export function PaletteDropdown() {
                 { value: "end" as const, icon: ArrowDown },
               ].map((item) => (
                 <button
-                  aria-label="palette dropdown control"
+                  aria-label={t("paletteDropdownControl")}
                   type="button"
                   key={item.value}
                   onClick={() => updateSlide({ alignment: item.value })}
@@ -206,7 +208,7 @@ export function PaletteDropdown() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Maximize2 className="size-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Card width</span>
+              <span className="text-sm font-medium">{t("cardWidth2")}</span>
             </div>
             <div className="flex gap-1">
               {(["M", "L"] as const).map((size) => (
@@ -232,7 +234,7 @@ export function PaletteDropdown() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ImageIcon className="size-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Image</span>
+            <span className="text-sm font-medium">{t("image")}</span>
           </div>
           <Button
             variant="outline"
@@ -240,7 +242,7 @@ export function PaletteDropdown() {
             className="border-primary text-primary hover:bg-primary/10"
             onClick={handleImageEdit}
           >
-            {hasRootImage ? "Edit" : "+ Add"}
+            {hasRootImage ? t("edit") : "+ Add"}
           </Button>
         </div>
       </DropdownMenuContent>

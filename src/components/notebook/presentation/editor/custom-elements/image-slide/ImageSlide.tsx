@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK, type ElementDragItemNode } from "@platejs/dnd";
 import {
   Copy,
@@ -42,6 +43,7 @@ interface ImageSlideProps {
 }
 
 export default function ImageSlide({ image, slideId }: ImageSlideProps) {
+  const t = useTranslations("media");
   const slides = usePresentationState((s) => s.slides);
   const setSlides = usePresentationState((s) => s.setSlides);
   const setCurrentSlide = usePresentationState((s) => s.setCurrentSlideId);
@@ -71,13 +73,13 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
     switch (action) {
       case "copy":
         if (computedImageUrl && !image.embedType) {
-          void copyPresentationImage({ ...image, url: computedImageUrl });
+          void copyPresentationImage({ ...image, url: computedImageUrl }, t);
         }
         break;
       case "copyAddress":
         if (computedImageUrl) {
           navigator.clipboard.writeText(computedImageUrl);
-          toast("Image address copied to clipboard");
+          toast(t("imageAddressCopiedToClipboard"));
         }
         break;
       case "openNewTab":
@@ -136,13 +138,13 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
           return slide;
         });
         setSlides(updatedSlides);
-        toast("Converted to slide");
+        toast(t("convertedToSlide"));
         break;
       case "removeSlide":
         // Remove this slide entirely
         const filteredSlides = slides.filter((slide) => slide.id !== slideId);
         setSlides(filteredSlides);
-        toast("Slide removed");
+        toast(t("slideRemoved"));
         break;
       default:
         console.log(`Action: ${action}`);
@@ -180,7 +182,7 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
       // Get the dropped element from dragItem
       const droppedElement = dragItem.element;
       if (!droppedElement) {
-        toast.error("Could not get dropped element");
+        toast.error(t("couldNotGetDroppedElement"));
         return;
       }
 
@@ -193,7 +195,7 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
         layoutType: "background",
         content: content as PlateSlide["content"],
       });
-      toast.success("Element added to slide");
+      toast.success(t("elementAddedToSlide"));
     },
   });
 
@@ -232,10 +234,10 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
                 <Spinner className="size-8" />
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-foreground">
-                    Generating image
+                    {t("generatingImage")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    This can take a moment.
+                    {t("thisCanTakeAMoment")}
                   </p>
                 </div>
               </div>
@@ -258,8 +260,8 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
               <div className="flex items-center justify-center text-muted-foreground">
                 <span>
                   {computedGen?.status === "error"
-                    ? "Image not found"
-                    : "No image"}
+                    ? t("imageNotFound")
+                    : t("noImage")}
                 </span>
               </div>
             )}
@@ -268,7 +270,7 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
               <div className="absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-primary bg-primary/20">
                 <div className="rounded-md bg-background/90 px-4 py-2 shadow-lg">
                   <span className="text-sm font-medium text-primary">
-                    Drop to add element
+                    {t("dropToAddElement")}
                   </span>
                 </div>
               </div>
@@ -279,36 +281,36 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
           {computedImageUrl && !image.embedType && (
             <ContextMenuItem onSelect={() => handleAction("copy")}>
               <Copy className="mr-2 size-4" />
-              Copy image
+              {t("copyImage")}
             </ContextMenuItem>
           )}
           <ContextMenuItem onClick={() => handleAction("copyAddress")}>
             <Link2 className="mr-2 size-4" />
-            Copy image address
+            {t("copyImageAddress")}
           </ContextMenuItem>
           <ContextMenuItem onClick={() => handleAction("openNewTab")}>
             <ExternalLink className="mr-2 size-4" />
-            Open image in new tab
+            {t("openImageInNewTab")}
           </ContextMenuItem>
           <ContextMenuItem onClick={() => handleAction("download")}>
             <Download className="mr-2 size-4" />
-            Download image
+            {t("downloadImage")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={() => handleAction("replace")}>
             <Edit className="mr-2 size-4" />
-            Replace image…
+            {t("replaceImage")}
           </ContextMenuItem>
           <ContextMenuItem onClick={() => handleAction("fit")}>
             <Maximize2 className="mr-2 size-4" />
             {image.cropSettings?.objectFit === "contain"
-              ? "Cover Image"
-              : "Fit Image"}
+              ? t("coverImage")
+              : t("fitImage")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={() => handleAction("convertToSlide")}>
             <FileText className="mr-2 size-4" />
-            Convert to slide
+            {t("convertToSlide")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
@@ -316,7 +318,7 @@ export default function ImageSlide({ image, slideId }: ImageSlideProps) {
             className="text-red-500 focus:bg-red-50 focus:text-red-500"
           >
             <Trash2 className="mr-2 size-4" />
-            Remove slide
+            {t("removeSlide")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

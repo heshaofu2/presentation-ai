@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { generationLanguage } from "@/i18n/locale";
 import { openSaveSession } from "@/lib/presentation/save-client";
 import {
   createBlankPresentation,
@@ -37,6 +39,7 @@ export function PresentationMenu({
 }: {
   readOnly?: boolean;
 }) {
+  const t = useTranslations("editor");
   const currentPresentationId = usePresentationState(
     (state) => state.currentPresentationId,
   );
@@ -50,6 +53,7 @@ export function PresentationMenu({
   const redo = usePresentationHistoryState((state) => state.redo);
   const canUndo = usePresentationHistoryState((state) => state.canUndo);
   const canRedo = usePresentationHistoryState((state) => state.canRedo);
+  const locale = useLocale();
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -57,7 +61,7 @@ export function PresentationMenu({
     useMutation({
       mutationFn: async () => {
         if (!currentPresentationId) {
-          toast.error("Current presentation is not available");
+          toast.error(t("currentPresentationIsNotAvailable"));
           throw new Error("CURRENT_PRESENTATION_ID_MISSING");
         }
 
@@ -71,10 +75,10 @@ export function PresentationMenu({
           return;
         }
 
-        toast.error(data.message);
+        toast.error(t("failedToDuplicatePresentation"));
       },
       onError: () => {
-        toast.error("Failed to duplicate presentation");
+        toast.error(t("failedToDuplicatePresentation"));
       },
     });
 
@@ -84,10 +88,10 @@ export function PresentationMenu({
   } = useMutation({
     mutationFn: async () => {
       const theme = usePresentationState.getState().theme;
-      const language = usePresentationState.getState().language;
+      const language = generationLanguage(locale);
 
       return createBlankPresentation(
-        "Untitled Presentation",
+        t("untitledPresentation"),
         theme ??
           (localStorage.getItem("theme") === "dark" ? "ebony" : "mystique"),
         language,
@@ -101,10 +105,10 @@ export function PresentationMenu({
         return;
       }
 
-      toast.error(data.message);
+      toast.error(t("failedToCreatePresentation"));
     },
     onError: () => {
-      toast.error("Failed to create presentation");
+      toast.error(t("failedToCreatePresentation"));
     },
   });
 
@@ -123,7 +127,7 @@ export function PresentationMenu({
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Open presentation menu"
+          aria-label={t("openPresentationMenu")}
           className="rounded-full"
         >
           <Menu className="h-5 w-5" />
@@ -131,7 +135,7 @@ export function PresentationMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 p-2">
         <div className="px-2 py-1.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-          File
+          {t("file")}
         </div>
         <DropdownMenuItem
           disabled={isCreatingBlank}
@@ -139,12 +143,12 @@ export function PresentationMenu({
           className="rounded-md"
         >
           <Plus className="mr-2 h-4 w-4" />
-          New Presentation
+          {t("newPresentation")}
         </DropdownMenuItem>
         {!readOnly ? (
           <DropdownMenuItem onClick={focusTitleInput} className="rounded-md">
             <FileEdit className="mr-2 h-4 w-4" />
-            Rename
+            {t("rename")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
@@ -153,14 +157,14 @@ export function PresentationMenu({
           className="rounded-md"
         >
           <Copy className="mr-2 h-4 w-4" />
-          {readOnly ? "Clone to My Account" : "Duplicate"}
+          {readOnly ? t("cloneToMyAccount") : t("duplicate")}
         </DropdownMenuItem>
 
         {!readOnly ? (
           <>
             <DropdownMenuSeparator />
             <div className="px-2 py-1.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              Edit
+              {t("edit")}
             </div>
             <DropdownMenuItem
               disabled={!canUndo}
@@ -168,7 +172,7 @@ export function PresentationMenu({
               className="rounded-md"
             >
               <Undo className="mr-2 h-4 w-4" />
-              <span className="flex-1">Undo</span>
+              <span className="flex-1">{t("undo")}</span>
               <span className="text-xs text-muted-foreground">Ctrl+Z</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -177,33 +181,33 @@ export function PresentationMenu({
               className="rounded-md"
             >
               <Redo className="mr-2 h-4 w-4" />
-              <span className="flex-1">Redo</span>
+              <span className="flex-1">{t("redo")}</span>
               <span className="text-xs text-muted-foreground">Ctrl+Y</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <div className="px-2 py-1.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              Workspace
+              {t("workspace")}
             </div>
             <DropdownMenuItem
               onClick={() => setActiveRightPanel("globalSettings")}
               className="rounded-md"
             >
               <Settings className="mr-2 h-4 w-4" />
-              Page Setup
+              {t("pageSetup")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setActiveRightPanel("theme")}
               className="rounded-md"
             >
               <Palette className="mr-2 h-4 w-4" />
-              Theme Panel
+              {t("themePanel")}
             </DropdownMenuItem>
           </>
         ) : null}
 
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-          View
+          {t("view")}
         </div>
         {!readOnly && session?.user.aiEnabled ? (
           <DropdownMenuItem
@@ -216,7 +220,7 @@ export function PresentationMenu({
             className="rounded-md"
           >
             <FolderOpen className="mr-2 h-4 w-4" />
-            Back to prompt
+            {t("backToPrompt")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
@@ -224,7 +228,7 @@ export function PresentationMenu({
           className="rounded-md"
         >
           <FolderOpen className="mr-2 h-4 w-4" />
-          All Presentations
+          {t("allPresentations")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

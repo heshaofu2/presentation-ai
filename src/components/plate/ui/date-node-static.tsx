@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { type TDateElement } from "platejs";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 
@@ -10,6 +11,7 @@ function formatDateElementLabel(date: string) {
 }
 
 export function DateElementStatic(props: SlateElementProps<TDateElement>) {
+  const t = useTranslations("format");
   const { element } = props;
 
   return (
@@ -18,7 +20,7 @@ export function DateElementStatic(props: SlateElementProps<TDateElement>) {
         {element.date ? (
           formatDateElementLabel(element.date)
         ) : (
-          <span>Pick a date</span>
+          <span>{t("pickADate")}</span>
         )}
       </span>
       {props.children}

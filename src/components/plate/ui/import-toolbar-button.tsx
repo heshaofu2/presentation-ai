@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MarkdownPlugin } from "@platejs/markdown";
 import { type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";
 import { ArrowUpToLineIcon } from "lucide-react";
@@ -20,6 +21,7 @@ import { ToolbarButton } from "./toolbar";
 type ImportType = "html" | "markdown";
 
 export function ImportToolbarButton(props: DropdownMenuProps) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
@@ -79,7 +81,7 @@ export function ImportToolbarButton(props: DropdownMenuProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Import" isDropdown>
+        <ToolbarButton pressed={open} tooltip={t("import")} isDropdown>
           <ArrowUpToLineIcon className="size-4" />
         </ToolbarButton>
       </DropdownMenuTrigger>
@@ -91,7 +93,7 @@ export function ImportToolbarButton(props: DropdownMenuProps) {
               openHtmlFilePicker();
             }}
           >
-            Import from HTML
+            {t("importFromHTML")}
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -99,7 +101,7 @@ export function ImportToolbarButton(props: DropdownMenuProps) {
               openMdFilePicker();
             }}
           >
-            Import from Markdown
+            {t("importFromMarkdown")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   useLinkToolbarButton,
   useLinkToolbarButtonState,
@@ -12,11 +13,12 @@ import { ToolbarButton } from "./toolbar";
 export function LinkToolbarButton(
   props: React.ComponentProps<typeof ToolbarButton>,
 ) {
+  const t = useTranslations("format");
   const state = useLinkToolbarButtonState();
   const { props: buttonProps } = useLinkToolbarButton(state);
 
   return (
-    <ToolbarButton {...props} {...buttonProps} data-plate-focus tooltip="Link">
+    <ToolbarButton {...props} {...buttonProps} data-plate-focus tooltip={t("link")}>
       <Link />
     </ToolbarButton>
   );

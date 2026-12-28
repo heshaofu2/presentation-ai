@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { type TImageElement } from "platejs";
@@ -39,6 +40,7 @@ type StaticPresentationImageElement = TImageElement & {
 export function PresentationImageElementStatic(
   props: SlateElementProps<StaticPresentationImageElement>,
 ) {
+  const t = useTranslations("editor");
   const { url, cropSettings, width, align = "center" } = props.element;
   const slideId = String(props.editor.id ?? "");
   const imagePrompt = props.element.query ?? props.element.prompt ?? "";
@@ -150,7 +152,7 @@ export function PresentationImageElementStatic(
             {isGenerating ? (
               <>
                 <Spinner className="size-6" />
-                <span className="text-sm">Generating image&hellip;</span>
+                <span className="text-sm">{t("generatingImage")}</span>
               </>
             ) : (
               <>
@@ -161,7 +163,7 @@ export function PresentationImageElementStatic(
                   )}
                 />
                 <span className="text-sm">
-                  {hasGenerationFailed ? "Image generation failed" : "No image"}
+                  {hasGenerationFailed ? "Image generation failed" : t("noImage")}
                 </span>
               </>
             )}

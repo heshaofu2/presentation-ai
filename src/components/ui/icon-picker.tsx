@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type VariantProps } from "class-variance-authority";
 import { Loader2, Plus, X } from "lucide-react";
 import { useReadOnly } from "platejs/react";
@@ -74,6 +75,7 @@ const IconPicker = ({
   size,
   ...props
 }: IconPickerProps) => {
+  const t = useTranslations("editor");
   const [icon, setIcon] = useState<string>(defaultIcon?.trim() ?? "");
   const [iconComponent, setIconComponent] = useState<ReactNode>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -235,7 +237,7 @@ const IconPicker = ({
           "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
         hidePlaceholderWhenEmpty && !hasIcon && readOnly && "hidden",
       )}
-      aria-label="Select icon"
+      aria-label={t("selectIcon")}
       {...props}
       onClick={handleOpenIconPicker}
     >
@@ -250,6 +252,7 @@ const IconPicker = ({
 };
 
 const IconPickerPanel = () => {
+  const t = useTranslations("editor");
   const initialIcon = usePresentationState(
     (state) => state.iconPickerCurrentIcon,
   );
@@ -335,7 +338,7 @@ const IconPickerPanel = () => {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 p-4">
       <Input
-        placeholder="Search icons..."
+        placeholder={t("searchIcons")}
         value={internalSearchTerm}
         onChange={(e) => setInternalSearchTerm(e.target.value)}
         className="w-full"
@@ -353,7 +356,7 @@ const IconPickerPanel = () => {
               variant="outline"
               className="flex aspect-square h-10 items-center justify-center p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={handleRemoveIcon}
-              title="Remove icon"
+              title={t("removeIcon")}
             >
               <X className="size-4" />
             </Button>
@@ -372,7 +375,7 @@ const IconPickerPanel = () => {
             ))
           ) : (
             <div className="col-span-5 py-8 text-center text-muted-foreground">
-              No icons found. Try a different search term.
+              {t("noIconsFoundTryADifferentSearchTerm")}
             </div>
           )}
         </div>

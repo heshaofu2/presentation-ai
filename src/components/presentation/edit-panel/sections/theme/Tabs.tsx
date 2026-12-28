@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 interface ThemeModalTabsProps {
@@ -11,6 +12,7 @@ export function ThemeModalTabs({
   activeTab,
   onTabChange,
 }: ThemeModalTabsProps) {
+  const t = useTranslations("theme");
   return (
     <div className="px-4 pt-4">
       <div className="flex gap-1 rounded-lg bg-muted p-1">
@@ -23,7 +25,7 @@ export function ThemeModalTabs({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          内置主题
+          {t("builtInThemes")}
         </button>
         <button
           onClick={() => onTabChange("public")}
@@ -34,7 +36,7 @@ export function ThemeModalTabs({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          Public
+          {t("publicThemes")}
         </button>
       </div>
     </div>

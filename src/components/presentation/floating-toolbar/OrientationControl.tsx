@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ArrowUpDown } from "lucide-react";
 import * as React from "react";
 
@@ -17,6 +18,7 @@ import {
 import { useToolbarContext } from "./ToolbarContext";
 
 export function OrientationControl() {
+  const t = useTranslations("editor");
   const [open, setOpen] = React.useState(false);
   const {
     supportsOrientationControl,
@@ -36,7 +38,7 @@ export function OrientationControl() {
           <ToolbarButton
             className="min-w-25"
             pressed={open}
-            tooltip="Change Orientation"
+            tooltip={t("changeOrientation")}
             isDropdown
           >
             <ArrowUpDown className="size-4" />
@@ -52,7 +54,7 @@ export function OrientationControl() {
             onValueChange={(orientation) => {
               handleNodePropertyUpdate("orientation", orientation);
             }}
-            label="Orientation"
+            label={t("orientation")}
           >
             {orientationOptions.map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>

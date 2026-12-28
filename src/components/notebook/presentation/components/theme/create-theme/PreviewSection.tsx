@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type RefObject } from "react";
 
 import { type ThemeProperties } from "@/lib/presentation/themes";
@@ -28,6 +29,7 @@ export function PreviewSection({
   slidesToDisplay,
   onTabChange,
 }: PreviewSectionProps) {
+  const t = useTranslations("theme");
   return (
     <div
       ref={containerRef}
@@ -49,7 +51,7 @@ export function PreviewSection({
                 )}
                 type="button"
               >
-                {tab === "test" ? "Test page" : "Current page"}
+                {tab === "test" ? t("testPage") : t("currentPage")}
               </button>
             ))}
           </div>
@@ -76,8 +78,8 @@ export function PreviewSection({
               <div className="rounded-lg bg-background p-8 text-center shadow-lg">
                 <p className="text-muted-foreground">
                   {previewTab === "current"
-                    ? "No slides available. Create some slides first."
-                    : "No test slides available."}
+                    ? t("noSlidesAvailableCreateSomeSlidesFirst")
+                    : t("noTestSlidesAvailable")}
                 </p>
               </div>
             )}

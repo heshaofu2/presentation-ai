@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { LayoutTemplate } from "lucide-react";
 import * as React from "react";
 
@@ -17,6 +18,7 @@ import {
 import { useToolbarContext } from "./ToolbarContext";
 
 export function VariantControl() {
+  const t = useTranslations("editor");
   const [open, setOpen] = React.useState(false);
   const {
     supportsVariantControl,
@@ -36,12 +38,12 @@ export function VariantControl() {
           <ToolbarButton
             className="min-w-25"
             pressed={open}
-            tooltip="Change Variant"
+            tooltip={t("changeVariant")}
             isDropdown
           >
             <LayoutTemplate className="size-4" />
             <span className="capitalize">
-              {currentVariant === "inside" ? "Inside Text" : currentVariant}
+              {currentVariant === "inside" ? t("insideText") : currentVariant}
             </span>
           </ToolbarButton>
         </DropdownMenuTrigger>
@@ -54,12 +56,12 @@ export function VariantControl() {
             onValueChange={(variant) => {
               handleNodePropertyUpdate("variant", variant);
             }}
-            label="Variant"
+            label={t("variant")}
           >
             {variantOptions.map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>
                 <span className="capitalize">
-                  {option === "inside" ? "Inside Text" : option}
+                  {option === "inside" ? t("insideText") : option}
                 </span>
               </DropdownMenuRadioItem>
             ))}

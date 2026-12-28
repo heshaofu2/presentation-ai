@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { PlateController } from "platejs/react";
 import { useEffect, useState } from "react";
 
@@ -22,6 +23,7 @@ export function SharedPresentationViewer({
 }: {
   presentation: SharedPresentation;
 }) {
+  const t = useTranslations("sharing");
   const { title, theme, themeData, pageBackground } = presentation;
   const [store] = useState(() =>
     createPlaybackStore({
@@ -60,7 +62,7 @@ export function SharedPresentationViewer({
                 {themeData && <ThemeFontLoader themeData={themeData} />}
                 {slides.length === 0 && (
                   <p className="grid h-full place-items-center text-muted-foreground">
-                    这份演示文稿暂无幻灯片。
+                    {t("thisPresentationHasNoSlides")}
                   </p>
                 )}
                 {slides.map((slide) => (

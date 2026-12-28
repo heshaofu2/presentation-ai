@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function PanelSearchFilter({
   placeholder: string;
   query: string;
 }) {
+  const t = useTranslations("editor");
   return (
     <div className={cn("shrink-0 border-b bg-background px-4 py-3", className)}>
       <div className="relative">
@@ -52,7 +54,7 @@ export function PanelSearchFilter({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Clear search"
+            aria-label={t("clearSearch")}
             onClick={() => onQueryChange("")}
             className="absolute top-1/2 right-1 size-7 -translate-y-1/2 rounded-full"
           >

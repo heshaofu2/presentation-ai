@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { LanguageSwitch } from "@/i18n/language-switch";
 import { useState, type FormEvent } from "react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SmsFields, accountPost, accountMessage } from "@/components/account/SmsFields";
+import { SmsFields, accountPost, useAccountMessage } from "@/components/account/SmsFields";
 
 export function AccountSettings({
   phone,
@@ -22,6 +24,9 @@ export function AccountSettings({
   enabled: boolean;
   contact?: string;
 }) {
+  const t = useTranslations("account");
+  const accountMessage = useAccountMessage();
+  const common = useTranslations("common");
   const [requested, setRequested] = useState(pending);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -50,7 +55,7 @@ export function AccountSettings({
   async function toggleClosure() {
     if (
       !requested &&
-      !window.confirm("提交注销申请？通过人工审核后，账号将关闭，文稿将无法访问。请提前导出。")
+      !window.confirm(t("requestAccountClosureAfterReviewYourAccountWill"))
     )
       return;
     setBusy(true);
@@ -59,8 +64,8 @@ export function AccountSettings({
       result.error
         ? accountMessage(result.error)
         : requested
-          ? "已撤回申请"
-          : "已提交，等待人工审核",
+          ? t("requestWithdrawn")
+          : t("requestSubmittedForReview"),
     );
     if (!result.error) setRequested(!requested);
     setBusy(false);
@@ -68,11 +73,15 @@ export function AccountSettings({
 
   return (
     <main className="mx-auto grid max-w-lg gap-6 px-5 py-10">
-      <h1 className="text-2xl font-semibold">账号设置</h1>
+      <h1 className="text-2xl font-semibold">{t("accountSettings")}</h1>
+      <div className="flex items-center justify-between">
+        <span>{common("language")}</span>
+        <LanguageSwitch />
+      </div>
       <section className="grid gap-4 rounded-xl border p-5">
-        {email && <p className="break-all text-sm">邮箱 · {email}</p>}
+        {email && <p className="break-all text-sm">{t("email")} · {email}</p>}
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span>手机 · {phone || "未绑定"}</span>
+          <span>{t("phone")} · {phone || t("notLinked")}</span>
           {enabled && (
             <Button
               variant="outline"
@@ -83,16 +92,16 @@ export function AccountSettings({
                 setMessage("");
               }}
             >
-              {editing ? "取消" : phone ? "换绑手机号" : "绑定手机号"}
+              {editing ? t("cancel") : phone ? t("changePhoneNumber") : t("linkPhoneNumber")}
             </Button>
           )}
         </div>
-        {admin && <p className="text-sm text-muted-foreground">管理员仍需使用邮箱密码登录。</p>}
+        {admin && <p className="text-sm text-muted-foreground">{t("administratorsMustSignInWithEmailAndPassword")}</p>}
         {editing && (
           <form className="grid gap-4 border-t pt-4" onSubmit={submit}>
             {(!phone || admin) && (
               <label className="grid gap-2 text-sm">
-                原账号密码
+                {t("currentPassword")}
                 <Input
                   type="password"
                   name="password"
@@ -105,16 +114,16 @@ export function AccountSettings({
             <SmsFields purpose={phone ? "new" : "bind"} />
             <p className="text-sm text-muted-foreground">
               {phone
-                ? "换绑后所有设备需重新登录，原导入密钥失效。请先确认其他页面的文稿已保存。"
-                : "请使用尚未注册的号码。绑定后可继续访问本账号的全部文稿。"}
+                ? t("changingYourNumberSignsYouOutOnAll")
+                : t("useAnUnregisteredNumberYouWillKeepAccess")}
             </p>
             <Button type="submit" disabled={busy}>
-              {phone ? "确认换绑并退出" : "确认绑定"}
+              {phone ? t("changeNumberAndSignOut") : t("confirm")}
             </Button>
           </form>
         )}
         <p className="text-sm text-muted-foreground">
-          原手机号无法使用时，请联系{contact || "本站管理员"}人工申诉。
+          {common("support", { contact: contact || common("admin") })}
         </p>
       </section>
       {message && (
@@ -123,8 +132,8 @@ export function AccountSettings({
         </p>
       )}
       <div className="flex flex-wrap gap-4 text-sm underline">
-        <Link href="/presentation/cli">Skill 导入密钥</Link>
-        <Link href="/auth/policy">用户协议与隐私政策</Link>
+        <Link href="/presentation/cli">{t("skillImportToken")}</Link>
+        <Link href="/auth/policy">{t("termsAndPrivacyPolicy")}</Link>
       </div>
       <div className="flex items-center justify-between border-t pt-4">
         <Button
@@ -133,10 +142,10 @@ export function AccountSettings({
           disabled={busy}
           onClick={toggleClosure}
         >
-          {requested ? "撤回注销申请" : "申请注销账号"}
+          {requested ? t("withdrawClosureRequest") : t("requestAccountClosure")}
         </Button>
         <Button variant="outline" onClick={() => signOut({ redirectTo: "/auth/signin" })}>
-          退出登录
+          {t("signOut2")}
         </Button>
       </div>
     </main>

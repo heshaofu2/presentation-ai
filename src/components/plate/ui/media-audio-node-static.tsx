@@ -1,13 +1,15 @@
+import { useTranslations } from "next-intl";
 import { type TAudioElement } from "platejs";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 
 export function AudioElementStatic(props: SlateElementProps<TAudioElement>) {
+  const t = useTranslations("format");
   return (
     <SlateElement {...props} className="mb-1">
       <figure className="group relative cursor-default">
         <div className="h-16">
           <audio
-            aria-label="media audio node static control"
+            aria-label={t("mediaAudioNodeStaticControl")}
             className="size-full"
             src={props.element.url}
             controls

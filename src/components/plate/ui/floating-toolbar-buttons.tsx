@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   BoldIcon,
   ItalicIcon,
@@ -30,6 +31,7 @@ import { ToolbarGroup } from "./toolbar";
 import { TurnIntoToolbarButton } from "./turn-into-toolbar-button";
 
 export function FloatingToolbarButtons() {
+  const t = useTranslations("format");
   const readOnly = useEditorReadOnly();
 
   return (
@@ -47,24 +49,24 @@ export function FloatingToolbarButtons() {
 
           {/* Text Formatting Group */}
           <ToolbarGroup>
-            <MarkToolbarButton nodeType={KEYS.bold} tooltip="Bold (⌘+B)">
+            <MarkToolbarButton nodeType={KEYS.bold} tooltip={t("boldB")}>
               <BoldIcon />
             </MarkToolbarButton>
 
-            <MarkToolbarButton nodeType={KEYS.italic} tooltip="Italic (⌘+I)">
+            <MarkToolbarButton nodeType={KEYS.italic} tooltip={t("italicI")}>
               <ItalicIcon />
             </MarkToolbarButton>
 
             <MarkToolbarButton
               nodeType={KEYS.underline}
-              tooltip="Underline (⌘+U)"
+              tooltip={t("underlineU")}
             >
               <UnderlineIcon />
             </MarkToolbarButton>
 
             <MarkToolbarButton
               nodeType={KEYS.strikethrough}
-              tooltip="Strikethrough (⌘+⇧+M)"
+              tooltip={t("strikethroughM")}
             >
               <StrikethroughIcon />
             </MarkToolbarButton>
@@ -81,7 +83,7 @@ export function FloatingToolbarButtons() {
 
           {/* AI & Actions Group */}
           <ToolbarGroup>
-            <AIToolbarButton tooltip="AI commands">
+            <AIToolbarButton tooltip={t("aICommands")}>
               <WandSparklesIcon />
             </AIToolbarButton>
 

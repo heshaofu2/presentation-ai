@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -32,6 +33,7 @@ export function CropModal({
   onSave,
   imageDimensions,
 }: CropModalProps) {
+  const t = useTranslations("editor");
   const [cropSettings, setCropSettings] =
     useState<ImageCropSettings>(initialCropSettings);
   const [naturalDimensions, setNaturalDimensions] = useState<{
@@ -186,7 +188,7 @@ export function CropModal({
     <Credenza open={open} onOpenChange={onOpenChange}>
       <CredenzaContent className="flex h-[85dvh] w-full max-w-5xl flex-col gap-0 overflow-hidden border-zinc-800 bg-zinc-950 p-0 text-foreground">
         <CredenzaHeader className="z-10 border-b border-zinc-800 bg-zinc-950 px-6 py-4">
-          <CredenzaTitle>Crop Image</CredenzaTitle>
+          <CredenzaTitle>{t("cropImage")}</CredenzaTitle>
         </CredenzaHeader>
 
         {/* Main Canvas */}
@@ -240,7 +242,7 @@ export function CropModal({
               <img
                 src={imageUrl}
                 onLoad={onImageLoad}
-                alt="Crop preview"
+                alt={t("cropPreview")}
                 className="h-full w-full transition-transform duration-75 select-none"
                 draggable={false}
                 style={{
@@ -290,13 +292,13 @@ export function CropModal({
 
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">
-              Drag to pan • Scroll to zoom
+              {t("dragToPanScrollToZoom")}
             </div>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t("cancel")}
               </Button>
-              <Button onClick={() => onSave(cropSettings)}>Apply Crop</Button>
+              <Button onClick={() => onSave(cropSettings)}>{t("applyCrop")}</Button>
             </div>
           </div>
         </div>

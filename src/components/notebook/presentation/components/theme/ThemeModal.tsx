@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
 import { ThemeModalContent } from "@/components/notebook/presentation/components/theme/ThemeModalContent";
@@ -27,6 +28,7 @@ interface ThemeModalProps {
  * Theme selection modal with preview panel
  */
 export function ThemeModal({ children, initialPreviewTheme }: ThemeModalProps) {
+  const t = useTranslations("theme");
   const [isOpen, setIsOpen] = useState(false);
 
   const {
@@ -48,14 +50,14 @@ export function ThemeModal({ children, initialPreviewTheme }: ThemeModalProps) {
   return (
     <Credenza open={isOpen} onOpenChange={setIsOpen}>
       <CredenzaTrigger asChild>
-        {children ? children : <Button variant="link">More Themes</Button>}
+        {children ? children : <Button variant="link">{t("moreThemes")}</Button>}
       </CredenzaTrigger>
       <CredenzaContent
         shouldHaveClose={false}
         className="flex h-[min(92dvh,56rem)] max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),72rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0 md:w-[min(calc(100vw-2rem),72rem)]"
       >
         <VisuallyHidden>
-          <CredenzaTitle>More Themes</CredenzaTitle>
+          <CredenzaTitle>{t("moreThemes")}</CredenzaTitle>
         </VisuallyHidden>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           {/* Left Panel - Theme Selection */}

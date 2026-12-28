@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { KEYS } from "platejs";
 import { useEditorRef, useEditorSelector } from "platejs/react";
 
@@ -7,6 +8,7 @@ import ColorPicker from "@/components/ui/color-picker";
 import { ToolbarButton } from "./toolbar";
 
 export function FontColorPickerToolbarButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
 
   const color = useEditorSelector(
@@ -24,7 +26,7 @@ export function FontColorPickerToolbarButton() {
 
   return (
     <ColorPicker value={color} onChange={handleColorChange}>
-      <ToolbarButton tooltip="Font color">
+      <ToolbarButton tooltip={t("fontColor")}>
         <div
           className="size-5 rounded border border-border"
           style={{ backgroundColor: color }}

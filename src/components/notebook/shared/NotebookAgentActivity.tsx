@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
   CircleAlert,
@@ -356,6 +357,7 @@ function SelectedChunkSummary({
 }: {
   selectedChunks: NotebookAgentSelectedChunk[];
 }) {
+  const t = useTranslations("editor");
   const previewItems = getSelectedChunkPreviewItems(selectedChunks);
   if (previewItems.length === 0) {
     return null;
@@ -364,10 +366,10 @@ function SelectedChunkSummary({
   return (
     <div className="rounded-lg border border-primary/20 bg-background p-3">
       <p className="text-[13px] font-medium text-foreground/90">
-        Selected document emphasis
+        {t("selectedDocumentEmphasis")}
       </p>
       <p className="mt-1.5 text-[12px] text-muted-foreground">
-        The agent should prioritize these selected excerpts.
+        {t("theAgentShouldPrioritizeTheseSelectedExcerpts")}
       </p>
       <div className="mt-2 space-y-2">
         {previewItems.map((item) => (
@@ -400,6 +402,7 @@ export function NotebookAgentActivityList({
     ragId?: string;
   }) => void;
 }) {
+  const t = useTranslations("editor");
   const { pendingCalls, resultCalls, imageSearchResults, pendingImageQueries } =
     useMemo(() => {
       const pending: NotebookAgentToolCall[] = [];
@@ -507,7 +510,7 @@ export function NotebookAgentActivityList({
               {getActivityLabel(call.toolName)}
             </p>
             <p className="mt-1.5 text-[12px] text-muted-foreground">
-              Processing...
+              {t("processing")}
             </p>
           </div>
         );
@@ -522,9 +525,9 @@ export function NotebookAgentActivityList({
               const searchResult = result as Record<string, unknown>;
               return {
                 url: (searchResult.url as string) || "",
-                title: (searchResult.title as string) || "No title",
+                title: (searchResult.title as string) || t("noTitle"),
                 published_date: "",
-                content: (searchResult.content as string) || "No content",
+                content: (searchResult.content as string) || t("noContent"),
               };
             },
           );
@@ -666,6 +669,7 @@ export function NotebookAgentActivityInline({
     ragId?: string;
   }) => void;
 }) {
+  const t = useTranslations("editor");
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const hasSelectedChunkContext =
     getSelectedChunkLines(selectedChunks).length > 0;
@@ -686,7 +690,7 @@ export function NotebookAgentActivityInline({
             <div className="flex min-w-0 items-center gap-2">
               <Search className="size-4 shrink-0 text-blue-500" />
               <span className="truncate text-sm font-medium">
-                Agent Activity
+                {t("agentActivity")}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -696,7 +700,7 @@ export function NotebookAgentActivityInline({
                 </span>
               ) : null}
               <span className="text-xs text-muted-foreground">
-                {isExpanded ? "Hide" : "Show"}
+                {isExpanded ? t("hide") : t("show")}
               </span>
             </div>
           </button>

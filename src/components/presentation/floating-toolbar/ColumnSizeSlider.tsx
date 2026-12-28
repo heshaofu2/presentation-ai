@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Columns3 } from "lucide-react";
 
 import { getColumnSizeLabel } from "@/components/notebook/presentation/editor/lib";
@@ -13,6 +14,7 @@ import {
 import { useToolbarContext } from "./ToolbarContext";
 
 export function ColumnSizeSlider() {
+  const t = useTranslations("editor");
   const {
     supportsColumnSizeControl,
     currentColumnSize,
@@ -57,7 +59,7 @@ export function ColumnSizeSlider() {
         </TooltipTrigger>
 
         <TooltipContent>
-          <p>Column Size ({getColumnSizeLabel(currentColumnSize)})</p>
+          <p>{t("columnSize")}{getColumnSizeLabel(currentColumnSize)})</p>
         </TooltipContent>
       </Tooltip>
     </ToolbarGroup>

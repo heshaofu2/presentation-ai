@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Images } from "lucide-react";
 import Image from "next/image";
@@ -19,6 +20,7 @@ interface UploadedImagesGridProps {
 }
 
 export function UploadedImagesGrid({ onImageSelect }: UploadedImagesGridProps) {
+  const t = useTranslations("media");
   const { ref, inView } = useInView();
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
@@ -81,7 +83,7 @@ export function UploadedImagesGrid({ onImageSelect }: UploadedImagesGridProps) {
         {showEmptyState && (
           <div className="col-span-3 flex flex-col items-center justify-center gap-3 py-12 text-center text-muted-foreground">
             <Images className="size-8" />
-            <p className="text-sm">No uploaded images found.</p>
+            <p className="text-sm">{t("noUploadedImagesFound")}</p>
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { generateImageAction } from "@/app/_actions/apps/image-studio/generate";
 import { getImageFromPixabay } from "@/app/_actions/apps/image-studio/pixabay";
 import { getImageFromUnsplash } from "@/app/_actions/apps/image-studio/unsplash";
@@ -103,6 +104,7 @@ function usesStockSearchForPresentation(
 }
 
 export function PresentationGenerationManager() {
+  const t = useTranslations("generation");
   const { resolvedTheme } = usePresentationTheme();
   const {
     numSlides,
@@ -379,7 +381,7 @@ export function PresentationGenerationManager() {
           },
         );
         toast.error(
-          "Outline generation finished without producing an outline. Please try again.",
+          t("outlineGenerationFinishedWithoutProducingAnOutlinePlease"),
         );
         return;
       }
@@ -656,7 +658,7 @@ export function PresentationGenerationManager() {
         generationLogger.error("Failed to process presentation XML stream", error, {
           presentationId: usePresentationState.getState().currentPresentationId,
         });
-        toast.error("Error processing presentation content");
+        toast.error(t("errorProcessingPresentationContent"));
       }
     }
   }, [presentationCompletion]);
@@ -706,7 +708,7 @@ export function PresentationGenerationManager() {
         generationLogger.error("Failed to process image slides XML stream", error, {
           presentationId: usePresentationState.getState().currentPresentationId,
         });
-        toast.error("Error processing image slides content");
+        toast.error(t("errorProcessingImageSlidesContent"));
       }
     }
   }, [imageSlidesCompletion]);
@@ -734,7 +736,7 @@ export function PresentationGenerationManager() {
       if (!hasGeneratedOutline(outline)) {
         setShouldStartPresentationGeneration(false);
         setIsGeneratingPresentation(false);
-        toast.error("Generate an outline before generating the presentation.");
+        toast.error(t("generateAnOutlineBeforeGeneratingThePresentation"));
         return;
       }
 
@@ -803,7 +805,7 @@ export function PresentationGenerationManager() {
       if (!hasGeneratedOutline(outline)) {
         setShouldStartImageSlideGeneration(false);
         setIsGeneratingPresentation(false);
-        toast.error("Generate an outline before generating image slides.");
+        toast.error(t("generateAnOutlineBeforeGeneratingImageSlides"));
         return;
       }
 

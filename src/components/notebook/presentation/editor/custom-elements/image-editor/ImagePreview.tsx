@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Download, Image as ImageIcon, Minus, Plus, Scan } from "lucide-react";
 import { type TElement } from "platejs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +33,7 @@ export function ImagePreview({
   onCropSettingsChange,
   hideControls = false,
 }: ImagePreviewProps) {
+  const t = useTranslations("media");
   const zoom = useMemo(() => {
     const currentZoom = localCropSettings.zoom ?? 1;
     return Math.max(1, Math.min(2, currentZoom));
@@ -178,9 +180,9 @@ export function ImagePreview({
           <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
         </div>
         <div className="space-y-1">
-          <h3 className="font-medium">No image selected</h3>
+          <h3 className="font-medium">{t("noImageSelected")}</h3>
           <p className="mx-auto max-w-xs text-sm text-muted-foreground">
-            Generate a new image or search for one to get started.
+            {t("generateANewImageOrSearchForOne")}
           </p>
         </div>
       </div>
@@ -215,7 +217,7 @@ export function ImagePreview({
           {/** biome-ignore lint/performance/noImgElement: This is a valid use case */}
           <img
             src={element.url}
-            alt={element.query ?? "Presentation image"}
+            alt={element.query ?? t("presentationImage")}
             loading="lazy"
             decoding="async"
             className="h-full w-full transition-transform duration-75"
@@ -250,7 +252,7 @@ export function ImagePreview({
             size="icon"
             className="h-8 w-8 rounded-full"
             onClick={handleDownload}
-            title="Download Image"
+            title={t("downloadImage2")}
           >
             <Download className="h-4 w-4" />
           </Button>
@@ -305,7 +307,7 @@ export function ImagePreview({
                     objectFit: newFit,
                   });
                 }}
-                title="Toggle Fit/Cover"
+                title={t("toggleFitCover")}
               >
                 <Scan className="h-4 w-4" />
               </Button>

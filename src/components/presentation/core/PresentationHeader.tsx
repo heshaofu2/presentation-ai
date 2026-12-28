@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AccountMenu } from "@/components/account/AccountMenu";
 import { ArrowLeft, Palette } from "lucide-react";
 import * as motion from "motion/react-client";
@@ -25,6 +26,7 @@ interface PresentationHeaderProps {
 }
 
 export default function PresentationHeader({ title }: PresentationHeaderProps) {
+  const t = useTranslations("editor");
   const currentPresentationTitle = usePresentationState(
     (s) => s.currentPresentationTitle,
   );
@@ -40,7 +42,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   const { status } = useSession();
 
   const [presentationTitle, setPresentationTitle] = useState<string>(
-    "Presentation",
+    t("presentation"),
   );
   const pathname = usePathname();
   const { id } = useParams<{ id?: string }>();
@@ -73,7 +75,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
         <div className="flex min-w-0 items-center gap-2">
           <Link
             href="/presentation"
-            aria-label="返回工作台"
+            aria-label={t("backToDashboard")}
             className="rounded-full p-2 hover:bg-accent"
           >
             <ArrowLeft className="size-5" />
@@ -157,10 +159,10 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
           >
             <Palette className="size-4" />
             <span className="sr-only">
-              Theme
+              {t("theme")}
             </span>
             <span className="hidden sm:inline">
-              Theme
+              {t("theme")}
             </span>
           </Button>
         )}

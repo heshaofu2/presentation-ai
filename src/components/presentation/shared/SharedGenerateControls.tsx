@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Check, Loader2, Sparkles } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
@@ -92,6 +94,8 @@ export function SharedGenerateControls({
   className,
   onImagesGenerated,
 }: SharedGenerateControlsProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("sharing");
   const { data: session } = useSession();
   const imageModels = useMemo(
     () => getAvailableImageModels(session?.user?.isAdmin === true),
@@ -181,7 +185,7 @@ export function SharedGenerateControls({
         setGeneratedImageCache(fullPrompt, successfulImages);
         onImagesGenerated?.(successfulImages);
       } else {
-        setLocalError(firstError ?? "Failed to generate images");
+        setLocalError(firstError ?? t("failedToGenerateImages"));
       }
     } catch (error) {
       setLocalError(
@@ -192,7 +196,7 @@ export function SharedGenerateControls({
     }
   };
 
-  if (!session?.user.aiEnabled) return <p className="text-sm">此账号暂未开通 AI 生图。</p>;
+  if (!session?.user.aiEnabled) return <p className="text-sm">{t("aIImageGenerationIsUnavailableForThisAccount")}</p>;
 
   return (
     <div className={cn("flex h-full flex-col space-y-4", className)}>
@@ -206,10 +210,10 @@ export function SharedGenerateControls({
       {/* Prompt Section */}
       <div className="space-y-3">
         <Label className="text-sm font-medium">
-          Prompt
+          {t("prompt")}
         </Label>
         <Textarea
-          placeholder="Describe the image you want to create..."
+          placeholder={t("describeTheImageYouWantToCreate")}
           className="min-h-20 resize-none text-base"
           value={newPrompt}
           onChange={(e) => setNewPrompt(e.target.value)}
@@ -226,12 +230,12 @@ export function SharedGenerateControls({
           {isGenerating ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Generating...
+              {t("generating")}
             </>
           ) : (
             <>
               <Sparkles className="mr-2 h-4 w-4" />
-              Generate
+              {t("generate")}
             </>
           )}
         </Button>
@@ -244,10 +248,10 @@ export function SharedGenerateControls({
             <div className="flex h-48 animate-in flex-col items-center justify-center rounded-lg border bg-muted/30 duration-300 zoom-in-95 fade-in">
               <Loader2 className="mb-4 h-8 w-8 animate-spin text-primary" />
               <p className="animate-pulse text-center text-sm text-muted-foreground">
-                Dreaming up your image...
+                {t("dreamingUpYourImage")}
                 <br />
                 <span className="text-xs opacity-70">
-                  This typically takes 5-10 seconds
+                  {t("thisTypicallyTakes510Seconds")}
                 </span>
               </p>
             </div>
@@ -297,14 +301,14 @@ export function SharedGenerateControls({
       {/* Settings Section - Push down */}
       <div className="space-y-4 pt-1">
         <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          Style & Settings
+          {t("styleSettings")}
         </h4>
 
         <div className="grid grid-cols-2 gap-4">
           {/* Art Style */}
           <div className="col-span-2 space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">
-              Art style
+              {t("artStyle")}
             </Label>
             <div className="grid grid-cols-3 gap-2">
               {ART_STYLES.slice(0, 6).map((style) => (
@@ -319,17 +323,17 @@ export function SharedGenerateControls({
                   )}
                   onClick={() => setSelectedStyle(style.id)}
                 >
-                  {style.label}
+                  {optionLabel(style.label)}
                 </Button>
               ))}
               <Select value={selectedStyle} onValueChange={setSelectedStyle}>
                 <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="More" />
+                  <SelectValue placeholder={t("more")} />
                 </SelectTrigger>
                 <SelectContent>
                   {ART_STYLES.map((style) => (
                     <SelectItem key={style.id} value={style.id}>
-                      {style.label}
+                      {optionLabel(style.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -340,7 +344,7 @@ export function SharedGenerateControls({
           {/* Aspect Ratio */}
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">
-              Aspect ratio
+              {t("aspectRatio")}
             </Label>
             <Select
               value={aspectRatio}
@@ -352,7 +356,7 @@ export function SharedGenerateControls({
               <SelectContent>
                 {ASPECT_RATIOS.map((ratio) => (
                   <SelectItem key={ratio.value} value={ratio.value}>
-                    {ratio.label}
+                    {optionLabel(ratio.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -362,7 +366,7 @@ export function SharedGenerateControls({
           {/* Image Count */}
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">
-              Image count
+              {t("imageCount")}
             </Label>
             <Select
               value={imageCount.toString()}
@@ -384,7 +388,7 @@ export function SharedGenerateControls({
           {/* Model */}
           <div className="col-span-2 space-y-2">
             <Label className="text-xs font-medium text-muted-foreground">
-              Model
+              {t("model")}
             </Label>
             <Select
               value={imageModel}

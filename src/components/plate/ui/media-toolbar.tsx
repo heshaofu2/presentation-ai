@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   FloatingMedia as FloatingMediaPrimitive,
   FloatingMediaStore,
@@ -48,6 +50,8 @@ export function MediaToolbar({
   children: React.ReactNode;
   plugin: WithRequiredKey;
 }) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const readOnly = useReadOnly();
   const selected = useSelected();
@@ -135,7 +139,7 @@ export function MediaToolbar({
 
               <FloatingMediaPrimitive.UrlInput
                 className={inputVariants()}
-                placeholder="Paste the embed link..."
+                placeholder={t("pasteTheEmbedLink")}
                 options={{ plugin }}
               />
             </div>
@@ -145,11 +149,11 @@ export function MediaToolbar({
             <FloatingMediaPrimitive.EditButton
               className={buttonVariants({ size: "sm", variant: "ghost" })}
             >
-              Edit link
+              {t("editLink")}
             </FloatingMediaPrimitive.EditButton>
 
             <CaptionButton size="sm" variant="ghost">
-              Caption
+              {t("caption")}
             </CaptionButton>
 
             {/* MediaEmbed specific options */}
@@ -163,12 +167,12 @@ export function MediaToolbar({
                   onValueChange={handleProviderChange}
                 >
                   <SelectTrigger className="flex h-8 w-auto min-w-30 items-center border-none bg-transparent px-2 py-1 text-sm">
-                    <SelectValue placeholder="Provider" />
+                    <SelectValue placeholder={t("provider")} />
                   </SelectTrigger>
                   <SelectContent>
                     {embedTypes.map(({ type, config }) => (
                       <SelectItem key={type} value={type}>
-                        {config.name}
+                        {optionLabel(config.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -177,7 +181,7 @@ export function MediaToolbar({
                 {/* Remove URL Button */}
                 <TooltipButton
                   size="sm"
-                  tooltipText="Remove URL"
+                  tooltipText={t("removeURL")}
                   variant="ghost"
                   onClick={handleRemoveUrl}
                 >

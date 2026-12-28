@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Plus, RotateCcw } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
 
@@ -55,6 +56,7 @@ function toRadialCss(g: Pick<BackgroundGradient, "shape" | "at" | "stops">) {
 }
 
 export function BackgroundPanel() {
+  const t = useTranslations("editor");
   const { theme, customThemeData, pageBackground, setPageBackground } =
     usePresentationState();
   const { save } = useDebouncedSave({ delay: 800 });
@@ -115,7 +117,7 @@ export function BackgroundPanel() {
             size="sm"
           >
             <Plus className="mr-2 h-4 w-4" />
-            Create Custom
+            {t("createCustom")}
           </Button>
           <Button
             variant="outline"
@@ -124,7 +126,7 @@ export function BackgroundPanel() {
             className="flex-1 bg-transparent"
           >
             <RotateCcw className="mr-2 h-4 w-4" />
-            Reset
+            {t("reset")}
           </Button>
         </div>
       </div>
@@ -141,25 +143,25 @@ export function BackgroundPanel() {
               value="solid"
               className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              Solid
+              {t("solid")}
             </TabsTrigger>
             <TabsTrigger
               value="linear"
               className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              Linear
+              {t("linear")}
             </TabsTrigger>
             <TabsTrigger
               value="radial"
               className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              Radial
+              {t("radial")}
             </TabsTrigger>
             <TabsTrigger
               value="image"
               className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              Image
+              {t("image")}
             </TabsTrigger>
           </TabsList>
 
@@ -224,7 +226,7 @@ export function BackgroundPanel() {
 
       <Dialog open={isMakerOpen} onOpenChange={setIsMakerOpen}>
         <DialogContent className="max-w-6xl">
-          <DialogTitle>Create Custom Background</DialogTitle>
+          <DialogTitle>{t("createCustomBackground")}</DialogTitle>
           <div className="mt-4">
             <GradientMaker
               onApply={(css) => {
@@ -249,6 +251,7 @@ function SolidGrid({
   onPick: (color: string) => void;
   paletteSize?: number;
 }) {
+  const t = useTranslations("editor");
   const palette = useMemo(
     () => DEFAULT_COLORS.slice(0, paletteSize),
     [paletteSize],
@@ -262,8 +265,8 @@ function SolidGrid({
           value={selected ?? "#ffffff"}
           onChange={(e) => onPick(e.target.value)}
           className="absolute size-10 cursor-pointer opacity-0"
-          aria-label="Custom color"
-          title="Custom color"
+          aria-label={t("customColor")}
+          title={t("customColor")}
         />
         <button
           type="button"
@@ -356,6 +359,7 @@ function LinearJsonGrid({
   onPick: (preset: LinearPreset) => void;
   count?: number;
 }) {
+  const t = useTranslations("editor");
   const [items, setItems] = React.useState<LinearPreset[] | null>(null);
   React.useEffect(() => {
     let cancelled = false;
@@ -396,7 +400,7 @@ function LinearJsonGrid({
           onClick={() => onPick(p)}
           className="h-16 w-20 rounded-lg border-2 border-border transition-all hover:scale-105 hover:border-primary hover:shadow-md"
           style={{ background: p.css }}
-          aria-label={`Linear preset ${i + 1}`}
+          aria-label={t("linearPreset", { number: i + 1 })}
           title={p.css}
         />
       ))}
@@ -411,6 +415,7 @@ function RadialJsonGrid({
   onPick: (preset: RadialPreset) => void;
   count?: number;
 }) {
+  const t = useTranslations("editor");
   const [items, setItems] = React.useState<RadialPreset[] | null>(null);
   React.useEffect(() => {
     let cancelled = false;
@@ -449,7 +454,7 @@ function RadialJsonGrid({
           onClick={() => onPick(p)}
           className="h-16 w-20 rounded-lg border-2 border-border transition-all hover:scale-105 hover:border-primary hover:shadow-md"
           style={{ background: p.css }}
-          aria-label={`Radial preset ${i + 1}`}
+          aria-label={t("radialPreset", { number: i + 1 })}
           title={p.css}
         />
       ))}

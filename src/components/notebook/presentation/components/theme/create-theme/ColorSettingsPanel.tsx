@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import debounce from "lodash.debounce";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -39,19 +40,20 @@ export function ColorSettingsPanel({
   background,
   onBackgroundChange,
 }: ColorSettingsPanelProps) {
+  const t = useTranslations("theme");
   return (
     <div className="space-y-6">
       {/* Theme Palette Section */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">Theme palette</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("themePalette")}</h3>
         <ColorInputField
-          label="Primary Color"
+          label={t("primaryColor")}
           color={colors.primary}
           onChange={(color) => onColorChange("primary", color)}
           defaultColor={defaultColors.primary ?? DEFAULT_THEME_COLORS.primary}
         />
         <ColorInputField
-          label="Secondary Colors (optional)"
+          label={t("secondaryColorsOptional")}
           color={colors.accent}
           onChange={(color) => onColorChange("accent", color)}
           defaultColor={defaultColors.accent ?? DEFAULT_THEME_COLORS.accent}
@@ -60,15 +62,15 @@ export function ColorSettingsPanel({
 
       {/* Text Section */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">Text</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("text")}</h3>
         <ColorInputField
-          label="Heading color"
+          label={t("headingColor")}
           color={colors.heading}
           onChange={(color) => onColorChange("heading", color)}
           defaultColor={defaultColors.heading ?? DEFAULT_THEME_COLORS.heading}
         />
         <ColorInputField
-          label="Body color"
+          label={t("bodyColor")}
           color={colors.text}
           onChange={(color) => onColorChange("text", color)}
           defaultColor={defaultColors.text ?? DEFAULT_THEME_COLORS.text}
@@ -77,9 +79,9 @@ export function ColorSettingsPanel({
 
       {/* Smart Layout Section (optional) */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">Smart Layout</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("smartLayout")}</h3>
         <ColorInputField
-          label="Smart layout "
+          label={t("smartLayout2")}
           color={colors.smartLayout}
           onChange={(color) => onColorChange("smartLayout", color)}
           defaultColor={
@@ -90,9 +92,9 @@ export function ColorSettingsPanel({
 
       {/* Background Section */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-foreground">Background</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("background")}</h3>
         <ColorInputField
-          label="Content Background"
+          label={t("contentBackground")}
           color={colors.cardBackground}
           onChange={(color) => onColorChange("cardBackground", color)}
           defaultColor={
@@ -102,7 +104,7 @@ export function ColorSettingsPanel({
 
         <div className="space-y-2">
           <label className="text-sm text-muted-foreground">
-            Slide background
+            {t("slideBackground")}
           </label>
 
           <ColorInputField
@@ -122,7 +124,7 @@ export function ColorSettingsPanel({
 
         <div className="space-y-3">
           <label className="text-sm text-muted-foreground">
-            Page background
+            {t("pageBackground")}
           </label>
 
           <CompactBackgroundSelector
@@ -152,6 +154,7 @@ function ColorInputField({
   defaultColor,
   onReset,
 }: ColorInputFieldProps) {
+  const t = useTranslations("theme");
   const [inputValue, setInputValue] = useState(color);
   const lastExternalColor = useRef(color);
 
@@ -225,7 +228,7 @@ function ColorInputField({
           type="button"
           onClick={handleReset}
           className="shrink-0 p-2 text-muted-foreground transition-colors hover:text-foreground"
-          title="Reset to default"
+          title={t("resetToDefault")}
         >
           <RotateCcw className="size-4" />
         </button>

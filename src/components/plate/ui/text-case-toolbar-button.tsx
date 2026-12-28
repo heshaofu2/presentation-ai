@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";
 import { type NodeEntry, type TText } from "platejs";
@@ -16,6 +17,7 @@ import {
 import { ToolbarButton } from "./toolbar";
 
 export function TextCaseToolbarButton(props: DropdownMenuProps) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
@@ -98,7 +100,7 @@ export function TextCaseToolbarButton(props: DropdownMenuProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Change case">
+        <ToolbarButton pressed={open} tooltip={t("changeCase")}>
           <span className="text-sm font-bold">aA</span>
         </ToolbarButton>
       </DropdownMenuTrigger>
@@ -109,13 +111,13 @@ export function TextCaseToolbarButton(props: DropdownMenuProps) {
       >
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={() => transformCase("uppercase")}>
-            UPPERCASE
+            {t("uPPERCASE")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => transformCase("lowercase")}>
-            lowercase
+            {t("lowercase")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => transformCase("titlecase")}>
-            Title Case
+            {t("titleCase")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

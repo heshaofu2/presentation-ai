@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ResizableProvider, ResizeHandle } from "@platejs/resizable";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import {
@@ -35,6 +36,7 @@ import { EventBoundary } from "./event-boundary";
 const AntvInfographicBase = memo(function AntvInfographic(
   props: PlateElementProps<TAntvInfographicElement>,
 ) {
+  const t = useTranslations("editor");
   const { element, editor } = props;
   const readOnly = useReadOnly();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -156,16 +158,16 @@ const AntvInfographicBase = memo(function AntvInfographic(
           <div className="relative min-h-75 w-full overflow-hidden rounded-lg">
             {hasError ? (
               <div className="flex h-50 w-full flex-col items-center justify-center rounded-lg bg-red-50 text-red-500 dark:bg-red-950">
-                <p className="font-medium">Failed to generate diagram</p>
+                <p className="font-medium">{t("failedToGenerateDiagram")}</p>
                 <p className="mt-1 text-sm text-red-400">
-                  Please try again with different text
+                  {t("pleaseTryAgainWithDifferentText")}
                 </p>
                 <button
                   type="button"
                   onClick={handleDelete}
                   className="mt-4 rounded-lg bg-red-100 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-200 dark:bg-red-900 dark:text-red-300 dark:hover:bg-red-800"
                 >
-                  Remove
+                  {t("remove")}
                 </button>
               </div>
             ) : (

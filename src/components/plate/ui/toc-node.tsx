@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useTocElement, useTocElementState } from "@platejs/toc/react";
 import { cva } from "class-variance-authority";
 import { PlateElement, type PlateElementProps } from "platejs/react";
@@ -20,6 +21,7 @@ const headingItemVariants = cva(
 );
 
 export function TocElement(props: PlateElementProps) {
+  const t = useTranslations("format");
   const state = useTocElementState();
   const { props: btnProps } = useTocElement(state);
   const { headingList } = state;
@@ -43,7 +45,7 @@ export function TocElement(props: PlateElementProps) {
           ))
         ) : (
           <div className="text-sm text-gray-500">
-            Create a heading to display the table of contents.
+            {t("createAHeadingToDisplayTheTableOf")}
           </div>
         )}
       </div>

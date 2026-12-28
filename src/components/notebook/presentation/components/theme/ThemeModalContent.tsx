@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 
 import { ThemeCardSkeleton } from "@/components/notebook/presentation/components/theme/ThemeCardSkeleton";
@@ -59,18 +60,19 @@ export function ThemeModalContent({
   onApplyTheme,
   onClose,
 }: ThemeModalContentProps) {
+  const t = useTranslations("theme");
   const hasUserThemes = userThemes.length > 0;
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden border-border bg-background lg:basis-[40%] lg:border-r">
       <div className="flex shrink-0 items-center justify-between border-b border-border px-2">
-        <h2 className="p-4 text-lg font-semibold">Themes</h2>
+        <h2 className="p-4 text-lg font-semibold">{t("themes")}</h2>
         <div className="flex items-center gap-2">
           <Button
             size="icon"
             variant="ghost"
             onClick={onClose}
-            aria-label="Close theme modal"
+            aria-label={t("closeThemeModal")}
           >
             <X className="size-4" />
           </Button>
@@ -89,13 +91,13 @@ export function ThemeModalContent({
               value="allweone-themes"
               className="rounded-none border-b-2 border-transparent px-0 py-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
             >
-              内置主题
+              {t("builtInThemes")}
             </TabsTrigger>
             <TabsTrigger
               value="explore"
               className="rounded-none border-b-2 border-transparent px-0 py-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
             >
-              My themes
+              {t("myThemes2")}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -123,7 +125,7 @@ export function ThemeModalContent({
             <div className="space-y-6">
               <div className="space-y-3">
                 <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                  My Themes
+                  {t("myThemes")}
                 </h3>
                 {isLoadingUserThemes ? (
                   <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
@@ -154,7 +156,7 @@ export function ThemeModalContent({
                   </div>
                 ) : (
                   <div className="py-4 text-sm text-muted-foreground italic">
-                    You haven&apos;t created any themes yet.
+                    {t("youHaventCreatedAnyThemesYet")}
                   </div>
                 )}
               </div>
@@ -170,7 +172,7 @@ export function ThemeModalContent({
           className="w-full"
           disabled={!selectedThemeId}
         >
-          Apply Theme
+          {t("applyTheme")}
         </Button>
       </div>
     </div>

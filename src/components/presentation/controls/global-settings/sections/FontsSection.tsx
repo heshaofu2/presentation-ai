@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -131,6 +132,7 @@ function CreateFontPairForm({ onClose, onApply }: CreateFontPairFormProps) {
 }
 
 export function FontsSection() {
+  const t = useTranslations("editor");
   const updateAllSlides = useUpdateAllSlides();
   const [fontsToLoad, setFontsToLoad] = useState<string[]>([]);
   const { getMostCommonValue } = useCommonValues();
@@ -152,7 +154,7 @@ export function FontsSection() {
     <div className="h-max space-y-4">
       <div className="space-y-3">
         <label className="text-xs font-semibold text-muted-foreground uppercase">
-          Current Font
+          {t("currentFont")}
         </label>
         <div className="flex items-center justify-between rounded-lg border p-3">
           <div className="space-y-1">
@@ -166,12 +168,12 @@ export function FontsSection() {
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" /> Create New Pair
+                <Plus className="mr-2 h-4 w-4" /> {t("createNewPair")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Create new font pair</DialogTitle>
+                <DialogTitle>{t("createNewFontPair")}</DialogTitle>
               </DialogHeader>
               <CreateFontPairForm
                 onClose={() => setOpen(false)}
@@ -209,7 +211,7 @@ export function FontsSection() {
 
       <div className="space-y-3">
         <label className="text-xs font-semibold text-muted-foreground uppercase">
-          Font Combinations
+          {t("fontCombinations")}
         </label>
         <div className="space-y-2">
           {filteredPairs.map((combo) => {

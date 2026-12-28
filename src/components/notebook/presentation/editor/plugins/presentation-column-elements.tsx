@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   NodeApi,
   PathApi,
@@ -80,6 +81,7 @@ export function PresentationColumnElement(
   props: PlateElementProps<TColumnElement>,
 ) {
   const readOnly = useReadOnly();
+  const t = useTranslations("editor");
   const columnIndex = props.path.at(-1);
   const parentPath = PathApi.parent(props.path);
   const parentElement = NodeApi.get(props.editor, parentPath) as
@@ -180,7 +182,7 @@ export function PresentationColumnElement(
       </PlateElement>
       {!readOnly && !isLastColumn && (
         <button
-          aria-label="Resize column"
+          aria-label={t("resizeColumn")}
           className={cn(
             "absolute top-0 -right-1 z-20 h-full w-2 cursor-col-resize touch-none select-none",
             "before:absolute before:top-2 before:right-1/2 before:bottom-2 before:w-0.75 before:translate-x-1/2 before:rounded-full before:bg-(--presentation-primary)/70 before:opacity-0 before:transition-opacity",

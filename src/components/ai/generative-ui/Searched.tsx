@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ChevronsUpDownIcon, Loader2, SearchIcon } from "lucide-react";
 import Image from "next/image";
 
@@ -16,13 +17,14 @@ export interface SearchResult {
 }
 
 export function Searching({ query }: { query: string }) {
+  const t = useTranslations("generation");
   return (
     <div className="mb-2 w-full rounded-lg border border-primary/20 bg-background">
       <div className="flex h-12 items-center gap-3 px-4 text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">
-            Searching the web for &quot;{query}&quot;
+            {t("searchingTheWebFor")}{query}{t("quote")}
           </p>
         </div>
       </div>
@@ -37,6 +39,7 @@ export function Searched({
   results: SearchResult[];
   query: string;
 }) {
+  const t = useTranslations("generation");
   return (
     <Collapsible className="mb-2 w-full rounded-lg border border-primary/20 bg-background">
       <CollapsibleTrigger asChild>
@@ -48,7 +51,7 @@ export function Searched({
                 {query}
               </span>
               <span className="text-xs text-muted-foreground">
-                {results.length} result{results.length === 1 ? "" : "s"} found
+                {results.length} {t("result")}{results.length === 1 ? "" : "s"} {t("found")}
               </span>
             </div>
           </div>

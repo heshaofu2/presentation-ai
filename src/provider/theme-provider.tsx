@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Moon, Sun } from "lucide-react";
 import {
   ThemeProvider as NextThemesProvider,
@@ -15,6 +16,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
 }
 
 export function ThemeToggle() {
+  const t = useTranslations("theme");
   const { theme, setTheme } = useTheme();
 
   const toggleTheme = () => {
@@ -27,7 +29,7 @@ export function ThemeToggle() {
       className="flex w-full items-center justify-between gap-2 text-primary"
       onClick={toggleTheme}
     >
-      <span>Change Theme</span>
+      <span>{t("changeTheme")}</span>
       <div className="flex items-center">
         <Sun className="h-4 w-4 rotate-0 transition-all dark:hidden" />
         <Moon className="hidden h-4 w-4 rotate-0 transition-all dark:block" />
@@ -37,7 +39,7 @@ export function ThemeToggle() {
           className="ml-2"
         />
       </div>
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">{t("toggleTheme")}</span>
     </Button>
   );
 }

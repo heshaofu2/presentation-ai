@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { GitBranch, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function InfographicDataEditor({
   data,
   onChange,
 }: InfographicDataEditorProps) {
+  const t = useTranslations("editor");
   const isHierarchy = data.sourceField === "root";
   const isCompare = data.sourceField === "compares";
   const showRelations = data.sourceField === "nodes";
@@ -36,10 +38,10 @@ export function InfographicDataEditor({
       <section className="space-y-5">
         <div>
           <h3 className="text-sm font-semibold tracking-tight text-foreground">
-            General Properties
+            {t("generalProperties")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Basic information about your infographic.
+            {t("basicInformationAboutYourInfographic")}
           </p>
         </div>
 
@@ -49,13 +51,13 @@ export function InfographicDataEditor({
               htmlFor="infographic-title"
               className="text-xs text-muted-foreground"
             >
-              TITLE
+              {t("tITLE")}
             </Label>
             <Input
               id="infographic-title"
               value={data.title ?? ""}
               onChange={(event) => updateData({ title: event.target.value })}
-              placeholder="e.g. Q3 Performance Summary"
+              placeholder={t("eGQ3PerformanceSummary")}
               className="bg-background/50 font-medium"
             />
           </div>
@@ -64,13 +66,13 @@ export function InfographicDataEditor({
               htmlFor="infographic-description"
               className="text-xs text-muted-foreground"
             >
-              DESCRIPTION
+              {t("dESCRIPTION")}
             </Label>
             <Textarea
               id="infographic-description"
               value={data.desc ?? ""}
               onChange={(event) => updateData({ desc: event.target.value })}
-              placeholder="Provide a brief context or subtitle..."
+              placeholder={t("provideABriefContextOrSubtitle")}
               className="min-h-20 resize-none bg-background/50 leading-relaxed"
             />
           </div>
@@ -82,18 +84,18 @@ export function InfographicDataEditor({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Data Structure
+              {t("dataStructure")}
             </h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Configure items, hierarchies, and values for the diagram.
+              {t("configureItemsHierarchiesAndValuesForTheDiagram")}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <span className="flex items-center rounded-full border border-border/50 bg-muted/40 px-2.5 py-0.5 font-medium text-muted-foreground">
-              Type: {data.sourceField}
+              {t("type")} {data.sourceField}
             </span>
             <span className="flex items-center rounded-full border border-border/50 bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
-              {countNestedItems(data.items)} Item(s)
+              {countNestedItems(data.items)} {t("itemS")}
             </span>
           </div>
         </div>
@@ -132,6 +134,7 @@ function RelationEditor({
   relations: string[];
   onChange: (relations: string[]) => void;
 }) {
+  const t = useTranslations("editor");
   const updateRelation = (index: number, value: string) => {
     onChange(
       relations.map((relation, relationIndex) =>
@@ -154,10 +157,10 @@ function RelationEditor({
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground">
             <GitBranch className="size-4" />
-            Relations
+            {t("relations")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Connect node ids with arrows, labels, or plain lines.
+            {t("connectNodeIdsWithArrowsLabelsOrPlain")}
           </p>
         </div>
         <Button
@@ -168,7 +171,7 @@ function RelationEditor({
           className="gap-2"
         >
           <Plus className="size-3.5" />
-          Add Relation
+          {t("addRelation")}
         </Button>
       </div>
 
@@ -181,7 +184,7 @@ function RelationEditor({
             <Input
               value={relation}
               onChange={(event) => updateRelation(index, event.target.value)}
-              placeholder="source - label -> target"
+              placeholder={t("sourceLabelTarget")}
               className="border-0 bg-transparent shadow-none focus-visible:ring-0"
             />
             <Button
@@ -190,7 +193,7 @@ function RelationEditor({
               size="icon"
               className="size-9 text-muted-foreground opacity-50 transition-opacity hover:text-destructive group-hover:opacity-100"
               onClick={() => removeRelation(index)}
-              aria-label="Remove relation"
+              aria-label={t("removeRelation")}
             >
               <Trash2 className="size-4" />
             </Button>
@@ -198,7 +201,7 @@ function RelationEditor({
         ))}
         {relations.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 p-6 text-center text-sm text-muted-foreground">
-            No relations defined yet. Add one to connect nodes.
+            {t("noRelationsDefinedYetAddOneToConnect")}
           </div>
         ) : null}
       </div>

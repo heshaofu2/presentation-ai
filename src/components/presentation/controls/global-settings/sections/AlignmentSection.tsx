@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlignCenter, ArrowUpFromLine, FoldVertical } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { useCommonValues } from "../hooks/useCommonValues";
 import { useUpdateAllSlides } from "../hooks/useUpdateAllSlides";
 
 export function AlignmentSection() {
+  const t = useTranslations("editor");
   const { currentAlignment } = useCommonValues();
   const updateAllSlides = useUpdateAllSlides();
 
@@ -19,7 +21,7 @@ export function AlignmentSection() {
         className="flex items-center gap-2 text-sm font-semibold text-foreground"
       >
         <AlignCenter className="size-4 text-muted-foreground" />
-        Content Alignment
+        {t("contentAlignment")}
       </Label>
       <ToggleGroup
         id="content-alignment"
@@ -40,7 +42,7 @@ export function AlignmentSection() {
             currentAlignment === "start" &&
               "border-primary bg-primary text-primary-foreground",
           )}
-          title="Align start"
+          title={t("alignStart")}
         >
           <ArrowUpFromLine className="size-4" />
         </ToggleGroupItem>
@@ -53,7 +55,7 @@ export function AlignmentSection() {
             currentAlignment === "center" &&
               "border-primary bg-primary text-primary-foreground",
           )}
-          title="Align center"
+          title={t("alignCenter")}
         >
           <FoldVertical className="size-4" />
         </ToggleGroupItem>
@@ -66,7 +68,7 @@ export function AlignmentSection() {
             currentAlignment === "end" &&
               "border-primary bg-primary text-primary-foreground",
           )}
-          title="Align end"
+          title={t("alignEnd")}
         >
           <ArrowUpFromLine className="size-4 rotate-180" />
         </ToggleGroupItem>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -854,6 +855,7 @@ function CustomChordChart({
   dataArray: AnyRecord[];
   element: TChartNode;
 }) {
+  const t = useTranslations("charts");
   const { links, nodes } = React.useMemo(
     () => buildChordData(dataArray, element),
     [dataArray, element],
@@ -868,7 +870,7 @@ function CustomChordChart({
       role="img"
       viewBox="0 0 400 400"
     >
-      <title>Chord chart</title>
+      <title>{t("chordChart")}</title>
       <g>
         {links.map((link) => {
           const sourceAngle =
@@ -1805,6 +1807,7 @@ export function ChartRenderer({
   className,
   style,
 }: ChartRendererProps) {
+  const t = useTranslations("charts");
   const element = React.useMemo(
     () =>
       ({
@@ -1878,7 +1881,7 @@ export function ChartRenderer({
         style={style}
       >
         <p className="text-sm text-muted-foreground">
-          Unsupported chart type: {chartType}
+          {t("unsupportedChartType")} {chartType}
         </p>
       </div>
     );

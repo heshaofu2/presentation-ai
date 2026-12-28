@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
 import { GripVertical } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -26,6 +28,8 @@ function getMediaFilterValue(item: MediaEmbedItem): string {
 }
 
 export function MediaEmbedPanel() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("media");
   const [searchQuery, setSearchQuery] = useState("");
   const filteredItems = useMemo(
     () =>
@@ -33,20 +37,22 @@ export function MediaEmbedPanel() {
         const category = getMediaFilterValue(item);
 
         return matchesPanelSearch(searchQuery, [
+          optionLabel(item.label),
+          optionLabel(item.description),
           item.label,
           item.description,
           item.embedType,
           category,
         ]);
       }),
-    [searchQuery],
+    [searchQuery, optionLabel],
   );
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <PanelSearchFilter
         onQueryChange={setSearchQuery}
-        placeholder="Search embeds..."
+        placeholder={t("searchEmbeds")}
         query={searchQuery}
       />
       <div className="scrollbar-thin flex-1 overflow-y-auto px-4 py-4 scrollbar-thumb-primary scrollbar-track-transparent">
@@ -58,7 +64,7 @@ export function MediaEmbedPanel() {
           </div>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No embeds match your search.
+            {t("noEmbedsMatchYourSearch")}
           </div>
         )}
       </div>
@@ -67,6 +73,8 @@ export function MediaEmbedPanel() {
 }
 
 function MediaEmbedCard({ item }: { item: MediaEmbedItem }) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("media");
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
   const slides = usePresentationState((s) => s.slides);
   const setSlides = usePresentationState((s) => s.setSlides);
@@ -106,12 +114,12 @@ function MediaEmbedCard({ item }: { item: MediaEmbedItem }) {
         ),
       );
       void saveImmediately();
-      toast.success(`Changed to ${item.label} embed`);
+      toast.success(t("changedEmbed", { label: optionLabel(item.label) }));
       if (item.embedType === "infographic") {
         openInfographicGenerationEditor();
       }
     } else {
-      toast.error("Please select a root image first");
+      toast.error(t("pleaseSelectARootImageFirst"));
     }
   };
 
@@ -140,9 +148,9 @@ function MediaEmbedCard({ item }: { item: MediaEmbedItem }) {
         {item.icon}
       </div>
       <div className="text-center">
-        <div className="text-sm font-bold text-foreground">{item.label}</div>
+        <div className="text-sm font-bold text-foreground">{optionLabel(item.label)}</div>
         <div className="mt-1 text-xs text-muted-foreground">
-          {item.description}
+          {optionLabel(item.description)}
         </div>
       </div>
     </div>

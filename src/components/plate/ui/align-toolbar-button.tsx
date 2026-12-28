@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type Alignment } from "@platejs/basic-styles";
 import { TextAlignPlugin } from "@platejs/basic-styles/react";
 import { type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";
@@ -41,6 +42,7 @@ const items = [
 ];
 
 export function AlignToolbarButton(props: DropdownMenuProps) {
+  const t = useTranslations("format");
   const { editor, tf } = useEditorPlugin(TextAlignPlugin);
   const value =
     useSelectionFragmentProp({
@@ -55,7 +57,7 @@ export function AlignToolbarButton(props: DropdownMenuProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Align" isDropdown>
+        <ToolbarButton pressed={open} tooltip={t("align")} isDropdown>
           <IconValue />
         </ToolbarButton>
       </DropdownMenuTrigger>

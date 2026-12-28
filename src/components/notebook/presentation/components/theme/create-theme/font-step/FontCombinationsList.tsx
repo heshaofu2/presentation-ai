@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -14,10 +15,11 @@ export function FontCombinationsList({
   currentBody,
   onSelect,
 }: FontCombinationsListProps) {
+  const t = useTranslations("theme");
   return (
     <div className="space-y-3">
       <span className="text-xs font-semibold text-muted-foreground uppercase">
-        Font Combinations
+        {t("fontCombinations")}
       </span>
       <div className="space-y-2">
         {fontPairs.map((pair) => {

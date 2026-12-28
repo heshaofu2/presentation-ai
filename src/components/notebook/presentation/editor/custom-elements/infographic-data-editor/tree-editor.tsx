@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   closestCenter,
   DndContext,
@@ -72,6 +73,7 @@ function SortableTreeNode({
   onRemove,
   onUpdate,
 }: TreeNodeRowProps) {
+  const t = useTranslations("editor");
   const {
     attributes,
     isDragging,
@@ -100,7 +102,7 @@ function SortableTreeNode({
         <button
           type="button"
           className="mt-1 flex size-7 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-50 transition-all hover:bg-muted hover:opacity-100 active:cursor-grabbing group-hover:opacity-100"
-          aria-label="Reorder hierarchy item"
+          aria-label={t("reorderHierarchyItem")}
           {...attributes}
           {...listeners}
         >
@@ -111,7 +113,7 @@ function SortableTreeNode({
           {isCompareGroup ? (
             <div className="rounded-lg border border-dashed bg-muted/20 px-3 py-2.5 transition-colors group-hover:bg-muted/40">
               <p className="text-sm font-semibold tracking-tight text-foreground">
-                {item.label ?? "Group"}
+                {item.label ?? t("group")}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {childCountLabel}
@@ -123,7 +125,7 @@ function SortableTreeNode({
                 <Input
                   value={item.label ?? ""}
                   onChange={(event) => onUpdate({ label: event.target.value })}
-                  placeholder={level === 0 ? "Root title" : "Item title"}
+                  placeholder={level === 0 ? t("rootTitle") : t("itemTitle")}
                   className="bg-transparent font-medium shadow-none focus-visible:bg-background"
                 />
                 <Input
@@ -133,14 +135,14 @@ function SortableTreeNode({
                       value: normalizeEditableValue(event.target.value),
                     })
                   }
-                  placeholder="Value"
+                  placeholder={t("value")}
                   className="bg-transparent shadow-none focus-visible:bg-background"
                 />
               </div>
               <Textarea
                 value={item.desc ?? ""}
                 onChange={(event) => onUpdate({ desc: event.target.value })}
-                placeholder="Description"
+                placeholder={t("description")}
                 className="min-h-16 resize-none bg-transparent shadow-none focus-visible:bg-background leading-relaxed"
               />
             </div>
@@ -155,7 +157,7 @@ function SortableTreeNode({
               onClick={onAddChild}
             >
               <Plus className="size-3.5" />
-              {isCompareGroup ? "Add Group Item" : "Add Child"}
+              {isCompareGroup ? t("addGroupItem") : t("addChild")}
             </Button>
             <Button
               type="button"
@@ -165,7 +167,7 @@ function SortableTreeNode({
               onClick={onInsertAfter}
             >
               <Plus className="size-3.5" />
-              {isCompareGroup ? "Insert Group Below" : "Insert Sibling Below"}
+              {isCompareGroup ? t("insertGroupBelow") : t("insertSiblingBelow")}
             </Button>
           </div>
         </div>
@@ -176,7 +178,7 @@ function SortableTreeNode({
           size="icon"
           className="mt-1 size-8 text-muted-foreground opacity-50 transition-opacity hover:text-destructive group-hover:opacity-100"
           onClick={onRemove}
-          aria-label="Remove hierarchy item"
+          aria-label={t("removeHierarchyItem")}
         >
           <Trash2 className="size-4" />
         </Button>
@@ -197,6 +199,7 @@ function SortableTreeNode({
 }
 
 function TreeLevel({ items, level, variant, onChange }: TreeLevelProps) {
+  const t = useTranslations("editor");
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -251,7 +254,7 @@ function TreeLevel({ items, level, variant, onChange }: TreeLevelProps) {
               children: [
                 ...(item.children ?? []),
                 createTreeItem(
-                  variant === "compare" ? "New item" : "New child",
+                  variant === "compare" ? t("newItem") : t("newChild"),
                 ),
               ],
               value:
@@ -275,10 +278,10 @@ function TreeLevel({ items, level, variant, onChange }: TreeLevelProps) {
       0,
       createTreeItem(
         variant === "compare" && level === 0
-          ? "New group"
+          ? t("newGroup")
           : index === 0
-            ? "New item"
-            : "New sibling",
+            ? t("newItem")
+            : t("newSibling"),
       ),
     );
     onChange(nextItems);
@@ -304,7 +307,7 @@ function TreeLevel({ items, level, variant, onChange }: TreeLevelProps) {
               onClick={() => insertItem(0)}
             >
               <Plus className="size-3.5" />
-              Insert item at start
+              {t("insertItemAtStart")}
             </Button>
           ) : null}
           {items.map((item, index) => (
@@ -333,6 +336,7 @@ export function InfographicTreeEditor({
   variant = "hierarchy",
   onChange,
 }: InfographicTreeEditorProps) {
+  const t = useTranslations("editor");
   const addRoot = () => {
     onChange([
       ...items,
@@ -340,8 +344,8 @@ export function InfographicTreeEditor({
         variant === "compare"
           ? `Group ${String.fromCharCode(65 + items.length)}`
           : items.length === 0
-            ? "Root"
-            : "New root",
+            ? t("root")
+            : t("newRoot"),
       ),
     ]);
   };
@@ -353,12 +357,12 @@ export function InfographicTreeEditor({
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground">
             <ListTree className="size-4" />
-            {isCompare ? "Compare Groups" : "Hierarchy"}
+            {isCompare ? t("compareGroups") : t("hierarchy")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             {isCompare
-              ? "Edit each compare side and the items shown inside it."
-              : "Nest items to shape tree, mind-map, and hierarchy infographics."}
+              ? t("editEachCompareSideAndTheItemsShown")
+              : t("nestItemsToShapeTreeMindMapAnd")}
           </p>
         </div>
         <Button
@@ -369,7 +373,7 @@ export function InfographicTreeEditor({
           onClick={addRoot}
         >
           <Plus className="size-3.5" />
-          {isCompare ? "Add Group" : "Add Root"}
+          {isCompare ? t("addGroup") : t("addRoot")}
         </Button>
       </div>
 
@@ -383,12 +387,12 @@ export function InfographicTreeEditor({
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 p-8 text-center">
           <p className="text-sm font-medium text-foreground">
-            {isCompare ? "No compare groups yet" : "No hierarchy yet"}
+            {isCompare ? t("noCompareGroupsYet") : t("noHierarchyYet")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {isCompare
-              ? "Add a compare group, then add the items inside it."
-              : "Add a root item, then add children below it."}
+              ? t("addACompareGroupThenAddTheItems")
+              : t("addARootItemThenAddChildrenBelow")}
           </p>
         </div>
       ) : null}

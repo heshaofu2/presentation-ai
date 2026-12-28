@@ -1,5 +1,10 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import en from "@/i18n/messages/samples-en.json";
+import zh from "@/i18n/messages/samples-zh-CN.json";
 import { ColumnItemPlugin, ColumnPlugin } from "@platejs/layout/react";
 import { KEYS, type TElement, type TText } from "platejs";
 
@@ -271,33 +276,41 @@ const createChartNode = (
     children: [{ text: "" }],
   }) as unknown as TElement;
 
-export const chartItems: PaletteItem[] = [
+type Translate = (key: string) => string;
+
+export function usePaletteItems(build: (t: Translate, sample: typeof en) => PaletteItem[]) {
+  const t = useTranslations("palette");
+  const sample = useSampleLocale() === "zh-CN" ? zh : en;
+  return useMemo(() => build(t, sample), [build, t, sample]);
+}
+
+export const chartItems = (t: Translate, sample: typeof en): PaletteItem[] => [
   {
     key: "chart-pie",
-    label: "Pie Chart",
+    label: t("pieChart"),
     node: createChartNode(PIE_CHART_ELEMENT, [
-      { label: "Enterprise", value: 42 },
-      { label: "Small Business", value: 28 },
-      { label: "Mid-Market", value: 18 },
-      { label: "Consumer", value: 8 },
-      { label: "Government", value: 4 },
+      { label: sample.enterprise, value: 42 },
+      { label: sample.smallBusiness, value: 28 },
+      { label: sample.midMarket, value: 18 },
+      { label: sample.consumer, value: 8 },
+      { label: sample.government, value: 4 },
     ]),
   },
   // Donut Chart - dedicated donut type
   {
     key: "chart-donut",
-    label: "Donut Chart",
+    label: t("donutChart"),
     node: createChartNode(DONUT_CHART_ELEMENT, [
-      { label: "Completed", value: 65 },
-      { label: "In Progress", value: 20 },
-      { label: "Pending", value: 10 },
-      { label: "Cancelled", value: 5 },
+      { label: sample.completed, value: 65 },
+      { label: sample.inProgress, value: 20 },
+      { label: sample.pending, value: 10 },
+      { label: sample.cancelled, value: 5 },
     ]),
   },
   // Bar Chart - with more data points
   {
     key: "chart-bar",
-    label: "Bar Chart",
+    label: t("barChart"),
     node: createChartNode(BAR_CHART_ELEMENT, [
       { label: "Q1 2023", value: 320 },
       { label: "Q2 2023", value: 410 },
@@ -312,41 +325,41 @@ export const chartItems: PaletteItem[] = [
   // Line Chart - with more data points
   {
     key: "chart-line",
-    label: "Line Chart",
+    label: t("lineChart"),
     node: createChartNode(LINE_CHART_ELEMENT, [
-      { name: "Jan", value: 120 },
-      { name: "Feb", value: 190 },
-      { name: "Mar", value: 170 },
-      { name: "Apr", value: 230 },
-      { name: "May", value: 290 },
-      { name: "Jun", value: 310 },
-      { name: "Jul", value: 280 },
-      { name: "Aug", value: 350 },
-      { name: "Sep", value: 420 },
-      { name: "Oct", value: 390 },
-      { name: "Nov", value: 450 },
-      { name: "Dec", value: 520 },
+      { name: sample.jan, value: 120 },
+      { name: sample.feb, value: 190 },
+      { name: sample.mar, value: 170 },
+      { name: sample.apr, value: 230 },
+      { name: sample.may, value: 290 },
+      { name: sample.jun, value: 310 },
+      { name: sample.jul, value: 280 },
+      { name: sample.aug, value: 350 },
+      { name: sample.sep, value: 420 },
+      { name: sample.oct, value: 390 },
+      { name: sample.nov, value: 450 },
+      { name: sample.dec, value: 520 },
     ]),
   },
   // Area Chart - with gradient fill
   {
     key: "chart-area",
-    label: "Area Chart",
+    label: t("areaChart"),
     node: createChartNode(AREA_CHART_ELEMENT, [
-      { name: "Week 1", value: 1200 },
-      { name: "Week 2", value: 1900 },
-      { name: "Week 3", value: 1700 },
-      { name: "Week 4", value: 2300 },
-      { name: "Week 5", value: 2900 },
-      { name: "Week 6", value: 3100 },
-      { name: "Week 7", value: 2800 },
-      { name: "Week 8", value: 3500 },
+      { name: sample.week1, value: 1200 },
+      { name: sample.week2, value: 1900 },
+      { name: sample.week3, value: 1700 },
+      { name: sample.week4, value: 2300 },
+      { name: sample.week5, value: 2900 },
+      { name: sample.week6, value: 3100 },
+      { name: sample.week7, value: 2800 },
+      { name: sample.week8, value: 3500 },
     ]),
   },
   // Scatter Chart - with X/Y coordinates
   {
     key: "chart-scatter",
-    label: "Scatter Chart",
+    label: t("scatterChart"),
     node: createChartNode(SCATTER_CHART_ELEMENT, [
       { x: 10, y: 30 },
       { x: 25, y: 45 },
@@ -365,7 +378,7 @@ export const chartItems: PaletteItem[] = [
   // Bubble Chart - 3D scatter with z-axis for size
   {
     key: "chart-bubble",
-    label: "Bubble Chart",
+    label: t("bubbleChart"),
     node: createChartNode(BUBBLE_CHART_ELEMENT, [
       { x: 10, y: 30, z: 200 },
       { x: 25, y: 45, z: 350 },
@@ -380,71 +393,71 @@ export const chartItems: PaletteItem[] = [
   // Radar Chart - skills/attributes comparison
   {
     key: "chart-radar",
-    label: "Radar Chart",
+    label: t("radarChart"),
     node: createChartNode(RADAR_CHART_ELEMENT, [
-      { name: "Speed", value: 85 },
-      { name: "Reliability", value: 90 },
-      { name: "Usability", value: 78 },
-      { name: "Performance", value: 92 },
-      { name: "Security", value: 88 },
-      { name: "Scalability", value: 75 },
+      { name: sample.speed, value: 85 },
+      { name: sample.reliability, value: 90 },
+      { name: sample.usability, value: 78 },
+      { name: sample.performance, value: 92 },
+      { name: sample.security, value: 88 },
+      { name: sample.scalability, value: 75 },
     ]),
   },
   // Radial Bar Chart - progress indicators
   {
     key: "chart-radial-bar",
-    label: "Radial Bar",
+    label: t("radialBar"),
     node: createChartNode(RADIAL_BAR_CHART_ELEMENT, [
-      { label: "Marketing", value: 85 },
-      { label: "Sales", value: 72 },
-      { label: "Engineering", value: 94 },
-      { label: "Design", value: 68 },
-      { label: "Support", value: 81 },
+      { label: sample.marketing, value: 85 },
+      { label: sample.sales, value: 72 },
+      { label: sample.engineering, value: 94 },
+      { label: sample.design, value: 68 },
+      { label: sample.support, value: 81 },
     ]),
   },
   // Radial Column - circular columns
   {
     key: "chart-radial-column",
-    label: "Radial Column",
+    label: t("radialColumn"),
     node: createChartNode(RADIAL_COLUMN_CHART_ELEMENT, [
-      { label: "Jan", value: 45 },
-      { label: "Feb", value: 52 },
-      { label: "Mar", value: 48 },
-      { label: "Apr", value: 61 },
-      { label: "May", value: 55 },
-      { label: "Jun", value: 67 },
+      { label: sample.jan, value: 45 },
+      { label: sample.feb, value: 52 },
+      { label: sample.mar, value: 48 },
+      { label: sample.apr, value: 61 },
+      { label: sample.may, value: 55 },
+      { label: sample.jun, value: 67 },
     ]),
   },
   // Composed Chart - multi-series with bar, line, area
   {
     key: "chart-composed",
-    label: "Composed Chart",
+    label: t("composedChart"),
     node: createChartNode(COMPOSED_CHART_ELEMENT, [
-      { label: "Jan", revenue: 4500, expenses: 3200, profit: 1300 },
-      { label: "Feb", revenue: 5200, expenses: 3400, profit: 1800 },
-      { label: "Mar", revenue: 4800, expenses: 3100, profit: 1700 },
-      { label: "Apr", revenue: 6100, expenses: 3800, profit: 2300 },
-      { label: "May", revenue: 5900, expenses: 3500, profit: 2400 },
-      { label: "Jun", revenue: 6800, expenses: 4000, profit: 2800 },
+      { label: sample.jan, revenue: 4500, expenses: 3200, profit: 1300 },
+      { label: sample.feb, revenue: 5200, expenses: 3400, profit: 1800 },
+      { label: sample.mar, revenue: 4800, expenses: 3100, profit: 1700 },
+      { label: sample.apr, revenue: 6100, expenses: 3800, profit: 2300 },
+      { label: sample.may, revenue: 5900, expenses: 3500, profit: 2400 },
+      { label: sample.jun, revenue: 6800, expenses: 4000, profit: 2800 },
     ]),
   },
   // Treemap Chart - hierarchical data
   {
     key: "chart-treemap",
-    label: "Treemap",
+    label: t("treemap"),
     node: createChartNode(TREEMAP_CHART_ELEMENT, [
-      { label: "North America", value: 45000 },
-      { label: "Europe", value: 32000 },
-      { label: "Asia Pacific", value: 28000 },
-      { label: "Latin America", value: 12000 },
-      { label: "Middle East", value: 8000 },
-      { label: "Africa", value: 5000 },
+      { label: sample.northAmerica, value: 45000 },
+      { label: sample.europe, value: 32000 },
+      { label: sample.asiaPacific, value: 28000 },
+      { label: sample.latinAmerica, value: 12000 },
+      { label: sample.middleEast, value: 8000 },
+      { label: sample.africa, value: 5000 },
     ]),
   },
   // Histogram - frequency distribution
   {
     key: "chart-histogram",
-    label: "Histogram",
+    label: t("histogram"),
     node: createChartNode(HISTOGRAM_CHART_ELEMENT, [
       { label: "15-25", value: 3 },
       { label: "25-35", value: 7 },
@@ -458,61 +471,61 @@ export const chartItems: PaletteItem[] = [
   // Heatmap - matrix data
   {
     key: "chart-heatmap",
-    label: "Heatmap",
+    label: t("heatmap"),
     node: createChartNode(HEATMAP_CHART_ELEMENT, [
-      { x: "Mon", y: "Morning", value: 75 },
-      { x: "Mon", y: "Afternoon", value: 85 },
-      { x: "Mon", y: "Evening", value: 45 },
-      { x: "Tue", y: "Morning", value: 65 },
-      { x: "Tue", y: "Afternoon", value: 92 },
-      { x: "Tue", y: "Evening", value: 55 },
-      { x: "Wed", y: "Morning", value: 80 },
-      { x: "Wed", y: "Afternoon", value: 78 },
-      { x: "Wed", y: "Evening", value: 40 },
+      { x: sample.mon, y: sample.morning, value: 75 },
+      { x: sample.mon, y: sample.afternoon, value: 85 },
+      { x: sample.mon, y: sample.evening, value: 45 },
+      { x: sample.tue, y: sample.morning, value: 65 },
+      { x: sample.tue, y: sample.afternoon, value: 92 },
+      { x: sample.tue, y: sample.evening, value: 55 },
+      { x: sample.wed, y: sample.morning, value: 80 },
+      { x: sample.wed, y: sample.afternoon, value: 78 },
+      { x: sample.wed, y: sample.evening, value: 40 },
     ]),
   },
   // Range Bar - value ranges
   {
     key: "chart-range-bar",
-    label: "Range Bar",
+    label: t("rangeBar"),
     node: createChartNode(RANGE_BAR_CHART_ELEMENT, [
-      { category: "Project A", low: 10, high: 45 },
-      { category: "Project B", low: 20, high: 65 },
-      { category: "Project C", low: 15, high: 55 },
-      { category: "Project D", low: 30, high: 80 },
-      { category: "Project E", low: 5, high: 35 },
+      { category: sample.projectA, low: 10, high: 45 },
+      { category: sample.projectB, low: 20, high: 65 },
+      { category: sample.projectC, low: 15, high: 55 },
+      { category: sample.projectD, low: 30, high: 80 },
+      { category: sample.projectE, low: 5, high: 35 },
     ]),
   },
   // Range Area - area with ranges
   {
     key: "chart-range-area",
-    label: "Range Area",
+    label: t("rangeArea"),
     node: createChartNode(RANGE_AREA_CHART_ELEMENT, [
-      { date: "Jan", low: 20, high: 45 },
-      { date: "Feb", low: 25, high: 52 },
-      { date: "Mar", low: 22, high: 48 },
-      { date: "Apr", low: 28, high: 58 },
-      { date: "May", low: 32, high: 65 },
-      { date: "Jun", low: 35, high: 70 },
+      { date: sample.jan, low: 20, high: 45 },
+      { date: sample.feb, low: 25, high: 52 },
+      { date: sample.mar, low: 22, high: 48 },
+      { date: sample.apr, low: 28, high: 58 },
+      { date: sample.may, low: 32, high: 65 },
+      { date: sample.jun, low: 35, high: 70 },
     ]),
   },
   // Waterfall - cumulative effects
   {
     key: "chart-waterfall",
-    label: "Waterfall",
+    label: t("waterfall"),
     node: createChartNode(WATERFALL_CHART_ELEMENT, [
-      { category: "Start", amount: 100 },
-      { category: "Revenue", amount: 50 },
-      { category: "Costs", amount: -30 },
-      { category: "Marketing", amount: -15 },
-      { category: "Tax", amount: -10 },
-      { category: "Net", amount: 95 },
+      { category: sample.start, amount: 100 },
+      { category: sample.revenue, amount: 50 },
+      { category: sample.costs, amount: -30 },
+      { category: sample.marketing, amount: -15 },
+      { category: sample.tax, amount: -10 },
+      { category: sample.net, amount: 95 },
     ]),
   },
   // Box Plot - statistical distribution
   {
     key: "chart-box-plot",
-    label: "Box Plot",
+    label: t("boxPlot"),
     node: createChartNode(BOX_PLOT_CHART_ELEMENT, [
       { category: "Q1", min: 10, q1: 25, median: 35, q3: 48, max: 65 },
       { category: "Q2", min: 15, q1: 30, median: 42, q3: 55, max: 72 },
@@ -523,13 +536,13 @@ export const chartItems: PaletteItem[] = [
   // Candlestick - financial OHLC
   {
     key: "chart-candlestick",
-    label: "Candlestick",
+    label: t("candlestick"),
     node: createChartNode(CANDLESTICK_CHART_ELEMENT, [
-      { date: "Mon", open: 100, high: 115, low: 95, close: 110 },
-      { date: "Tue", open: 110, high: 125, low: 105, close: 120 },
-      { date: "Wed", open: 120, high: 130, low: 112, close: 115 },
-      { date: "Thu", open: 115, high: 128, low: 108, close: 125 },
-      { date: "Fri", open: 125, high: 140, low: 118, close: 135 },
+      { date: sample.mon, open: 100, high: 115, low: 95, close: 110 },
+      { date: sample.tue, open: 110, high: 125, low: 105, close: 120 },
+      { date: sample.wed, open: 120, high: 130, low: 112, close: 115 },
+      { date: sample.thu, open: 115, high: 128, low: 108, close: 125 },
+      { date: sample.fri, open: 125, high: 140, low: 118, close: 135 },
     ]),
   },
   // OHLC - Open-High-Low-Close
@@ -537,311 +550,311 @@ export const chartItems: PaletteItem[] = [
     key: "chart-ohlc",
     label: "OHLC",
     node: createChartNode(OHLC_CHART_ELEMENT, [
-      { date: "Week 1", open: 50, high: 58, low: 48, close: 55 },
-      { date: "Week 2", open: 55, high: 62, low: 52, close: 60 },
-      { date: "Week 3", open: 60, high: 68, low: 55, close: 58 },
-      { date: "Week 4", open: 58, high: 72, low: 56, close: 70 },
+      { date: sample.week1, open: 50, high: 58, low: 48, close: 55 },
+      { date: sample.week2, open: 55, high: 62, low: 52, close: 60 },
+      { date: sample.week3, open: 60, high: 68, low: 55, close: 58 },
+      { date: sample.week4, open: 58, high: 72, low: 56, close: 70 },
     ]),
   },
   // Nightingale - rose/wind chart
   {
     key: "chart-nightingale",
-    label: "Nightingale",
+    label: t("nightingale"),
     node: createChartNode(NIGHTINGALE_CHART_ELEMENT, [
-      { label: "North", value: 85 },
-      { label: "Northeast", value: 65 },
-      { label: "East", value: 45 },
-      { label: "Southeast", value: 35 },
-      { label: "South", value: 55 },
-      { label: "Southwest", value: 75 },
-      { label: "West", value: 90 },
-      { label: "Northwest", value: 70 },
+      { label: sample.north, value: 85 },
+      { label: sample.northeast, value: 65 },
+      { label: sample.east, value: 45 },
+      { label: sample.southeast, value: 35 },
+      { label: sample.south, value: 55 },
+      { label: sample.southwest, value: 75 },
+      { label: sample.west, value: 90 },
+      { label: sample.northwest, value: 70 },
     ]),
   },
   // Sunburst - hierarchical radial
   {
     key: "chart-sunburst",
-    label: "Sunburst",
+    label: t("sunburst"),
     node: createChartNode(SUNBURST_CHART_ELEMENT, DEFAULT_CHART_DATA.hierarchy),
   },
   // Sankey - flow visualization
   {
     key: "chart-sankey",
-    label: "Sankey",
+    label: t("sankey"),
     node: createChartNode(SANKEY_CHART_ELEMENT, [
-      { from: "Website", to: "Signup", size: 100 },
-      { from: "Referral", to: "Signup", size: 40 },
-      { from: "Signup", to: "Trial", size: 80 },
-      { from: "Trial", to: "Paid", size: 50 },
-      { from: "Trial", to: "Churn", size: 30 },
+      { from: sample.website, to: sample.signup, size: 100 },
+      { from: sample.referral, to: sample.signup, size: 40 },
+      { from: sample.signup, to: sample.trial, size: 80 },
+      { from: sample.trial, to: sample.paid, size: 50 },
+      { from: sample.trial, to: sample.churn, size: 30 },
     ]),
   },
   // Chord - relationship visualization
   {
     key: "chart-chord",
-    label: "Chord",
+    label: t("chord"),
     node: createChartNode(CHORD_CHART_ELEMENT, [
-      { from: "Sales", to: "Marketing", size: 30 },
-      { from: "Marketing", to: "Engineering", size: 20 },
-      { from: "Engineering", to: "Sales", size: 25 },
-      { from: "Sales", to: "Support", size: 15 },
-      { from: "Support", to: "Engineering", size: 10 },
+      { from: sample.sales, to: sample.marketing, size: 30 },
+      { from: sample.marketing, to: sample.engineering, size: 20 },
+      { from: sample.engineering, to: sample.sales, size: 25 },
+      { from: sample.sales, to: sample.support, size: 15 },
+      { from: sample.support, to: sample.engineering, size: 10 },
     ]),
   },
   // Funnel - pipeline visualization
   {
     key: "chart-funnel",
-    label: "Funnel",
+    label: t("funnel"),
     node: createChartNode(FUNNEL_CHART_ELEMENT, [
-      { label: "Visitors", value: 10000 },
-      { label: "Prospects", value: 5000 },
-      { label: "Leads", value: 2500 },
-      { label: "Opportunities", value: 1000 },
-      { label: "Customers", value: 500 },
+      { label: sample.visitors, value: 10000 },
+      { label: sample.prospects, value: 5000 },
+      { label: sample.leads, value: 2500 },
+      { label: sample.opportunities, value: 1000 },
+      { label: sample.customers, value: 500 },
     ]),
   },
   // Cone Funnel - funnel variant
   {
     key: "chart-cone-funnel",
-    label: "Cone Funnel",
+    label: t("coneFunnel"),
     node: createChartNode(CONE_FUNNEL_CHART_ELEMENT, [
-      { label: "Awareness", value: 8000 },
-      { label: "Interest", value: 4500 },
-      { label: "Consideration", value: 2200 },
-      { label: "Intent", value: 1100 },
-      { label: "Purchase", value: 600 },
+      { label: sample.awareness, value: 8000 },
+      { label: sample.interest, value: 4500 },
+      { label: sample.consideration, value: 2200 },
+      { label: sample.intent, value: 1100 },
+      { label: sample.purchase, value: 600 },
     ]),
   },
   // Pyramid Chart - triangular visualization
   {
     key: "chart-pyramid",
-    label: "Pyramid Chart",
+    label: t("pyramidChart"),
     node: createChartNode(PYRAMID_CHART_ELEMENT, [
-      { label: "Executive", value: 5 },
-      { label: "Management", value: 20 },
-      { label: "Specialists", value: 50 },
-      { label: "Staff", value: 100 },
+      { label: sample.executive, value: 5 },
+      { label: sample.management, value: 20 },
+      { label: sample.specialists, value: 50 },
+      { label: sample.staff, value: 100 },
     ]),
   },
   // Radial Gauge - circular gauge
   {
     key: "chart-radial-gauge",
-    label: "Radial Gauge",
+    label: t("radialGauge"),
     node: createChartNode(RADIAL_GAUGE_ELEMENT, 75),
   },
   // Linear Gauge - linear gauge
   {
     key: "chart-linear-gauge",
-    label: "Linear Gauge",
+    label: t("linearGauge"),
     node: createChartNode(LINEAR_GAUGE_ELEMENT, 65),
   },
 ];
 
-export const basicBlockItems: PaletteItem[] = [
+export const basicBlockItems = (t: Translate, sample: typeof en): PaletteItem[] => [
   {
-    category: "Text",
+    category: t("text"),
     key: "title",
-    label: "Title",
-    description: "! Title",
+    label: t("title"),
+    description: t("title2"),
     node: {
       type: PRESENTATION_TITLE_ELEMENT,
       alignment: "left",
       variant: "title",
-      children: [text("Title")],
+      children: [text(sample.title)],
     } as unknown as TElement,
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "heading-1",
-    label: "Heading 1",
-    description: "# Heading 1",
-    node: heading("h1", "Heading 1"),
+    label: t("heading1"),
+    description: t("heading12"),
+    node: heading("h1", sample.heading1),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "heading-2",
-    label: "Heading 2",
-    description: "## Heading 2",
-    node: heading("h2", "Heading 2"),
+    label: t("heading2"),
+    description: t("heading22"),
+    node: heading("h2", sample.heading2),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "heading-3",
-    label: "Heading 3",
-    description: "### Heading 3",
-    node: heading("h3", "Heading 3"),
+    label: t("heading3"),
+    description: t("heading32"),
+    node: heading("h3", sample.heading3),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "heading-4",
-    label: "Heading 4",
-    description: "#### Heading 4",
-    node: heading("h4", "Heading 4"),
+    label: t("heading4"),
+    description: t("heading42"),
+    node: heading("h4", sample.heading4),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "paragraph",
-    label: "Text",
-    description: "Paragraph",
-    node: paragraph([text("Add a paragraph here.")]),
+    label: t("text"),
+    description: t("paragraph"),
+    node: paragraph([text(sample.addAParagraphHere)]),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "blockquote",
-    label: "Blockquote",
-    description: "> Quote",
-    node: simple.blockquote("Add a quote here."),
+    label: t("blockquote"),
+    description: t("quote"),
+    node: simple.blockquote(sample.addAQuoteHere),
   },
   {
-    category: "Text",
+    category: t("text"),
     key: "label",
-    label: "Label",
-    description: "Label",
+    label: t("label"),
+    description: t("label"),
     node: {
       type: LABEL_ELEMENT,
       alignment: "left",
-      children: [text("Label")],
+      children: [text(sample.label)],
     } as unknown as TElement,
   },
   {
-    category: "Tables",
+    category: t("tables"),
     key: "table-2x2",
-    label: "2x2 table",
+    label: t("n2x2Table"),
     description: "/table",
     node: blankTable(2, 2),
   },
   {
-    category: "Tables",
+    category: t("tables"),
     key: "table-3x3",
-    label: "3x3 table",
+    label: t("n3x3Table"),
     node: blankTable(3, 3),
   },
   {
-    category: "Tables",
+    category: t("tables"),
     key: "table-4x4",
-    label: "4x4 table",
+    label: t("n4x4Table"),
     node: blankTable(4, 4),
   },
   {
-    category: "Lists",
+    category: t("lists"),
     key: "bulleted-list",
-    label: "Bulleted list",
-    description: "- Item",
-    node: listBlock(KEYS.ul, "Item"),
+    label: t("bulletedList"),
+    description: t("item"),
+    node: listBlock(KEYS.ul, sample.item),
   },
   {
-    category: "Lists",
+    category: t("lists"),
     key: "numbered-list",
-    label: "Numbered list",
-    description: "1. Item",
-    node: listBlock(KEYS.ol, "Item"),
+    label: t("numberedList"),
+    description: t("n1Item"),
+    node: listBlock(KEYS.ol, sample.item),
   },
   {
-    category: "Lists",
+    category: t("lists"),
     key: "todo-list",
-    label: "Todo list",
-    description: "[] Item",
-    node: listBlock(KEYS.listTodo, "Item"),
+    label: t("todoList"),
+    description: t("item2"),
+    node: listBlock(KEYS.listTodo, sample.item),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-note",
-    label: "Note box",
+    label: t("noteBox"),
     description: "/note",
     node: callout(
       "FiFileText",
       CALLOUT_VARIANTS.note.backgroundColor,
-      "Add a note here.",
+      sample.addANoteHere,
       "note",
     ),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-info",
-    label: "Info box",
+    label: t("infoBox"),
     description: "/info",
     node: callout(
       "FiInfo",
       CALLOUT_VARIANTS.info.backgroundColor,
-      "Add useful information here.",
+      sample.addUsefulInformationHere,
       "info",
     ),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-warning",
-    label: "Warning box",
+    label: t("warningBox"),
     description: "/warning",
     node: callout(
       "FiAlertTriangle",
       "#FFF7ED",
-      "Add a warning here.",
+      sample.addAWarningHere,
       "warning",
     ),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-caution",
-    label: "Caution box",
+    label: t("cautionBox"),
     description: "/caution",
-    node: callout("FiXCircle", "#FEF2F2", "Add a caution here.", "caution"),
+    node: callout("FiXCircle", "#FEF2F2", sample.addACautionHere, "caution"),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-success",
-    label: "Success box",
+    label: t("successBox"),
     description: "/success",
     node: callout(
       "FiCheckCircle",
       "#F0FDF4",
-      "Add a success note here.",
+      sample.addASuccessNoteHere,
       "success",
     ),
   },
   {
-    category: "Callout boxes",
+    category: t("calloutBoxes"),
     key: "callout-question",
-    label: "Question box",
+    label: t("questionBox"),
     description: "/question",
     node: callout(
       "FiHelpCircle",
       CALLOUT_VARIANTS.question.backgroundColor,
-      "Add a question here.",
+      sample.addAQuestionHere,
       "question",
     ),
   },
   {
-    category: "Interactive",
+    category: t("interactive"),
     key: "button",
-    label: "Button",
+    label: t("button"),
     node: {
       type: BUTTON_ELEMENT,
       alignment: "left",
       variant: "filled",
       size: "md",
-      children: [paragraph([text("Get Started")])],
+      children: [paragraph([text(sample.getStarted)])],
     } as unknown as TElement,
   },
   {
-    category: "Interactive",
+    category: t("interactive"),
     key: "toggle",
-    label: "Toggle",
+    label: t("toggle"),
     node: {
       type: KEYS.toggle,
-      children: [text("Toggle content")],
+      children: [text(sample.toggleContent)],
     } as unknown as TElement,
   },
   {
-    category: "Other",
+    category: t("other"),
     key: "code",
-    label: "Code block",
+    label: t("codeBlock"),
     description: "```",
     node: codeBlock(`// Your code here\nconst hello = "world";`, "typescript"),
   },
   {
-    category: "Other",
+    category: t("other"),
     key: "math",
-    label: "Math block",
+    label: t("mathBlock"),
     node: {
       type: KEYS.equation,
       texExpression: "f(x)=x^2",
@@ -849,9 +862,9 @@ export const basicBlockItems: PaletteItem[] = [
     } as unknown as TElement,
   },
   {
-    category: "Other",
+    category: t("other"),
     key: "contributors",
-    label: "Contributors",
+    label: t("contributors"),
     node: {
       type: CONTRIBUTOR_ELEMENT,
       alignment: "left",
@@ -859,137 +872,137 @@ export const basicBlockItems: PaletteItem[] = [
     } as unknown as TElement,
   },
   {
-    category: "Other",
+    category: t("other"),
     key: "toc",
-    label: "Table of contents",
+    label: t("tableOfContents"),
     node: simple.toc(),
   },
 ];
 
-export const statsItems: PaletteItem[] = [
+const statsItems = (t: Translate, sample: typeof en): PaletteItem[] => [
   {
     key: "stats-plain",
-    label: "Stats",
+    label: t("stats"),
     node: {
       type: STATS_GROUP,
       statsType: "plain",
       columnSize: "md",
       children: [
-        createStatsItem("64", "Completion rate"),
-        createStatsItem("28", "Active teams"),
-        createStatsItem("91", "Satisfaction score"),
+        createStatsItem("64", sample.completionRate),
+        createStatsItem("28", sample.activeTeams),
+        createStatsItem("91", sample.satisfactionScore),
       ],
     } as unknown as TElement,
   },
   {
     key: "stats-circle",
-    label: "Circle Stats",
+    label: t("circleStats"),
     node: {
       type: STATS_GROUP,
       statsType: "circle",
       columnSize: "md",
       children: [
-        createStatsItem("72", "Progress"),
-        createStatsItem("48", "Adoption"),
-        createStatsItem("88", "Quality"),
+        createStatsItem("72", sample.progress),
+        createStatsItem("48", sample.adoption),
+        createStatsItem("88", sample.quality),
       ],
     } as unknown as TElement,
   },
   {
     key: "stats-star",
-    label: "Star Rating",
+    label: t("starRating"),
     node: {
       type: STATS_GROUP,
       statsType: "star",
       columnSize: "md",
       children: [
-        createStatsItem("4", "Customer rating"),
-        createStatsItem("5", "Product fit"),
-        createStatsItem("4", "Team confidence"),
+        createStatsItem("4", sample.customerRating),
+        createStatsItem("5", sample.productFit),
+        createStatsItem("4", sample.teamConfidence),
       ],
     } as unknown as TElement,
   },
   {
     key: "stats-bar",
-    label: "Bar Stats",
+    label: t("barStats"),
     node: {
       type: STATS_GROUP,
       statsType: "bar",
       columnSize: "md",
       children: [
-        createStatsItem("74", "Pipeline"),
-        createStatsItem("52", "Usage"),
-        createStatsItem("89", "Retention"),
+        createStatsItem("74", sample.pipeline),
+        createStatsItem("52", sample.usage),
+        createStatsItem("89", sample.retention),
       ],
     } as unknown as TElement,
   },
   {
     key: "stats-dot-grid",
-    label: "Dot Grid Stats",
+    label: t("dotGridStats"),
     node: {
       type: STATS_GROUP,
       statsType: "dot-grid",
       columnSize: "md",
       children: [
-        createStatsItem("68", "Coverage"),
-        createStatsItem("41", "Reach"),
-        createStatsItem("96", "Reliability"),
+        createStatsItem("68", sample.coverage),
+        createStatsItem("41", sample.reach),
+        createStatsItem("96", sample.reliability),
       ],
     } as unknown as TElement,
   },
   {
     key: "stats-dot-line",
-    label: "Dot Line Stats",
+    label: t("dotLineStats"),
     node: {
       type: STATS_GROUP,
       statsType: "dot-line",
       columnSize: "md",
       children: [
-        createStatsItem("60", "Baseline"),
-        createStatsItem("75", "Target"),
-        createStatsItem("90", "Stretch"),
+        createStatsItem("60", sample.baseline),
+        createStatsItem("75", sample.target),
+        createStatsItem("90", sample.stretch),
       ],
     } as unknown as TElement,
   },
 ];
 
-export const quoteItems: PaletteItem[] = [
+const quoteItems = (t: Translate, sample: typeof en): PaletteItem[] => [
   {
     key: "quote-large",
-    label: "Large Quote",
+    label: t("largeQuote"),
     node: {
       type: QUOTE_ELEMENT,
       variant: "large",
-      author: "Author name",
-      children: [text("Add a memorable quote or testimonial here.")],
+      author: sample.authorName,
+      children: [text(sample.addAMemorableQuoteOrTestimonialHere)],
     } as unknown as TElement,
   },
   {
     key: "quote-side-icon",
-    label: "Quote with Icon",
+    label: t("quoteWithIcon"),
     node: {
       type: QUOTE_ELEMENT,
       variant: "sidequote-icon",
-      author: "Author name",
-      children: [text("Add a short supporting quote here.")],
+      author: sample.authorName,
+      children: [text(sample.addAShortSupportingQuoteHere)],
     } as unknown as TElement,
   },
   {
     key: "quote-side",
-    label: "Side Quote",
+    label: t("sideQuote"),
     node: {
       type: QUOTE_ELEMENT,
       variant: "sidequote",
-      author: "Author name",
-      children: [text("Add a concise quote here.")],
+      author: sample.authorName,
+      children: [text(sample.addAConciseQuoteHere)],
     } as unknown as TElement,
   },
 ];
 
-export const embedItems: PaletteItem[] = [
+const embedItems = (t: Translate): PaletteItem[] => [
   {
     key: "media-embed",
-    label: "Media Embed",
+    label: t("mediaEmbed"),
     node: {
       type: KEYS.mediaEmbed,
       provider: "youtube",
@@ -1001,7 +1014,7 @@ export const embedItems: PaletteItem[] = [
   },
   {
     key: "infographic",
-    label: "AI Infographic",
+    label: t("aIInfographic"),
     node: {
       type: ANTV_INFOGRAPHIC,
       syntax: "",
@@ -1012,32 +1025,32 @@ export const embedItems: PaletteItem[] = [
   },
 ];
 
-export const paletteItems: PaletteItem[] = [
+const paletteItems = (t: Translate, sample: typeof en): PaletteItem[] => [
   {
     key: "bullets",
-    label: "Bullet Points",
+    label: t("bulletPoints"),
     node: createList(BULLET_GROUP, BULLET_ITEM, [
-      { heading: "Point one", content: "Add your first key point here." },
-      { heading: "Point two", content: "Add your second key point here." },
-      { heading: "Point three", content: "Add your third key point here." },
+      { heading: sample.pointOne, content: sample.addYourFirstKeyPointHere },
+      { heading: sample.pointTwo, content: sample.addYourSecondKeyPointHere },
+      { heading: sample.pointThree, content: sample.addYourThirdKeyPointHere },
     ]),
   },
 
   {
     key: "timeline",
-    label: "Timeline",
+    label: t("timeline"),
     node: createList(TIMELINE_GROUP, TIMELINE_ITEM, [
-      { heading: "Step one", content: "Describe what happened at this stage." },
-      { heading: "Step two", content: "Describe what happened at this stage." },
+      { heading: sample.stepOne, content: sample.describeWhatHappenedAtThisStage },
+      { heading: sample.stepTwo, content: sample.describeWhatHappenedAtThisStage },
       {
-        heading: "Step three",
-        content: "Describe what happened at this stage.",
+        heading: sample.stepThree,
+        content: sample.describeWhatHappenedAtThisStage,
       },
     ]),
   },
   {
     key: "steps",
-    label: "Steps",
+    label: t("steps"),
     node: {
       type: STEPS_GROUP,
       variant: "arrow",
@@ -1046,22 +1059,22 @@ export const paletteItems: PaletteItem[] = [
         {
           type: STEPS_ITEM,
           children: [
-            h4("Step one"),
-            paragraph([text("Describe the first step here.")]),
+            h4(sample.stepOne),
+            paragraph([text(sample.describeTheFirstStepHere)]),
           ],
         },
         {
           type: STEPS_ITEM,
           children: [
-            h4("Step two"),
-            paragraph([text("Describe the second step here.")]),
+            h4(sample.stepTwo),
+            paragraph([text(sample.describeTheSecondStepHere)]),
           ],
         },
         {
           type: STEPS_ITEM,
           children: [
-            h4("Step three"),
-            paragraph([text("Describe the third step here.")]),
+            h4(sample.stepThree),
+            paragraph([text(sample.describeTheThirdStepHere)]),
           ],
         },
       ],
@@ -1069,42 +1082,42 @@ export const paletteItems: PaletteItem[] = [
   },
   {
     key: "arrows",
-    label: "Process (Arrows)",
+    label: t("processArrows"),
     node: createList(ARROW_LIST, ARROW_LIST_ITEM, [
-      { heading: "Step one", content: "Describe this step." },
-      { heading: "Step two", content: "Describe this step." },
-      { heading: "Step three", content: "Describe this step." },
+      { heading: sample.stepOne, content: sample.describeThisStep },
+      { heading: sample.stepTwo, content: sample.describeThisStep },
+      { heading: sample.stepThree, content: sample.describeThisStep },
     ]),
   },
   {
     key: "arrow-vertical",
-    label: "Vertical Steps",
+    label: t("verticalSteps"),
     node: createList(SEQUENCE_ARROW_GROUP, SEQUENCE_ARROW_ITEM, [
-      { heading: "Step one", content: "Describe this step." },
-      { heading: "Step two", content: "Describe this step." },
-      { heading: "Step three", content: "Describe this step." },
+      { heading: sample.stepOne, content: sample.describeThisStep },
+      { heading: sample.stepTwo, content: sample.describeThisStep },
+      { heading: sample.stepThree, content: sample.describeThisStep },
     ]),
   },
   {
     key: "slope",
-    label: "Slope",
+    label: t("slope"),
     node: {
       type: SLOPE_GROUP,
       children: [
         {
-          ...createDiagramTitleItem(SLOPE_ITEM, "Ideate"),
+          ...createDiagramTitleItem(SLOPE_ITEM, sample.ideate),
           icon: "FaLightbulb",
         },
         {
-          ...createDiagramTitleItem(SLOPE_ITEM, "Prototype"),
+          ...createDiagramTitleItem(SLOPE_ITEM, sample.prototype),
           icon: "FaFlask",
         },
         {
-          ...createDiagramTitleItem(SLOPE_ITEM, "Validate"),
+          ...createDiagramTitleItem(SLOPE_ITEM, sample.validate),
           icon: "FaCheck",
         },
         {
-          ...createDiagramTitleItem(SLOPE_ITEM, "Scale"),
+          ...createDiagramTitleItem(SLOPE_ITEM, sample.scale),
           icon: "FaChartLine",
         },
       ],
@@ -1112,15 +1125,15 @@ export const paletteItems: PaletteItem[] = [
   },
   {
     key: "snake",
-    label: "Snake Flow",
+    label: t("snakeFlow"),
     node: {
       type: SNAKE_GROUP,
       children: [
-        createDiagramItem(SNAKE_ITEM, "Assess", "Evaluate the current state."),
-        createDiagramItem(SNAKE_ITEM, "Plan", "Define the roadmap."),
-        createDiagramItem(SNAKE_ITEM, "Build", "Develop the solution."),
-        createDiagramItem(SNAKE_ITEM, "Validate", "Test and refine."),
-        createDiagramItem(SNAKE_ITEM, "Scale", "Deploy and optimize."),
+        createDiagramItem(SNAKE_ITEM, sample.assess, sample.evaluateTheCurrentState),
+        createDiagramItem(SNAKE_ITEM, sample.plan, sample.defineTheRoadmap),
+        createDiagramItem(SNAKE_ITEM, sample.build, sample.developTheSolution),
+        createDiagramItem(SNAKE_ITEM, sample.validate, sample.testAndRefine),
+        createDiagramItem(SNAKE_ITEM, sample.scale, sample.deployAndOptimize),
       ],
     } as unknown as TElement,
   },
@@ -1128,123 +1141,123 @@ export const paletteItems: PaletteItem[] = [
   // HIERARCHIES
   {
     key: "pyramid",
-    label: "Pyramid",
+    label: t("pyramid"),
     node: createList(PYRAMID_GROUP, PYRAMID_ITEM, [
-      { content: "Top level." },
-      { content: "Middle level." },
-      { content: "Base level." },
+      { content: sample.topLevel },
+      { content: sample.middleLevel },
+      { content: sample.baseLevel },
     ]),
   },
   {
     key: "staircase",
-    label: "Staircase",
+    label: t("staircase"),
     node: createList(STAIRCASE_GROUP, STAIR_ITEM, [
-      { content: "Level one." },
-      { content: "Level two." },
-      { content: "Level three." },
+      { content: sample.levelOne },
+      { content: sample.levelTwo },
+      { content: sample.levelThree },
     ]),
   },
   {
     key: "cycle",
-    label: "Cycle",
+    label: t("cycle"),
     node: createList(CYCLE_GROUP, CYCLE_ITEM, [
-      { heading: "Discover", content: "Identify the opportunity." },
-      { heading: "Plan", content: "Define the next move." },
-      { heading: "Build", content: "Create the first version." },
-      { heading: "Improve", content: "Refine from feedback." },
+      { heading: sample.discover, content: sample.identifyTheOpportunity },
+      { heading: sample.plan, content: sample.defineTheNextMove },
+      { heading: sample.build, content: sample.createTheFirstVersion },
+      { heading: sample.improve, content: sample.refineFromFeedback },
     ]),
   },
   {
     key: "connected-circles",
-    label: "Connected Circles",
+    label: t("connectedCircles"),
     node: {
       type: CONNECTED_CIRCLES_GROUP,
       children: [
         createDiagramItem(
           CONNECTED_CIRCLES_ITEM,
-          "Shared Moments",
-          "Center the message on emotional occasions.",
+          sample.sharedMoments,
+          sample.centerTheMessageOnEmotionalOccasions,
         ),
         createDiagramItem(
           CONNECTED_CIRCLES_ITEM,
-          "Consistent Voice",
-          "Keep the message stable and recognizable.",
+          sample.consistentVoice,
+          sample.keepTheMessageStableAndRecognizable,
         ),
         createDiagramItem(
           CONNECTED_CIRCLES_ITEM,
-          "Emotion First",
-          "Connect the brand to feelings.",
+          sample.emotionFirst,
+          sample.connectTheBrandToFeelings,
         ),
         createDiagramItem(
           CONNECTED_CIRCLES_ITEM,
-          "Long Memory",
-          "Make the brand easy to recognize later.",
+          sample.longMemory,
+          sample.makeTheBrandEasyToRecognizeLater,
         ),
       ],
     } as unknown as TElement,
   },
   {
     key: "circular-grid",
-    label: "Circular Grid",
+    label: t("circularGrid"),
     node: {
       type: CIRCULAR_GRID_GROUP,
-      centerText: "Smart Diagram",
+      centerText: sample.smartDiagram,
       children: [
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Objective", "Define the goal."),
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Signals", "Capture inputs."),
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Actions", "Move into work."),
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Metrics", "Track progress."),
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Risks", "Surface assumptions."),
-        createDiagramItem(CIRCULAR_GRID_ITEM, "Learning", "Feed results back."),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.objective, sample.defineTheGoal),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.signals, sample.captureInputs),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.actions, sample.moveIntoWork),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.metrics, sample.trackProgress),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.risks, sample.surfaceAssumptions),
+        createDiagramItem(CIRCULAR_GRID_ITEM, sample.learning, sample.feedResultsBack),
       ],
     } as unknown as TElement,
   },
   // COMPARISON & EVALUATION
   {
     key: "boxes",
-    label: "Feature Boxes",
+    label: t("featureBoxes"),
     node: {
       type: BOX_GROUP,
       children: [
-        createBoxItem("Feature one", "Describe this feature."),
-        createBoxItem("Feature two", "Describe this feature."),
-        createBoxItem("Feature three", "Describe this feature."),
+        createBoxItem(sample.featureOne, sample.describeThisFeature),
+        createBoxItem(sample.featureTwo, sample.describeThisFeature),
+        createBoxItem(sample.featureThree, sample.describeThisFeature),
       ],
     } as unknown as TElement,
   },
   {
     key: "compare",
-    label: "Comparison",
+    label: t("comparison"),
     node: {
       type: COMPARE_GROUP,
       children: [
-        createCompareSide("Option A", [
-          "Point one",
-          "Point two",
-          "Point three",
+        createCompareSide(sample.optionA, [
+          sample.pointOne,
+          sample.pointTwo,
+          sample.pointThree,
         ]),
-        createCompareSide("Option B", [
-          "Point one",
-          "Point two",
-          "Point three",
+        createCompareSide(sample.optionB, [
+          sample.pointOne,
+          sample.pointTwo,
+          sample.pointThree,
         ]),
       ],
     } as unknown as TElement,
   },
   {
     key: "before-after",
-    label: "Before / After",
+    label: t("beforeAfter"),
     node: {
       type: BEFORE_AFTER_GROUP,
       children: [
         createCompareSide(
-          "Before",
-          ["Point one", "Point two", "Point three"],
+          sample.before,
+          [sample.pointOne, sample.pointTwo, sample.pointThree],
           BEFORE_AFTER_SIDE,
         ),
         createCompareSide(
-          "After",
-          ["Point one", "Point two", "Point three"],
+          sample.after,
+          [sample.pointOne, sample.pointTwo, sample.pointThree],
           BEFORE_AFTER_SIDE,
         ),
       ],
@@ -1252,25 +1265,25 @@ export const paletteItems: PaletteItem[] = [
   },
   {
     key: "pros-cons",
-    label: "Pros & Cons",
+    label: t("prosCons"),
     node: {
       type: PROS_CONS_GROUP,
       children: [
         {
           type: PROS_ITEM,
-          children: [paragraph([text("Strength or advantage.")])],
+          children: [paragraph([text(sample.strengthOrAdvantage)])],
         },
         {
           type: PROS_ITEM,
-          children: [paragraph([text("Strength or advantage.")])],
+          children: [paragraph([text(sample.strengthOrAdvantage)])],
         },
         {
           type: CONS_ITEM,
-          children: [paragraph([text("Weakness or limitation.")])],
+          children: [paragraph([text(sample.weaknessOrLimitation)])],
         },
         {
           type: CONS_ITEM,
-          children: [paragraph([text("Weakness or limitation.")])],
+          children: [paragraph([text(sample.weaknessOrLimitation)])],
         },
       ],
     } as unknown as TElement,
@@ -1279,15 +1292,15 @@ export const paletteItems: PaletteItem[] = [
   // ICONS
   {
     key: "icon-list",
-    label: "Icon List",
+    label: t("iconList"),
     node: {
       type: ICON_LIST,
       orientation: "side",
       variant: "icon",
       children: [
-        createIconListItem("activity", "Describe this point."),
-        createIconListItem("shield", "Describe this point."),
-        createIconListItem("bolt", "Describe this point."),
+        createIconListItem("activity", sample.describeThisPoint),
+        createIconListItem("shield", sample.describeThisPoint),
+        createIconListItem("bolt", sample.describeThisPoint),
       ],
     } as unknown as TElement,
   },
@@ -1295,13 +1308,13 @@ export const paletteItems: PaletteItem[] = [
   // INTERACTIVE & MEDIA
   {
     key: "excalidraw",
-    label: "自由画布",
-    description: "Excalidraw freehand drawing",
+    label: t("freehandCanvas"),
+    description: t("excalidrawFreehandDrawing"),
     node: { type: "excalidraw", children: [text("")] },
   },
   {
     key: "image",
-    label: "Image",
+    label: t("image"),
     node: {
       type: "img",
       url: "",
@@ -1311,30 +1324,30 @@ export const paletteItems: PaletteItem[] = [
   },
   {
     key: "columns",
-    label: "Columns",
+    label: t("columns"),
     node: columns([
       {
-        title: "Column one",
-        body: ["Add your content here.", "Add more points."],
+        title: sample.columnOne,
+        body: [sample.addYourContentHere, sample.addMorePoints],
       },
       {
-        title: "Column two",
-        body: ["Add your content here.", "Add more points."],
+        title: sample.columnTwo,
+        body: [sample.addYourContentHere, sample.addMorePoints],
       },
       {
-        title: "Column three",
-        body: ["Add your content here.", "Add more points."],
+        title: sample.columnThree,
+        body: [sample.addYourContentHere, sample.addMorePoints],
       },
     ]),
   },
 
-  ...statsItems,
-  ...quoteItems,
-  ...embedItems,
+  ...statsItems(t, sample),
+  ...quoteItems(t, sample),
+  ...embedItems(t),
 ];
 
 const HIDDEN_PALETTE_ITEM_KEYS = new Set<string>();
 
-export const visiblePaletteItems = paletteItems.filter(
+export const visiblePaletteItems = (t: Translate, sample: typeof en) => paletteItems(t, sample).filter(
   (item) => !HIDDEN_PALETTE_ITEM_KEYS.has(item.key),
 );

@@ -1,5 +1,7 @@
 "use client";
 
+import { LANGUAGE_OPTIONS, useLanguageLabel } from "@/i18n/languages";
+import { useTranslations } from "next-intl";
 import {
   Check,
   ChevronDown,
@@ -37,37 +39,18 @@ import {
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 
-const LANGUAGE_OPTIONS = [
-  { label: "English (US)", shortLabel: "English", value: "en-US" },
-  { label: "Spanish", shortLabel: "Spanish", value: "es" },
-  { label: "French", shortLabel: "French", value: "fr" },
-  { label: "German", shortLabel: "German", value: "de" },
-  { label: "Portuguese", shortLabel: "Portuguese", value: "pt" },
-  { label: "Italian", shortLabel: "Italian", value: "it" },
-  { label: "Japanese", shortLabel: "Japanese", value: "ja" },
-  { label: "Korean", shortLabel: "Korean", value: "ko" },
-  { label: "Chinese", shortLabel: "Chinese", value: "zh" },
-  { label: "Russian", shortLabel: "Russian", value: "ru" },
-  { label: "Hindi", shortLabel: "Hindi", value: "hi" },
-  { label: "Arabic", shortLabel: "Arabic", value: "ar" },
-] as const;
-
 interface HeaderProps {
   onRegenerate?: () => void;
   isGeneratingOutlineOverride?: boolean;
-}
-
-function getLanguageLabel(language: string): string {
-  return (
-    LANGUAGE_OPTIONS.find((option) => option.value === language)?.shortLabel ??
-    language
-  );
 }
 
 export function Header({
   onRegenerate,
   isGeneratingOutlineOverride,
 }: HeaderProps) {
+  const t = useTranslations("generation");
+  const common = useTranslations("common");
+  const languageLabel = useLanguageLabel();
   const {
     presentationInput,
     setPresentationInput,
@@ -92,17 +75,13 @@ export function Header({
   const prompt = presentationInput.trim();
   const formatBadgeLabel =
     getPresentationGenerationAspectRatioLabel(generationAspectRatio);
-  const languageBadgeLabel = getLanguageLabel(language);
-  const hasKnownLanguage = LANGUAGE_OPTIONS.some(
-    (option) => option.value === language,
-  );
-  const languageSelectValue = language.trim()
-    ? language
-    : LANGUAGE_OPTIONS[0].value;
+  const hasKnownLanguage = LANGUAGE_OPTIONS.includes(language);
+  const languageSelectValue = language.trim() || "en-US";
+  const languageBadgeLabel = hasKnownLanguage ? languageLabel(language) : language;
 
   function handleRegenerate() {
     if (!prompt) {
-      toast.error("Please enter a presentation topic");
+      toast.error(t("pleaseEnterAPresentationTopic"));
       return;
     }
 
@@ -132,27 +111,26 @@ export function Header({
               )}
             />
             <span className="truncate text-sm font-medium">
-              {prompt || "Untitled presentation"}
+              {prompt || t("untitledPresentation")}
             </span>
           </div>
 
           <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
             <Badge variant="secondary" className="font-normal">
-              {numSlides} slides
+              {common("slides", { count: numSlides })}
             </Badge>
             <Badge variant="secondary" className="font-normal">
-              {formatBadgeLabel}
+              {generationAspectRatio === "dynamic" ? t("dynamic") : formatBadgeLabel}
             </Badge>
             <Badge variant="secondary" className="font-normal">
               {languageBadgeLabel}
             </Badge>
             <Badge variant="secondary" className="font-normal">
-              {webSearchEnabled ? "Search on" : "Search off"}
+              {webSearchEnabled ? t("searchOn") : t("searchOff")}
             </Badge>
             {attachedFiles.length > 0 ? (
               <Badge variant="outline" className="font-normal text-primary">
-                {attachedFiles.length}{" "}
-                {attachedFiles.length === 1 ? "file" : "files"}
+                {common("files", { count: attachedFiles.length })}
               </Badge>
             ) : null}
           </div>
@@ -173,7 +151,7 @@ export function Header({
                 isGeneratingOutline && "animate-spin",
               )}
             />
-            <span className="hidden sm:inline">Regenerate</span>
+            <span className="hidden sm:inline">{t("regenerate")}</span>
           </Button>
         </button>
       </CollapsibleTrigger>
@@ -183,21 +161,20 @@ export function Header({
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5 sm:hidden">
               <Badge variant="secondary" className="font-normal">
-                {numSlides} slides
+                {common("slides", { count: numSlides })}
               </Badge>
               <Badge variant="secondary" className="font-normal">
-                {formatBadgeLabel}
+                {generationAspectRatio === "dynamic" ? t("dynamic") : formatBadgeLabel}
               </Badge>
               <Badge variant="secondary" className="font-normal">
                 {languageBadgeLabel}
               </Badge>
               <Badge variant="secondary" className="font-normal">
-                {webSearchEnabled ? "Search on" : "Search off"}
+                {webSearchEnabled ? t("searchOn") : t("searchOff")}
               </Badge>
               {attachedFiles.length > 0 ? (
                 <Badge variant="outline" className="font-normal text-primary">
-                  {attachedFiles.length}{" "}
-                  {attachedFiles.length === 1 ? "file" : "files"}
+                  {common("files", { count: attachedFiles.length })}
                 </Badge>
               ) : null}
             </div>
@@ -207,7 +184,7 @@ export function Header({
                 htmlFor="outline-prompt"
                 className="text-xs font-medium text-muted-foreground"
               >
-                Prompt
+                {t("prompt")}
               </label>
               <Textarea
                 id="outline-prompt"
@@ -215,7 +192,7 @@ export function Header({
                 onChange={(event) => setPresentationInput(event.target.value)}
                 disabled={isGeneratingOutline}
                 rows={3}
-                placeholder="Describe the presentation you want to generate..."
+                placeholder={t("describeThePresentationYouWantToGenerate")}
                 className="min-h-20 resize-none rounded-xl border-border/50 bg-background px-3.5 py-2.5 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-primary/30"
               />
             </div>
@@ -227,7 +204,7 @@ export function Header({
                   className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
                 >
                   <Layers className="size-3.5" />
-                  页数
+                  {t("slides2")}
                 </label>
                 <Select
                   value={String(numSlides)}
@@ -246,7 +223,7 @@ export function Header({
                           key={slideCount}
                           value={String(slideCount)}
                         >
-                          {slideCount} {slideCount === 1 ? "slide" : "slides"}
+                          {common("slides", { count: slideCount })}
                         </SelectItem>
                       ),
                     )}
@@ -259,7 +236,7 @@ export function Header({
                   htmlFor="outline-aspect-ratio"
                   className="text-xs font-medium text-muted-foreground"
                 >
-                  Aspect ratio
+                  {t("aspectRatio")}
                 </label>
                 <Select
                   value={generationAspectRatio}
@@ -279,7 +256,7 @@ export function Header({
                     {PRESENTATION_GENERATION_ASPECT_RATIO_OPTIONS.map(
                       (option) => (
                         <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                          {option.value === "dynamic" ? t("dynamic") : option.label}
                         </SelectItem>
                       ),
                     )}
@@ -293,7 +270,7 @@ export function Header({
                   className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
                 >
                   <Languages className="size-3.5" />
-                  Language
+                  {t("language")}
                 </label>
                 <Select value={languageSelectValue} onValueChange={setLanguage}>
                   <SelectTrigger
@@ -307,8 +284,8 @@ export function Header({
                       <SelectItem value={language}>{language}</SelectItem>
                     ) : null}
                     {LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                      <SelectItem key={option} value={option}>
+                        {languageLabel(option)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -321,11 +298,11 @@ export function Header({
                   className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
                 >
                   <Search className="size-3.5" />
-                  Web search
+                  {t("webSearch")}
                 </label>
                 <div className="flex h-9 items-center justify-between rounded-lg border bg-background px-3">
                   <span className="text-sm text-muted-foreground">
-                    {webSearchEnabled ? "Enabled" : "Disabled"}
+                    {webSearchEnabled ? t("enabled") : t("disabled")}
                   </span>
                   <Switch
                     id="outline-web-search"
@@ -340,7 +317,7 @@ export function Header({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted-foreground">
-                    Attached files
+                    {t("attachedFiles")}
                   </span>
                   {selectedChunks.length > 0 ? (
                     <span className="text-xs text-muted-foreground">
@@ -379,7 +356,7 @@ export function Header({
                             ? "cursor-pointer border-primary/30 bg-primary/5 hover:bg-primary/10"
                             : "border-border bg-muted/40",
                         )}
-                        title={processed ? "File processed" : file.name}
+                        title={processed ? t("fileProcessed") : file.name}
                       >
                         {count > 0 ? (
                           <span className="flex items-center gap-0.5 text-primary">

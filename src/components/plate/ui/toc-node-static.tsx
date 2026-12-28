@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { BaseTocPlugin, isHeading, type Heading } from "@platejs/toc";
 import { cva } from "class-variance-authority";
 import {
@@ -24,6 +25,7 @@ const headingItemVariants = cva(
 );
 
 export function TocElementStatic(props: SlateElementProps) {
+  const t = useTranslations("format");
   const { editor } = props;
   const headingList = getHeadingList(editor);
 
@@ -44,7 +46,7 @@ export function TocElementStatic(props: SlateElementProps) {
           ))
         ) : (
           <div className="text-sm text-gray-500">
-            Create a heading to display the table of contents.
+            {t("createAHeadingToDisplayTheTableOf")}
           </div>
         )}
       </div>

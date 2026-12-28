@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MarkdownPlugin } from "@platejs/markdown";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { ZapIcon } from "lucide-react";
@@ -12,6 +13,7 @@ import { type TAntvInfographicElement } from "@/components/notebook/presentation
 import { ToolbarButton } from "./toolbar";
 
 export function TextToDiagramToolbarButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
 
   const handleClick = useCallback(() => {
@@ -90,7 +92,7 @@ export function TextToDiagramToolbarButton() {
   }, [editor]);
 
   return (
-    <ToolbarButton tooltip="Text to Diagram" onClick={handleClick}>
+    <ToolbarButton tooltip={t("textToDiagram")} onClick={handleClick}>
       <ZapIcon />
     </ToolbarButton>
   );

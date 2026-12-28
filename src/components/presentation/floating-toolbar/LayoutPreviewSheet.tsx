@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Replace } from "lucide-react";
 import { type TElement } from "platejs";
 import { useEditorRef } from "platejs/react";
@@ -84,13 +86,14 @@ export function LayoutEditorButton({
   element,
   onApplyLayout,
 }: LayoutEditorButtonProps) {
+  const t = useTranslations("editor");
   const openLayoutEditor = usePresentationState((s) => s.openLayoutEditor);
   const activeRightPanel = usePresentationState((s) => s.activeRightPanel);
 
   return (
     <ToolbarGroup>
       <ToolbarButton
-        tooltip="Change layout"
+        tooltip={t("changeLayout")}
         pressed={activeRightPanel === "layoutEditor"}
         onClick={() =>
           openLayoutEditor(
@@ -102,7 +105,7 @@ export function LayoutEditorButton({
         }
       >
         <Replace className="size-4" />
-        <span>Change</span>
+        <span>{t("change")}</span>
       </ToolbarButton>
     </ToolbarGroup>
   );
@@ -620,6 +623,8 @@ function flattenSections(sections: LayoutVariationSection[]) {
 }
 
 export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
   const layoutEditorEditorId = usePresentationState(
     (s) => s.layoutEditorEditorId,
   );
@@ -732,7 +737,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
         .map((section) => ({
           ...section,
           variations: section.variations.filter((variation) => {
-            const label = getVariationLabel(variation);
+            const label = getVariationLabel(variation).split(/( - |, )/).map(optionLabel).join("");
 
             return matchesPanelSearch(searchQuery, [
               label,
@@ -909,7 +914,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
       >
         <div>
           <h3 className="mb-3 animate-pulse text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Loading layouts...
+            {t("loadingLayouts")}
           </h3>
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -936,7 +941,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
   if (!currentElement || !layoutEditorEditorId) {
     return (
       <div className="px-4 py-5 text-sm text-muted-foreground">
-        Select a layout block on the slide to edit its layout.
+        {t("selectALayoutBlockOnTheSlideTo")}
       </div>
     );
   }
@@ -945,7 +950,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
     <div draggable={false} className="flex h-full flex-col overflow-hidden">
       <PanelSearchFilter
         onQueryChange={setSearchQuery}
-        placeholder="Search layouts..."
+        placeholder={t("searchLayouts")}
         query={searchQuery}
       />
       <div className="scrollbar-thin flex-1 overflow-y-auto px-4 pb-5 scrollbar-thumb-primary scrollbar-track-transparent">
@@ -954,7 +959,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
             {filteredVariationSections.map((section) => (
               <div key={section.title}>
                 <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  {section.title}
+                  {optionLabel(section.title)}
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   {section.variations.map((variation) => {
@@ -962,7 +967,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
                       (item) => item.id === variation.id,
                     );
                     const isFocused = absoluteIndex === focusedVariationIndex;
-                    const label = getVariationLabel(variation);
+                    const label = getVariationLabel(variation).split(/( - |, )/).map(optionLabel).join("");
                     const previewAspectRatio =
                       currentSlide?.aspectRatio?.type === "fluid" ||
                       !currentSlide?.aspectRatio
@@ -984,7 +989,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
                           }
                         }}
                         role="button"
-                        aria-label={`Apply ${label}`}
+                        aria-label={t("applyLayout", { label })}
                         aria-pressed={isFocused}
                         tabIndex={isFocused ? 0 : -1}
                         data-panel-arrow-target="true"
@@ -1018,7 +1023,7 @@ export function LayoutEditorPanel({ isLoaded }: { isLoaded?: boolean }) {
           </div>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No layouts match your search.
+            {t("noLayoutsMatchYourSearch")}
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { createLogger } from "@/lib/observability/logger";
 import {
   Select,
@@ -98,6 +99,7 @@ export function ModelPicker({
   shouldShowLabel?: boolean;
   useArkDeepSeek: boolean;
 }) {
+  const t = useTranslations("editor");
   const { modelProvider, setModelProvider, modelId, setModelId } =
     usePresentationState();
 
@@ -200,7 +202,7 @@ export function ModelPicker({
     }
 
     return {
-      label: "Select model",
+      label: t("selectModel"),
       icon: Bot,
     };
   };
@@ -260,7 +262,7 @@ export function ModelPicker({
     <div className="min-w-0">
       {shouldShowLabel && (
         <label className="block text-xs font-medium text-muted-foreground">
-          Text model
+          {t("textModel")}
         </label>
       )}
       <Select value={getCurrentModelValue()} onValueChange={handleModelChange}>
@@ -279,16 +281,16 @@ export function ModelPicker({
         <SelectContent className="w-80 max-w-[calc(100vw-1rem)]">
           {isLoading && !isInitialLoad && (
             <SelectGroup>
-              <SelectLabel>Loading Models</SelectLabel>
+              <SelectLabel>{t("loadingModels")}</SelectLabel>
               <SelectItem value="loading" disabled className="overflow-hidden">
                 <div className="flex min-w-0 max-w-full items-center gap-3">
                   <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin" />
                   <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                     <span className="truncate text-sm">
-                      Refreshing models...
+                      {t("refreshingModels")}
                     </span>
                     <span className="line-clamp-2 whitespace-normal break-words text-xs leading-snug text-muted-foreground">
-                      Checking for new models
+                      {t("checkingForNewModels")}
                     </span>
                   </div>
                 </div>
@@ -297,7 +299,7 @@ export function ModelPicker({
           )}
 
           <SelectGroup>
-            <SelectLabel>Cloud Models</SelectLabel>
+            <SelectLabel>{t("cloudModels")}</SelectLabel>
             {cloudModels.map((model) => (
               <SelectItem
                 key={model.id}
@@ -319,7 +321,7 @@ export function ModelPicker({
 
           {ollamaModels.length > 0 && (
             <SelectGroup>
-              <SelectLabel>Local Ollama Models</SelectLabel>
+              <SelectLabel>{t("localOllamaModels")}</SelectLabel>
               {ollamaModels.map((model) => {
                 const option = createModelOption(model);
                 const Icon = option.icon;
@@ -349,7 +351,7 @@ export function ModelPicker({
 
           {lmStudioModels.length > 0 && (
             <SelectGroup>
-              <SelectLabel>Local LM Studio Models</SelectLabel>
+              <SelectLabel>{t("localLMStudioModels")}</SelectLabel>
               {lmStudioModels.map((model) => {
                 const option = createModelOption(model);
                 const Icon = option.icon;
@@ -389,10 +391,10 @@ export function ModelPicker({
                   <Monitor className="h-4 w-4 flex-shrink-0" />
                   <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                     <span className="line-clamp-2 whitespace-normal break-words text-sm leading-snug">
-                      Start LM Studio to use local models
+                      {t("startLMStudioToUseLocalModels")}
                     </span>
                     <span className="line-clamp-2 whitespace-normal break-words text-xs leading-snug text-muted-foreground">
-                      Turn on the server and load a model to make it selectable
+                      {t("turnOnTheServerAndLoadAModel")}
                     </span>
                   </div>
                 </div>
@@ -402,7 +404,7 @@ export function ModelPicker({
 
           {showDownloadable && downloadableOllamaModels.length > 0 && (
             <SelectGroup>
-              <SelectLabel>Downloadable Ollama Models</SelectLabel>
+              <SelectLabel>{t("downloadableOllamaModels")}</SelectLabel>
               {downloadableOllamaModels.map((model) => {
                 const option = createModelOption(model, true);
                 const Icon = option.icon;

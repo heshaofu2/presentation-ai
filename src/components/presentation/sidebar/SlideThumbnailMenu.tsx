@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Copy, Ellipsis, Trash2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
@@ -24,7 +25,7 @@ export function SlideThumbnailMenu({
 }) {
   const [open, setOpen] = useState(false);
   const action = useRef<(() => void) | null>(null);
-  const label = count > 1 ? ` ${count} 张卡片` : "卡片";
+  const t = useTranslations("editor");
 
   return (
     <div
@@ -37,7 +38,7 @@ export function SlideThumbnailMenu({
       {children}
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
-          aria-label={`第 ${index + 1} 张卡片操作`}
+          aria-label={t("cardActions", { number: index + 1 })}
           className="absolute top-1 right-1 z-10 flex size-6 items-center justify-center rounded-md border bg-background text-foreground opacity-0 shadow-sm hover:bg-accent focus-visible:opacity-100 group-hover/thumbnail:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <Ellipsis className="size-4" />
@@ -60,7 +61,7 @@ export function SlideThumbnailMenu({
             }}
           >
             <Copy />
-            复制{label}
+            {t("duplicateCards", { count })}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
@@ -69,7 +70,7 @@ export function SlideThumbnailMenu({
             }}
           >
             <Trash2 />
-            删除{label}
+            {t("deleteCards", { count })}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

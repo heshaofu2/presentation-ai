@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Settings2, Star } from "lucide-react";
 import type React from "react";
@@ -64,6 +65,7 @@ export function ThemeCard({
   onKeyDown,
   onKeyUp,
 }: ThemeCardProps) {
+  const t = useTranslations("theme");
   const {
     openEditMenu,
     setOpenEditMenu,
@@ -258,7 +260,7 @@ export function ThemeCard({
         {showEllipsis && canEdit && (
           <div className="relative">
             <button
-              aria-label="theme card control"
+              aria-label={t("themeCardControl")}
               type="button"
               onClick={handleEditMenuToggle}
               className="rounded-full bg-background/80 p-1 transition-colors hover:bg-background"
@@ -298,7 +300,7 @@ export function ThemeCard({
                   }}
                   className="w-full px-3 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
                 >
-                  Edit Theme
+                  {t("editTheme")}
                 </button>
                 {canDelete && (
                   <button
@@ -308,7 +310,7 @@ export function ThemeCard({
                     }}
                     className="w-full px-3 py-1.5 text-left text-xs text-red-600 transition-colors hover:bg-muted"
                   >
-                    Delete
+                    {t("delete")}
                   </button>
                 )}
               </div>
@@ -394,26 +396,26 @@ export function ThemeCard({
                 className="mb-1 text-center text-sm font-bold sm:text-base"
                 style={{ color: theme.colors.heading }}
               >
-                Title
+                {t("title")}
               </h3>
               {/* Body text with text color */}
               <p
                 className="mb-2 text-center text-[11px] sm:text-xs"
                 style={{ color: theme.colors.text }}
               >
-                Body text{" "}
+                {t("bodyText")}{" "}
                 <span
                   className="underline"
                   style={{ color: theme.colors.accent }}
                 >
-                  Link
+                  {t("link")}
                 </span>
               </p>
               {/* Smart layout color bar */}
               <div
                 className="h-1.5 w-12 rounded-full"
                 style={{ backgroundColor: theme.colors.smartLayout }}
-                title="Smart Layout"
+                title={t("smartLayout")}
               />
             </div>
             {shouldShowPersonalizeButton && (

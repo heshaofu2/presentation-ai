@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Copy, Shapes, StepBack, StepForward, Trash2 } from "lucide-react";
 import { KEYS, nanoid, NodeApi, PathApi, type TElement } from "platejs";
 
@@ -80,6 +81,7 @@ function cloneWithNewIds(node: unknown): unknown {
 }
 
 export function CustomItemControls() {
+  const t = useTranslations("editor");
   const {
     editor,
     element,
@@ -144,21 +146,21 @@ export function CustomItemControls() {
         <ToolbarButton
           onClick={() => insertItem("before")}
           size="sm"
-          tooltip="Add Previous Item"
+          tooltip={t("addPreviousItem")}
         >
           <StepBack className="size-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => insertItem("after")}
           size="sm"
-          tooltip="Add Next Item"
+          tooltip={t("addNextItem")}
         >
           <StepForward className="size-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={duplicateItem}
           size="sm"
-          tooltip="Duplicate Item"
+          tooltip={t("duplicateItem")}
         >
           <Copy className="size-4" />
         </ToolbarButton>
@@ -172,7 +174,7 @@ export function CustomItemControls() {
             size="sm"
             variant="ghost"
             className={cn("border-0 shadow-none")}
-            title="Change icon"
+            title={t("changeIcon")}
             onIconSelect={(iconName) =>
               handleNodePropertyUpdate("icon", iconName)
             }
@@ -185,6 +187,7 @@ export function CustomItemControls() {
 }
 
 export function CustomItemDeleteButton() {
+  const t = useTranslations("editor");
   const { editor, element, isLayoutChildElement } = useToolbarContext();
 
   if (!isLayoutChildElement || !element || !isElementNode(element)) {
@@ -223,7 +226,7 @@ export function CustomItemDeleteButton() {
       disabled={!canDelete}
       onClick={deleteItem}
       size="sm"
-      tooltip={canDelete ? "Delete Item" : "Keep at least one item"}
+      tooltip={canDelete ? t("deleteItem") : t("keepAtLeastOneItem")}
       className="text-destructive hover:bg-destructive/10 hover:text-destructive"
     >
       <Trash2 className="size-4" />

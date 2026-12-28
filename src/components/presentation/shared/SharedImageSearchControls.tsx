@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Search, TrendingUp } from "lucide-react";
 import Image from "next/image";
@@ -61,6 +62,7 @@ export function SharedImageSearchControls({
   initialQueryKey,
   disableTrendingFallback = false,
 }: SharedImageSearchControlsProps) {
+  const t = useTranslations("sharing");
   const imageSearchState = usePresentationState((s) => s.imageSearchState);
   const setImageSearchState = usePresentationState(
     (s) => s.setImageSearchState,
@@ -234,7 +236,7 @@ export function SharedImageSearchControls({
             Pixabay
           </TabsTrigger>
           <TabsTrigger value="google">
-            Web
+            {t("web")}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -245,10 +247,10 @@ export function SharedImageSearchControls({
           <Input
             placeholder={
               mode === "unsplash"
-                ? "Search high-res photos..."
+                ? t("searchHighResPhotos")
                 : mode === "pixabay"
-                  ? "Search Pixabay Images..."
-                  : "Search live web images..."
+                  ? t("searchPixabayImages")
+                  : t("searchLiveWebImages")
             }
             value={activeQuery}
             onChange={(e) =>
@@ -263,7 +265,7 @@ export function SharedImageSearchControls({
           />
         </div>
         <Button onClick={handleSearch}>
-          Search
+          {t("search")}
         </Button>
         {!disableTrendingFallback &&
           (mode === "unsplash" || mode === "pixabay") &&
@@ -272,7 +274,7 @@ export function SharedImageSearchControls({
               variant="outline"
               size="icon"
               onClick={handleShowTrending}
-              title={`Show popular ${PROVIDER_LABELS[mode]} images`}
+              title={t("showPopular", { provider: PROVIDER_LABELS[mode] })}
             >
               <TrendingUp className="size-4" />
             </Button>
@@ -284,13 +286,13 @@ export function SharedImageSearchControls({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {activeQuery.trim() ? (
               <span>
-                Results for &quot;
-                <span className="font-medium">{activeQuery.trim()}</span>&quot;
+                {t("resultsFor")}
+                <span className="font-medium">{activeQuery.trim()}</span>{t("quote")}
               </span>
             ) : (
               <span className="flex items-center gap-1">
                 <TrendingUp className="size-3" />
-                Popular {PROVIDER_LABELS[mode]} images
+                {t("popular")} {PROVIDER_LABELS[mode]} {t("images")}
               </span>
             )}
           </div>
@@ -356,7 +358,7 @@ export function SharedImageSearchControls({
                           {/* Attribution Overlay */}
                           <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/60 p-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
                             <span className="pointer-events-auto">
-                              Photo by{" "}
+                              {t("photoBy")}{" "}
                               <a
                                 href={`https://unsplash.com/@${r.username}?utm_source=your_app_name&utm_medium=referral`}
                                 target="_blank"
@@ -366,7 +368,7 @@ export function SharedImageSearchControls({
                               >
                                 {r.author}
                               </a>{" "}
-                              on{" "}
+                              {t("on")}{" "}
                               <a
                                 href={`${r.link || "https://unsplash.com"}?utm_source=your_app_name&utm_medium=referral`}
                                 target="_blank"
@@ -416,7 +418,7 @@ export function SharedImageSearchControls({
                               width={400}
                               height={300}
                               src={r.thumb || r.url}
-                              alt={r.title || "pixabay image"}
+                              alt={r.title || t("pixabayImage")}
                               className="size-full object-cover transition-opacity group-hover:opacity-90"
                               loading="lazy"
                             />
@@ -428,7 +430,7 @@ export function SharedImageSearchControls({
                           {r.author && (
                             <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/60 p-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
                               <span className="pointer-events-auto">
-                                Photo by {r.author} on{" "}
+                                {t("photoBy")} {r.author} {t("on")}{" "}
                                 <a
                                   href={r.link || "https://pixabay.com"}
                                   target="_blank"
@@ -472,7 +474,7 @@ export function SharedImageSearchControls({
                             width={400}
                             height={300}
                             src={r.thumb || r.url}
-                            alt={r.title || "web search image"}
+                            alt={r.title || t("webSearchImage")}
                             className="size-full object-cover transition-opacity group-hover:opacity-90"
                             loading="lazy"
                           />
@@ -483,7 +485,7 @@ export function SharedImageSearchControls({
                         {(r.title || r.source) && (
                           <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-black/60 p-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
                             <span className="line-clamp-2">
-                              {r.title || "Web image"}
+                              {r.title || t("webImage")}
                               {r.source ? ` - ${r.source}` : ""}
                             </span>
                           </div>
@@ -498,7 +500,7 @@ export function SharedImageSearchControls({
                 !isFetching && (
                   <div className="flex h-40 flex-col items-center justify-center text-muted-foreground">
                     <p className="text-sm">
-                      No {PROVIDER_LABELS[mode]} images found
+                      {t("no")} {PROVIDER_LABELS[mode]} {t("imagesFound")}
                     </p>
                   </div>
                 )}

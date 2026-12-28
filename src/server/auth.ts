@@ -62,7 +62,7 @@ if (smsEnabled()) {
     Credentials({
       id: "sms",
       name: "SMS",
-      credentials: { phone: {}, challenge: {}, code: {}, locale: {}, policy: {} },
+      credentials: { phone: {}, challenge: {}, code: {}, policy: {} },
       async authorize(input) {
         try {
           return await loginWithSms(input);

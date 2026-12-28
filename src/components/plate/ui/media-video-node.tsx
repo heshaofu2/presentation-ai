@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useDraggable } from "@platejs/dnd";
 import { parseTwitterUrl, parseVideoUrl } from "@platejs/media";
 import { useMediaState } from "@platejs/media/react";
@@ -24,6 +25,7 @@ export const VideoElement = withHOC(
   function VideoElement(
     props: PlateElementProps<TVideoElement & TResizableProps>,
   ) {
+  const t = useTranslations("format");
     const {
       align = "center",
       embed,
@@ -109,7 +111,7 @@ export const VideoElement = withHOC(
           <Caption style={{ width }} align={align}>
             <CaptionTextarea
               readOnly={readOnly}
-              placeholder="Write a caption..."
+              placeholder={t("writeACaption")}
             />
           </Caption>
         </figure>

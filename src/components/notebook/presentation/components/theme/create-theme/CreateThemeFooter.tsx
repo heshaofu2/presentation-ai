@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronDown, Copy, RotateCcw, Save } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -36,19 +37,20 @@ export function CreateThemeFooter({
   isEditing = false,
   isCustomizing = false,
 }: CreateThemeFooterProps) {
+  const t = useTranslations("theme");
   const showQuickSave = (isCustomizing || isEditing) && currentStep !== "save";
   const showSaveSplitButton = isCustomizing && currentStep !== "save";
-  const saveLabel = isEditing && !isCustomizing ? "Save Edits" : "Save";
+  const saveLabel = isEditing && !isCustomizing ? t("saveEdits") : t("save");
 
   // Get the text for the continue/next button
   const getContinueButtonText = () => {
     if (currentStep === "save") {
       if (isCustomizing) {
-        return "Save & Create New";
+        return t("saveCreateNew");
       }
-      return isEditing ? "Save Edits" : "Publish Theme";
+      return isEditing ? t("saveEdits") : t("publishTheme");
     }
-    return isCustomizing ? "Next" : "Continue";
+    return isCustomizing ? t("next") : t("continue");
   };
 
   return (
@@ -74,7 +76,7 @@ export function CreateThemeFooter({
                     type="button"
                     disabled={isSubmitting}
                     className="bg-blue-600 px-2 text-white hover:bg-blue-700"
-                    aria-label="More save options"
+                    aria-label={t("moreSaveOptions")}
                   >
                     <ChevronDown className="size-4" />
                   </Button>
@@ -82,21 +84,21 @@ export function CreateThemeFooter({
                 <DropdownMenuContent align="end" sideOffset={4}>
                   <DropdownMenuItem onClick={onSave} disabled={isSubmitting}>
                     <Save className="mr-2 size-4" />
-                    Save
+                    {t("save")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={onSaveAndCreateNew}
                     disabled={isSubmitting}
                   >
                     <Copy className="mr-2 size-4" />
-                    Save & Create New
+                    {t("saveCreateNew")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={onResetCustomization}
                     disabled={isSubmitting || !onResetCustomization}
                   >
                     <RotateCcw className="mr-2 size-4" />
-                    Reset Customization
+                    {t("resetCustomization")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

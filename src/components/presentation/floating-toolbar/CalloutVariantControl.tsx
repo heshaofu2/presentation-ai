@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { MessageSquareWarning } from "lucide-react";
 import { type TElement } from "platejs";
 import * as React from "react";
@@ -34,6 +35,7 @@ function getCalloutVariant(value: string): CalloutVariant {
 }
 
 export function CalloutVariantControl() {
+  const t = useTranslations("editor");
   const [open, setOpen] = React.useState(false);
   const { currentVariant, editor, element } = useToolbarContext();
   const setPaletteDropTarget = usePresentationState(
@@ -69,7 +71,7 @@ export function CalloutVariantControl() {
             className="min-w-24"
             isDropdown
             pressed={open}
-            tooltip="Callout variant"
+            tooltip={t("calloutVariant")}
           >
             <MessageSquareWarning className="size-4" />
             <span className="capitalize">{selectedVariant}</span>
@@ -80,7 +82,7 @@ export function CalloutVariantControl() {
           className="ignore-click-outside/toolbar min-w-0"
         >
           <ToolbarMenuGroup
-            label="Variant"
+            label={t("variant")}
             onValueChange={updateVariant}
             value={selectedVariant}
           >

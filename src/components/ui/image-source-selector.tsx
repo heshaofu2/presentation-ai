@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Clapperboard, Image, Wand2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 
@@ -43,13 +44,14 @@ export function ImageSourceSelector({
   className,
   showLabel = true,
 }: ImageSourceSelectorProps) {
+  const t = useTranslations("editor");
   const { data: session } = useSession();
   const imageModels = getAvailableImageModels(session?.user?.isAdmin === true);
 
   return (
     <div className={className}>
       {showLabel && (
-        <Label className="mb-2 block text-sm font-medium">Image Source</Label>
+        <Label className="mb-2 block text-sm font-medium">{t("imageSource")}</Label>
       )}
       <Select
         value={
@@ -82,18 +84,18 @@ export function ImageSourceSelector({
         }}
       >
         <SelectTrigger>
-          <SelectValue placeholder="Select image generation method" />
+          <SelectValue placeholder={t("selectImageGenerationMethod")} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             <SelectItem value="automatic" className="font-medium">
-              Automatic
+              {t("automatic")}
             </SelectItem>
           </SelectGroup>
           <SelectGroup>
             <SelectLabel className="flex items-center gap-1 text-primary/80">
               <Wand2 size={10} />
-              AI Generation
+              {t("aIGeneration")}
             </SelectLabel>
             {imageModels.map((model) => (
               <SelectItem key={model.value} value={model.value}>
@@ -104,18 +106,18 @@ export function ImageSourceSelector({
           <SelectGroup>
             <SelectLabel className="flex items-center gap-1 text-primary/80">
               <Image size={10} />
-              Stock & Web Images
+              {t("stockWebImages")}
             </SelectLabel>
             <SelectItem value="stock-unsplash">Unsplash</SelectItem>
             <SelectItem value="stock-pixabay">Pixabay</SelectItem>
-            <SelectItem value="stock-google">Web Search</SelectItem>
+            <SelectItem value="stock-google">{t("webSearch")}</SelectItem>
           </SelectGroup>
           <SelectGroup>
             <SelectLabel className="flex items-center gap-1 text-primary/80">
               <Clapperboard size={10} />
-              Animated
+              {t("animated")}
             </SelectLabel>
-            <SelectItem value="gif">GIFs from Giphy</SelectItem>
+            <SelectItem value="gif">{t("gIFsFromGiphy")}</SelectItem>
           </SelectGroup>
         </SelectContent>
       </Select>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -41,6 +42,7 @@ export function PresentationImageSearchActivityCard({
   searches: PresentationImageSearchResult[];
   pendingQueries?: string[];
 }) {
+  const t = useTranslations("generation");
   const [isExpanded, setIsExpanded] = useState(autoExpand);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [selectedImage, setSelectedImage] =
@@ -71,8 +73,8 @@ export function PresentationImageSearchActivityCard({
 
   const blockLabel =
     hasPendingSearches && images.length === 0
-      ? "Searching images..."
-      : "Image Result";
+      ? t("searchingImages")
+      : t("imageResult");
 
   return (
     <>
@@ -163,7 +165,7 @@ export function PresentationImageSearchActivityCard({
           className="max-w-[min(96vw,72rem)] border-border/60 bg-background/95 p-2"
           shouldHaveClose={false}
         >
-          <DialogTitle className="sr-only">Expanded image preview</DialogTitle>
+          <DialogTitle className="sr-only">{t("expandedImagePreview")}</DialogTitle>
           {selectedImage ? (
             <div className="overflow-hidden rounded-md">
               {/* biome-ignore lint/performance/noImgElement: external image search results need plain img tags */}
