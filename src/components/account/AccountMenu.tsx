@@ -1,5 +1,6 @@
 "use client";
 
+import { productName } from "@/config/brand";
 import { signOut, useSession } from "next-auth/react";
 import { CircleUserRound } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function AccountMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuLabel>{user.maskedPhone || user.email || "Slides"}</DropdownMenuLabel>
+        <DropdownMenuLabel>{user.maskedPhone || user.email || productName}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/presentation/account">账号设置</Link>

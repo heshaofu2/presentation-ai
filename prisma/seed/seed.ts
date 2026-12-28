@@ -1,4 +1,5 @@
 // prisma/seed.ts
+import { productName } from "@/config/brand";
 import { env } from "@/env";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../migrate/generated/client";
@@ -386,9 +387,9 @@ export const themes = {
     },
   },
 
-  // ==================== ALLWEONE / NEON ====================
+  // ==================== 幻灯片 / NEON ====================
   allweoneLight: {
-    name: "Allweone",
+    name: productName,
     description: "Clean and high contrast",
     mode: "light",
     colors: {
@@ -425,7 +426,7 @@ export const themes = {
   },
 
   allweoneDark: {
-    name: "Allweone",
+    name: productName,
     description: "Cyberpunk glow",
     mode: "dark",
     colors: {
@@ -1342,7 +1343,7 @@ async function main() {
     create: {
       id: "0",
       email: "system@allweone.com",
-      name: "ALLWEONE System",
+      name: `${productName}系统`,
     },
   });
 

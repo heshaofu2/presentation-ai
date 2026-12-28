@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   return Response.json(
     {
       code: "IMAGE_STORAGE_UNAVAILABLE",
-      message: "Slides image storage is unavailable.",
+      message: "Image storage is unavailable.",
     },
     { status: 503 },
   );

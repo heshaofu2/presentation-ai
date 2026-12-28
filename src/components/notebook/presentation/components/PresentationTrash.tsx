@@ -22,11 +22,11 @@ export function PresentationTrash() {
   const restore = useMutation({
     mutationFn: restorePresentation,
     onSuccess: (restored) => {
-      if (restored) toast.success("Restored as a private presentation");
-      else toast.error("This presentation is no longer in Trash.");
+      if (restored) toast.success("已恢复为私有文稿");
+      else toast.error("这份文稿已不在回收站。");
     },
     onError: () =>
-      toast.error("Could not restore presentation. Please try again."),
+      toast.error("恢复失败，请重试。"),
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey }),
@@ -37,20 +37,20 @@ export function PresentationTrash() {
   if (trash.isPending) {
     return (
       <p role="status" className="p-8 text-center text-sm">
-        Loading Trash…
+        正在加载回收站…
       </p>
     );
   }
   if (trash.isError) {
     return (
       <div className="flex items-center justify-center gap-3 p-8 text-sm">
-        Could not load Trash.
+        无法加载回收站。
         <Button
           variant="outline"
           size="sm"
           onClick={() => void trash.refetch()}
         >
-          Retry
+          重试
         </Button>
       </div>
     );
@@ -59,23 +59,22 @@ export function PresentationTrash() {
   return (
     <div className="divide-y divide-border text-sm">
       <p className="bg-muted/30 px-4 py-3 text-muted-foreground">
-        Presentations are permanently deleted after 30 days. Restoring keeps
-        sharing off.
+        文稿将在 30 天后永久删除。恢复后，分享链接仍处于关闭状态。
       </p>
       {!trash.data.length && (
         <div className="flex flex-col items-center gap-3 py-16">
           <Trash2 className="size-7 text-muted-foreground" />
-          <p className="font-medium">Trash is empty</p>
+          <p className="font-medium">回收站为空</p>
         </div>
       )}
       {trash.data.map(({ id, title, trashExpiresAt }) => (
         <div key={id} className="flex items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium" title={title}>
-              {title || "Untitled"}
+              {title || "未命名文稿"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Restore before{" "}
+              恢复截止时间{" "}
               {trashExpiresAt?.toLocaleString(undefined, {
                 dateStyle: "medium",
                 timeStyle: "short",
@@ -85,7 +84,7 @@ export function PresentationTrash() {
           <Button
             size="sm"
             variant="outline"
-            aria-label={`Restore ${title || "Untitled"}`}
+            aria-label={`恢复 ${title || "未命名文稿"}`}
             disabled={restore.isPending}
             onClick={() => restore.mutate(id)}
           >
@@ -94,7 +93,7 @@ export function PresentationTrash() {
             ) : (
               <RotateCcw className="mr-2 size-4" />
             )}
-            Restore
+            恢复
           </Button>
         </div>
       ))}

@@ -1,3 +1,5 @@
+import { productName } from "@/config/brand";
+
 export type ThemeMode = "light" | "dark";
 
 export type ThemeName =
@@ -485,9 +487,9 @@ export const themes: { [key in ThemeName]: ThemeProperties } = {
     },
   },
 
-  // ==================== ALLWEONE ====================
+  // ==================== 幻灯片 ====================
   allweoneLight: {
-    name: "Allweone",
+    name: productName,
     description: "Clean and high contrast",
     mode: "light",
     colors: {
@@ -523,7 +525,7 @@ export const themes: { [key in ThemeName]: ThemeProperties } = {
   },
 
   allweoneDark: {
-    name: "Allweone",
+    name: productName,
     description: "Cyberpunk glow",
     mode: "dark",
     colors: {

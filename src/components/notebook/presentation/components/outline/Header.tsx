@@ -227,7 +227,7 @@ export function Header({
                   className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
                 >
                   <Layers className="size-3.5" />
-                  Slides
+                  页数
                 </label>
                 <Select
                   value={String(numSlides)}

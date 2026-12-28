@@ -23,7 +23,7 @@ export function ThemeModalTabs({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          ALLWEONE
+          内置主题
         </button>
         <button
           onClick={() => onTabChange("public")}

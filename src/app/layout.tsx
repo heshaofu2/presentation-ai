@@ -1,3 +1,4 @@
+import { productName, tagline } from "@/config/brand";
 import NextAuthProvider from "@/provider/NextAuthProvider";
 import TanStackQueryProvider from "@/provider/TanstackProvider";
 import { ThemeProvider } from "@/provider/theme-provider";
@@ -10,8 +11,8 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Presentation AI",
-  description: "AI-powered presentation creation and editing.",
+  title: productName,
+  description: `${tagline}。在线创建、编辑和分享演示文稿。`,
 };
 
 export default async function RootLayout({
@@ -22,7 +23,7 @@ export default async function RootLayout({
   return (
     <TanStackQueryProvider>
       <NextAuthProvider>
-        <html lang="en" suppressHydrationWarning>
+        <html lang="zh-CN" suppressHydrationWarning>
           <body className={`${inter.className} antialiased`}>
             <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
               <AccountBoundary>{children}</AccountBoundary>

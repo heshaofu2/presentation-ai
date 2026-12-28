@@ -1,5 +1,6 @@
 "use client";
 
+import { productName } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SmsFields, accountMessage } from "@/components/account/SmsFields";
@@ -67,7 +68,7 @@ export function SignInForm({
       <section className="w-full max-w-[416px] rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-2 font-semibold">
-            <PanelsTopLeft size={22} /> Slides
+            <PanelsTopLeft size={22} /> {productName}
           </div>
           <Button variant="ghost" size="sm" onClick={() => setEn(!en)}>
             <Languages size={16} />
@@ -75,7 +76,7 @@ export function SignInForm({
           </Button>
         </div>
         <h1 className="mb-2 text-2xl font-semibold tracking-tight">
-          {en ? "Sign in to Slides" : "登录 Slides"}
+          {en ? "Sign in to" : "登录"} {productName}
         </h1>
         <p className="mb-6 text-sm text-muted-foreground">
           {sms

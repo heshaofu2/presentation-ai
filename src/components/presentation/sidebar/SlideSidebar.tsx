@@ -187,7 +187,7 @@ function SlideSidebarBase({
       ref={slideListRef}
       data-slide-sidebar=""
       tabIndex={slidesCount === 0 && canPaste ? 0 : undefined}
-      aria-label="Slides"
+      aria-label="幻灯片"
       onCopy={handleCopy}
       onPaste={handlePaste}
       className={
@@ -200,7 +200,7 @@ function SlideSidebarBase({
         {!isSheetVariant && (
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">
-              Slides
+              幻灯片
             </h2>
 
             <Button
@@ -286,7 +286,7 @@ function SlideSidebarBase({
           >
             <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
               <h2 className="text-sm font-semibold">
-                Slides
+                幻灯片
               </h2>
               <Button
                 onClick={() => setIsSidebarCollapsed(true)}

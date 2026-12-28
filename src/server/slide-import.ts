@@ -44,13 +44,13 @@ async function readBody(request: Request) {
 export async function slideImport(request: Request, create: boolean) {
   const token = getSlidesToken(request);
   if (!token)
-    return error(401, "AUTH_REQUIRED", "Sign in with a Slides CLI token.");
+    return error(401, "AUTH_REQUIRED", "Sign in with a CLI token.");
   const user = await getSlidesUser(token);
   if (!user)
     return error(
       401,
       "INVALID_TOKEN",
-      "The Slides CLI token is invalid or revoked.",
+      "The CLI token is invalid or revoked.",
     );
   try {
     const raw = await readBody(request);

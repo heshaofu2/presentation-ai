@@ -9,6 +9,7 @@ import { toggleFavoriteTheme } from "@/app/_actions/presentation/theme-favorite-
 import { toggleLikeTheme } from "@/app/_actions/presentation/theme-like-actions";
 import { isBuiltInPresentationTheme } from "@/lib/presentation/theme-resolution";
 import { type ThemeProperties } from "@/lib/presentation/themes";
+import { productName } from "@/config/brand";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { openThemeCustomizer } from "./customize-theme";
@@ -70,6 +71,11 @@ export function ThemeCard({
     setOpenCreateThemeModal,
     setIsCustomizing,
   } = useThemePanelState();
+  const themeName =
+    (themeId === "allweoneLight" || themeId === "allweoneDark") &&
+    theme.name === "Allweone"
+      ? productName
+      : theme.name;
   const identifier = themeId;
   const showEditMenu = openEditMenu === identifier;
   const [isPendingFavorite, startFavoriteTransition] = useTransition();
@@ -203,7 +209,7 @@ export function ThemeCard({
     if (isOwner && !isAdminTheme) {
       setEditingTheme({
         id: themeId,
-        name: theme.name,
+        name: themeName,
         description: theme.description ?? null,
         themeData: theme,
         isPublic,
@@ -279,7 +285,7 @@ export function ThemeCard({
                     e.stopPropagation();
                     setEditingTheme({
                       id: themeId,
-                      name: theme.name,
+                      name: themeName,
                       description: theme.description ?? null,
                       themeData: theme,
                       isPublic: isPublic,
@@ -428,7 +434,7 @@ export function ThemeCard({
           <div className="mt-2 flex items-center justify-between gap-2 px-2 pb-2">
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <span className="text-left text-xs font-medium text-foreground">
-                {theme.name}
+                {themeName}
               </span>
               <span className="line-clamp-1 text-left text-xs text-muted-foreground">
                 {fontPairing.trim()}
