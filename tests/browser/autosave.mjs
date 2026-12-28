@@ -202,6 +202,45 @@ try {
   const selectedCells = table.locator('[aria-selected="true"]');
   const savedTable = () => JSON.parse(value("test-12")).slides[0].content[1];
   const cells = table.locator("th, td[data-slate-node]");
+  const rows = table.locator("tr");
+  const moveRow = async (from, to, edge) => {
+    const source = rows.nth(from);
+    const rowText = await source.textContent();
+    const target = rows.nth(to);
+    await source.locator("td:first-child > button").hover();
+    const box = await target.boundingBox();
+    const y = edge === "top" ? box.y : box.y + box.height;
+    const inside = y + (edge === "top" ? 6 : -6);
+    await contents.mouse.down();
+    await contents.mouse.move(box.x + 60, inside, { steps: 12 });
+    // React DnD batches dragover events by animation frame.
+    await contents.evaluate(() => new Promise(requestAnimationFrame));
+    await contents.mouse.move(box.x + 65, inside);
+    const line = target.locator("td:first-child > div");
+    await until(async () => {
+      if (!(await line.isVisible())) return false;
+      const marker = await line.boundingBox();
+      return (
+        marker &&
+        marker.width > box.width * 0.95 &&
+        Math.abs(marker.y + marker.height / 2 - y) < 2
+      );
+    }, "insertion line spans the target row at the drop edge");
+    assert.notEqual(
+      await line.evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+      "row insertion line must be visible",
+    );
+    await contents.mouse.up();
+    await until(
+      async () => (await target.textContent()) === rowText,
+      "row moved to the indicated position",
+    );
+    assert.equal(await table.locator("td:first-child > div").count(), 0);
+  };
+  await moveRow(1, 2, "bottom");
+  await moveRow(2, 1, "top");
+  console.log("PASS show the row insertion line and reorder in both directions");
   const columnHandle = (n) =>
     table.getByRole("button", { name: `Select column ${n}`, exact: true });
   await columnHandle(3).click();
