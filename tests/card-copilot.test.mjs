@@ -169,7 +169,14 @@ test("questions about an active draft see its contents and earlier turns", async
     const data = JSON.parse(raw);
     assert.deepEqual(data.history, history);
     assert.deepEqual(data.original, current);
-    assert.deepEqual(data.card, draft);
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify(data.card, (key, value) =>
+          key === "textRef" ? undefined : value,
+        ),
+      ),
+      draft,
+    );
     return JSON.stringify({ type: "reply", message: "需要实际工时才能确认。" });
   });
 });
@@ -233,4 +240,149 @@ test("a structural edit never corrupts a merged table", () => {
       applyOperations(merged, [{ op: "deleteColumn", path: [0], index: 0 }]),
     /copilotMerged/,
   );
+});
+
+const proposal = (...operations) =>
+  JSON.stringify({ type: "proposal", message: "调整表头", operations });
+const splitColumn = {
+  op: "insertColumn",
+  path: [0],
+  index: 2,
+  values: ["后续维护", ""],
+};
+
+test("recover both observed invalid paths for a table at block zero without guessing a neighbouring cell", async () => {
+  for (const path of [
+    [0, 0, 1, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0],
+  ]) {
+    let calls = 0;
+    const result = await converse(
+      { ...turn, prompt: "把开发成本拆为首次开发和后续维护，其他格子不变。" },
+      async (_system, raw) => {
+        if (++calls === 1)
+          return proposal({ op: "text", path, value: "首次开发" }, splitColumn);
+        const request = JSON.parse(raw);
+        const ref =
+          request.card.content[0].children[0].children[1].children[0]
+            .children[0].textRef;
+        assert.ok(ref);
+        return proposal({ op: "text", ref, value: "首次开发" }, splitColumn);
+      },
+    );
+    const draft = applyOperations(current, result.operations);
+    assert.equal(calls, 2);
+    assert.equal(
+      draft.content[0].children[0].children[1].children[0].children[0].text,
+      "首次开发",
+    );
+    assert.equal(
+      draft.content[0].children[0].children[2].children[0].children[0].text,
+      "后续维护",
+    );
+    assert.deepEqual(
+      draft.content[0].children[0].children[0],
+      table.children[0].children[0],
+    );
+    assert.deepEqual(
+      draft.content[0].children[1].children.slice(0, 2),
+      table.children[1].children,
+    );
+    assert.deepEqual(draft.content[1], current.content[1]);
+  }
+});
+
+test("text references identify individual leaves in multiple and nested tables, including blanks", async () => {
+  const nested = structuredClone(table);
+  nested.children[0].children[1].children[0].children.push({
+    text: "单位",
+    italic: true,
+  });
+  const card = {
+    ...current,
+    content: [para("标题"), table, { type: "column", children: [nested] }],
+  };
+  const before = structuredClone(card);
+  const result = await converse({ ...turn, card }, async (_system, raw) => {
+    const data = JSON.parse(raw);
+    const first = data.card.content[1];
+    const second = data.card.content[2].children[0];
+    const leaf = (t, r, c, i = 0) =>
+      t.children[r].children[c].children[0].children[i];
+    const refs = [
+      leaf(first, 1, 1),
+      leaf(second, 1, 1),
+      leaf(second, 0, 1),
+      leaf(second, 0, 1, 1),
+    ].map((n) => n.textRef);
+    assert.ok(refs.every(Boolean));
+    assert.equal(new Set(refs).size, refs.length);
+    return proposal(
+      { op: "text", ref: refs[1], value: "待估算" },
+      { op: "text", ref: refs[3], value: "工时" },
+    );
+  });
+  const draft = applyOperations(card, result.operations);
+  assert.deepEqual(draft.content[1], table);
+  assert.deepEqual(
+    draft.content[2].children[0].children[0].children[1].children[0].children,
+    [
+      { text: "开发成本", bold: true },
+      { text: "工时", italic: true },
+    ],
+  );
+  assert.deepEqual(
+    draft.content[2].children[0].children[1].children[1].children[0],
+    para("待估算"),
+  );
+  assert.deepEqual(card, before);
+  assert.ok(!JSON.stringify(draft).includes("textRef"));
+});
+
+test("unknown references or invalid paths never redirect to an adjacent cell or retry indefinitely", async () => {
+  for (const edit of [
+    { op: "text", ref: "missing", value: "错" },
+    { op: "text", path: [0, 0, 0, 1, 0, 0, 0], value: "错" },
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      converse(turn, async () => {
+        calls++;
+        return proposal(edit, splitColumn);
+      }),
+    );
+    assert.equal(calls, 2);
+  }
+});
+
+test("structural changes must not shift the cell referenced by a later edit", async () => {
+  const insert = { ...splitColumn, index: 0 };
+  let calls = 0;
+  const result = await converse(turn, async (_system, raw) => {
+    const ref =
+      JSON.parse(raw).card.content[0].children[0].children[1].children[0]
+        .children[0].textRef;
+    const change = { op: "text", ref, value: "首次开发" };
+    return ++calls === 1 ? proposal(insert, change) : proposal(change, insert);
+  });
+  const draft = applyOperations(current, result.operations);
+  assert.equal(calls, 2);
+  assert.deepEqual(
+    draft.content[0].children[0].children.map(
+      (c) => c.children[0].children[0].text,
+    ),
+    ["后续维护", "方案", "首次开发"],
+  );
+});
+
+test("valid numeric paths still pass through, and a retry may ask for clarification", async () => {
+  const edit = { op: "text", path: [0, 0, 1, 0, 0], value: "首次开发" };
+  const legacy = await converse(turn, async () => proposal(edit));
+  assert.deepEqual(legacy.operations, [edit]);
+  let calls = 0;
+  const reply = { type: "reply", message: "你指的是哪一列？" };
+  const result = await converse(turn, async () =>
+    ++calls === 1 ? proposal({ ...edit, ref: "t2" }) : JSON.stringify(reply),
+  );
+  assert.deepEqual(result, reply);
 });
