@@ -3,7 +3,11 @@ import { z } from "zod";
 import { runEditorModel } from "@/lib/ai/editor-model";
 import { logger } from "@/lib/observability/server/logger";
 import { cardLayoutSchema } from "@/lib/presentation/card-edit-contract";
+import { conversation } from "@/lib/presentation/copilot-contract";
 import { aiForbidden, auth } from "@/server/auth";
+import { converse } from "@/server/card-copilot";
+import { db } from "@/server/db";
+import { readBoundedBody } from "@/server/slide-request";
 
 const prompt = z.string().trim().min(1).max(4000);
 const requestSchema = z.discriminatedUnion("operation", [
@@ -38,7 +42,50 @@ export async function POST(req: Request) {
   }
   if (!session.user.aiEnabled) return aiForbidden();
 
-  const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+  const body = await readBoundedBody(req, 1_500_000);
+  if (!body)
+    return Response.json(
+      { error: "文稿过大，无法完整读取。" },
+      { status: 413 },
+    );
+  let data;
+  try {
+    data = JSON.parse(body.toString("utf8"));
+  } catch {
+    return Response.json({ error: "无效的请求。" }, { status: 400 });
+  }
+  if (data?.operation === "conversation") {
+    const turn = conversation.safeParse(data);
+    if (!turn.success)
+      return Response.json(
+        { error: "无法读取当前卡片和选区，请重新选择。" },
+        { status: 400 },
+      );
+    const doc = await db.baseDocument.findFirst({
+      where: {
+        id: turn.data.presentationId,
+        userId: session.user.id,
+        trashExpiresAt: null,
+        type: "PRESENTATION",
+      },
+      select: { id: true },
+    });
+    if (!doc)
+      return Response.json({ error: "无法编辑此文稿。" }, { status: 403 });
+    try {
+      const result = await converse(turn.data, (system, input) =>
+        runEditorModel(system, input, req.signal),
+      );
+      return Response.json(result);
+    } catch {
+      return Response.json(
+        { error: "未获得完整有效的回答，请缩小范围或重试。" },
+        { status: 502 },
+      );
+    }
+  }
+
+  const parsed = requestSchema.safeParse(data);
   if (!parsed.success || JSON.stringify(parsed.data).length > 40_000) {
     return Response.json(
       { error: "This card is too large or has no content that can be edited." },

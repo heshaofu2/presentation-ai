@@ -88,6 +88,7 @@ export function RightEditPanel() {
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
             aria-label={t("record")}
+            data-leaves-editor=""
             onClick={() => {
               // enter present mode and open recording setup
               usePresentationState.getState().resetPresentingScaleLocks();

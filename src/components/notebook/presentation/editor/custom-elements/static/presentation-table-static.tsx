@@ -67,7 +67,7 @@ export function PresentationTableCellElementStatic({
           "--cellBackground": element.background,
           ...(isHeader && {
             backgroundColor:
-              element.color || "var(--presentation-card-background)",
+              element.background || element.color || "var(--presentation-card-background)",
           }),
         } as React.CSSProperties
       }

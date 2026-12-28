@@ -41,7 +41,7 @@ export function MagicMenuDropdown() {
     aiInput,
     setAiInput,
     handleAiSubmit,
-    handleAiKeyDown,
+    captureSelection,
     handleImageEdit,
     handleMagicPrompt,
   } = useSlideEditorContext();
@@ -94,12 +94,15 @@ const makeVisualAction: MagicAction = {
           variant="ghost"
           size="icon"
           aria-label={t("editCardWithAI")}
+          onPointerDownCapture={captureSelection}
+          onKeyDownCapture={captureSelection}
           className="size-8! gap-1 rounded-full border border-white/20 bg-background/50 shadow backdrop-blur-md transition-all hover:border-primary/40 hover:bg-background/90 hover:text-primary"
         >
           <Sparkles className="size-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        data-card-copilot=""
         align="start"
         className={cn(
           PRESENTATION_PORTAL_CONTENT_CLASS,
@@ -111,7 +114,7 @@ const makeVisualAction: MagicAction = {
             <div className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <Sparkles className="size-3.5" />
             </div>
-            <h3 className="text-sm font-semibold">{t("editThisCard")}</h3>
+            <h3 className="text-sm font-semibold">Copilot</h3>
           </div>
 
           <div className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/6 p-2 shadow-inner transition-colors focus-within:border-primary/70">
@@ -120,8 +123,19 @@ const makeVisualAction: MagicAction = {
               type="text"
               value={aiInput}
               onChange={(e) => setAiInput(e.target.value)}
-              onKeyDown={handleAiKeyDown}
-              placeholder={t("howWouldYouLikeToEditThisCard")}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  aiInput.trim()
+                ) {
+                  event.preventDefault();
+                  handleAiSubmit();
+                  setIsOpen(false);
+                }
+              }}
+              placeholder={t("copilotAskOrEdit")}
               className="min-w-0 flex-1 bg-transparent px-1 text-sm text-white outline-none placeholder:text-neutral-500"
             />
             <button
