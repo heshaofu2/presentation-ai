@@ -363,7 +363,7 @@ try {
   await dashboard.goto(origin + "/presentation/cli");
   const issue = async () => {
     await dashboard.getByRole("button", { name: "Issue token" }).click();
-    const token = await dashboard.getByLabel("Slides CLI token").inputValue();
+    const token = await dashboard.getByLabel("幻灯片 CLI token").inputValue();
     return { Authorization: "Bearer " + token };
   };
   const cliUrl = origin + "/api/slides/test-2";
@@ -450,16 +450,16 @@ try {
   assert.equal((await cliWrite(replacePage, otherUrl)).status(), 403);
   await dashboard.goto(origin + "/presentation");
   const button = (name) => dashboard.getByRole("button", { name, exact: true });
-  const openTest = button("Open Test 2");
+  const openTest = button("打开 Test 2");
   await openTest.hover();
   await openTest
     .locator("..")
-    .getByRole("button", { name: "Open presentation actions" })
+    .getByRole("button", { name: "文稿操作" })
     .click();
-  await dashboard.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await dashboard.getByRole("menuitem", { name: "移到回收站" }).click();
   await dashboard
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Move to Trash" })
+    .getByRole("button", { name: "移到回收站" })
     .click();
   await dashboard.getByRole("alertdialog").waitFor({ state: "hidden" });
   await openTest.waitFor({ state: "hidden" });
@@ -491,17 +491,17 @@ try {
     ).status(),
     404,
   );
-  await button("Favorites").click();
-  await dashboard.getByText("No presentations yet").waitFor();
-  await button("Trash").click();
-  await button("Restore Test 2").waitFor();
+  await button("收藏").click();
+  await dashboard.getByText("暂无文稿").waitFor();
+  await button("回收站").click();
+  await button("恢复 Test 2").waitFor();
   assert.equal(
-    await dashboard.getByRole("button", { name: /^Restore / }).count(),
+    await dashboard.getByRole("button", { name: /^恢复 / }).count(),
     1,
   );
-  await button("Restore Test 2").click();
-  await dashboard.getByText("Trash is empty").waitFor();
-  await button("Favorites").click();
+  await button("恢复 Test 2").click();
+  await dashboard.getByText("回收站为空").waitFor();
+  await button("收藏").click();
   await openTest.waitFor();
   assert.equal(value("test-2"), beforeTrash);
   assert.equal(
@@ -530,14 +530,14 @@ try {
     `UPDATE "BaseDocument" SET "trashExpiresAt"=now()+interval '1 day' WHERE id IN ('test-3','test-4')`,
   );
   await dashboard.reload();
-  await button("Trash").click();
-  await button("Restore Test 3").waitFor();
+  await button("回收站").click();
+  await button("恢复 Test 3").waitFor();
   query(`UPDATE "BaseDocument" SET "trashExpiresAt"=now() WHERE id='test-3'`);
-  await button("Restore Test 3").click();
-  await button("Restore Test 3").waitFor({ state: "hidden" });
+  await button("恢复 Test 3").click();
+  await button("恢复 Test 3").waitFor({ state: "hidden" });
   query(`UPDATE "BaseDocument" SET "userId"='other' WHERE id='test-4'`);
-  await button("Restore Test 4").click();
-  await dashboard.getByText("Trash is empty").waitFor();
+  await button("恢复 Test 4").click();
+  await dashboard.getByText("回收站为空").waitFor();
   assert.equal(
     query(
       `SELECT count(*) FROM "BaseDocument" WHERE id IN ('test-3','test-4') AND "trashExpiresAt" IS NOT NULL`,
@@ -557,7 +557,7 @@ try {
   const createdUrl = dashboard.url();
   await dashboard.goto(origin + "/presentation");
   await dashboard.getByRole("button", {
-    name: "Open Untitled Presentation",
+    name: "打开 Untitled Presentation",
     exact: true,
   }).click();
   await dashboard.waitForURL(createdUrl);

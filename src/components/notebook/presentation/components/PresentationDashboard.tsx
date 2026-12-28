@@ -1,5 +1,6 @@
 "use client";
 
+import { tagline } from "@/config/brand";
 import { openSaveSession, renameFromList } from "@/lib/presentation/save-client";
 import {
   fetchPresentations,
@@ -10,10 +11,7 @@ import { createEmptyPresentation, deletePresentation, duplicatePresentation } fr
 import { PresentationTrash } from "./PresentationTrash";
 import { ModelPicker } from "@/components/notebook/presentation/components/ModelPicker";
 import { useBlankPresentationCreator } from "@/hooks/presentation/useBlankPresentationCreator";
-import {
-  getPresentationGenerationAspectRatioLabel,
-  type PresentationGenerationAspectRatio,
-} from "@/lib/presentation/aspect-ratio";
+import { type PresentationGenerationAspectRatio } from "@/lib/presentation/aspect-ratio";
 import { buildPresentationCustomization } from "@/lib/presentation/customization";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
@@ -24,6 +22,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
+import { zhCN } from "date-fns/locale/zh-CN";
 import {
   Archive,
   ArrowRight,
@@ -154,22 +153,22 @@ type ViewMode = "grid" | "list";
 type SortBy = "date-desc" | "date-asc" | "name-asc" | "name-desc";
 
 const LANGUAGE_OPTIONS = [
-  { label: "English", value: "en-US" },
-  { label: "Portuguese", value: "pt" },
-  { label: "Spanish", value: "es" },
-  { label: "French", value: "fr" },
-  { label: "German", value: "de" },
-  { label: "Italian", value: "it" },
-  { label: "Japanese", value: "ja" },
-  { label: "Korean", value: "ko" },
-  { label: "Chinese", value: "zh" },
-  { label: "Russian", value: "ru" },
-  { label: "Hindi", value: "hi" },
-  { label: "Arabic", value: "ar" },
+  { label: "英语", value: "en-US" },
+  { label: "葡萄牙语", value: "pt" },
+  { label: "西班牙语", value: "es" },
+  { label: "法语", value: "fr" },
+  { label: "德语", value: "de" },
+  { label: "意大利语", value: "it" },
+  { label: "日语", value: "ja" },
+  { label: "韩语", value: "ko" },
+  { label: "中文", value: "zh" },
+  { label: "俄语", value: "ru" },
+  { label: "印地语", value: "hi" },
+  { label: "阿拉伯语", value: "ar" },
 ] as const;
 
 const SLIDE_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
-  label: `${index + 1} slide${index === 0 ? "" : "s"}`,
+  label: `${index + 1} 页`,
   value: String(index + 1),
 }));
 
@@ -200,7 +199,7 @@ function GreetingSection() {
   return (
     <section className="mb-5 flex flex-col items-center text-center sm:mb-6">
       <h1 className="max-w-4xl text-2xl font-semibold tracking-normal text-foreground sm:text-3xl">
-        What presentation would you like to create today?
+        {tagline}
       </h1>
     </section>
   );
@@ -263,7 +262,7 @@ function NotebookInputBox({
         </div>
       ) : null}
       <textarea
-        aria-label="Presentation prompt"
+        aria-label="文稿主题或内容"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -283,6 +282,7 @@ function NotebookInputBox({
         <button
           type="button"
           onClick={onSubmit}
+          aria-label="生成大纲"
           disabled={submitDisabled}
           aria-busy={isSubmitting}
           className={cn(
@@ -315,11 +315,11 @@ function PresentationFavoriteButton({
       type="button"
       aria-label={
         file.isFavorited
-          ? `Remove ${file.name} from favorites`
-          : `Add ${file.name} to favorites`
+          ? `取消收藏 ${file.name}`
+          : `收藏 ${file.name}`
       }
       aria-pressed={file.isFavorited}
-      title={file.isFavorited ? "Remove from favorites" : "Add to favorites"}
+      title={file.isFavorited ? "取消收藏" : "收藏"}
       disabled={file.isFavoritePending}
       onClick={(event) => {
         event.stopPropagation();
@@ -368,7 +368,7 @@ function PresentationFileActionsMenu({
             className="size-8 rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur hover:bg-background hover:text-foreground"
           >
             <MoreVertical className="size-4" />
-            <span className="sr-only">Open presentation actions</span>
+            <span className="sr-only">文稿操作</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -381,7 +381,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Pencil className="mr-2 size-4" />
             )}
-            Rename
+            重命名
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={file.isDuplicatePending}
@@ -392,7 +392,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Copy className="mr-2 size-4" />
             )}
-            Duplicate
+            创建副本
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={file.isFavoritePending}
@@ -408,7 +408,7 @@ function PresentationFileActionsMenu({
                 )}
               />
             )}
-            {file.isFavorited ? "Remove from favorites" : "Add to favorites"}
+            {file.isFavorited ? "取消收藏" : "收藏"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -421,7 +421,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Trash2 className="mr-2 size-4" />
             )}
-            Move to Trash
+            移到回收站
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -464,16 +464,16 @@ function PresentationProjectFilesSection({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const tabs: { id: LibraryTab; label: string; icon: LucideIcon }[] = [
-    { id: "all", label: "All", icon: Archive },
-    { id: "recent", label: "Recently viewed", icon: Clock3 },
-    { id: "favorites", label: "Favorites", icon: Star },
-    { id: "trash", label: "Trash", icon: Trash2 },
+    { id: "all", label: "全部", icon: Archive },
+    { id: "recent", label: "最近查看", icon: Clock3 },
+    { id: "favorites", label: "收藏", icon: Star },
+    { id: "trash", label: "回收站", icon: Trash2 },
   ];
   const sortOptions: { id: SortBy; label: string; icon: LucideIcon }[] = [
-    { id: "date-desc", label: "Newest first", icon: Clock3 },
-    { id: "date-asc", label: "Oldest first", icon: Clock3 },
-    { id: "name-asc", label: "Name A-Z", icon: Grid2X2 },
-    { id: "name-desc", label: "Name Z-A", icon: Grid2X2 },
+    { id: "date-desc", label: "最新在前", icon: Clock3 },
+    { id: "date-asc", label: "最早在前", icon: Clock3 },
+    { id: "name-asc", label: "名称升序", icon: Grid2X2 },
+    { id: "name-desc", label: "名称降序", icon: Grid2X2 },
   ];
   const shouldShowSearchInput = Boolean(searchQuery) || isSearchOpen;
   const activeFiltersCount =
@@ -593,7 +593,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <Search className="size-4" />
-                    <span className="sr-only">Search files</span>
+                    <span className="sr-only">搜索文稿</span>
                   </Button>
                   <div
                     className={cn(
@@ -607,15 +607,15 @@ function PresentationProjectFilesSection({
                     <input
                       ref={searchInputRef}
                       type="text"
-                      aria-label="Search files"
-                      placeholder="Search"
+                      aria-label="搜索文稿"
+                      placeholder="搜索文稿"
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
                       className="h-8.5 w-full min-w-0 rounded-lg border border-border bg-background py-1.5 pr-8 pl-9 text-sm text-foreground outline-none focus:border-primary"
                     />
                     <button
                       type="button"
-                      aria-label="Close search"
+                      aria-label="关闭搜索"
                       onClick={() => {
                         setSearchQuery("");
                         setIsSearchOpen(false);
@@ -636,7 +636,7 @@ function PresentationProjectFilesSection({
                   className="h-8.5 gap-1.5 rounded-lg px-3"
                 >
                   <Plus className="size-4" />
-                  <span>Create new</span>
+                  <span>新建文稿</span>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -647,7 +647,7 @@ function PresentationProjectFilesSection({
                       className="relative size-8.5 p-0"
                     >
                       <SlidersHorizontal className="size-4" />
-                      <span className="sr-only">Sort and filter files</span>
+                      <span className="sr-only">排序和筛选文稿</span>
                       {activeFiltersCount > 0 ? (
                         <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground sm:static sm:h-5 sm:min-w-5 sm:rounded-full">
                           {activeFiltersCount}
@@ -656,7 +656,7 @@ function PresentationProjectFilesSection({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuLabel>排序</DropdownMenuLabel>
                     {sortOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
@@ -673,7 +673,7 @@ function PresentationProjectFilesSection({
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Filter</DropdownMenuLabel>
+                    <DropdownMenuLabel>筛选</DropdownMenuLabel>
                     <DropdownMenuItem
                       onClick={() =>
                         onShowFavoritesOnlyChange(!showFavoritesOnly)
@@ -688,12 +688,12 @@ function PresentationProjectFilesSection({
                               "fill-yellow-400 text-yellow-400",
                           )}
                         />
-                        Favorites only
+                        只看收藏
                       </span>
                       {showFavoritesOnly ? <Check className="size-4" /> : null}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Type</DropdownMenuLabel>
+                    <DropdownMenuLabel>类型</DropdownMenuLabel>
                     {filterOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
@@ -720,7 +720,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <Grid2X2 className="size-3.5" />
-                    <span className="hidden sm:inline">Grid</span>
+                    <span className="hidden sm:inline">网格</span>
                   </button>
                   <button
                     type="button"
@@ -733,7 +733,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <List className="size-3.5" />
-                    <span className="hidden sm:inline">List</span>
+                    <span className="hidden sm:inline">列表</span>
                   </button>
                 </div>
               </div>
@@ -787,10 +787,14 @@ function PresentationProjectFilesSection({
                 <Folder className="size-8 text-muted-foreground" />
               </div>
               <p className="mb-2 text-sm font-medium text-foreground">
-                No presentations yet
+                暂无文稿
               </p>
               <p className="mb-6 text-sm text-muted-foreground">
-                Create your first presentation to get started
+                {activeTab === "favorites" || showFavoritesOnly
+                  ? "点击文稿上的星标，即可添加到收藏。"
+                  : searchQuery.trim()
+                    ? "试试其他关键词。"
+                    : "点击「新建文稿」，开始制作第一份幻灯片。"}
               </p>
             </div>
           ) : viewMode === "grid" ? (
@@ -802,7 +806,7 @@ function PresentationProjectFilesSection({
                 >
                   <button
                     type="button"
-                    aria-label={`Open ${file.name}`}
+                    aria-label={`打开 ${file.name}`}
                     onClick={file.onClick}
                     className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-none"
                   />
@@ -862,7 +866,7 @@ function PresentationProjectFilesSection({
                 >
                   <button
                     type="button"
-                    aria-label={`Open ${file.name}`}
+                    aria-label={`打开 ${file.name}`}
                     onClick={file.onClick}
                     className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none"
                   />
@@ -911,15 +915,15 @@ function PresentationProjectFilesSection({
       >
         <CredenzaContent className="sm:max-w-md">
           <CredenzaHeader>
-            <CredenzaTitle>Rename presentation</CredenzaTitle>
+            <CredenzaTitle>重命名文稿</CredenzaTitle>
             <CredenzaDescription>
-              Choose a new name for this presentation.
+              为这份文稿取一个新名字。
             </CredenzaDescription>
           </CredenzaHeader>
           <Input
             value={renameValue}
             onChange={(event) => setRenameValue(event.target.value)}
-            placeholder="Enter a new presentation name"
+            placeholder="输入文稿名称"
             autoFocus
           />
           <CredenzaFooter>
@@ -929,7 +933,7 @@ function PresentationProjectFilesSection({
               onClick={closeRenameDialog}
               disabled={isRenamePending}
             >
-              Cancel
+              取消
             </Button>
             <Button
               type="button"
@@ -960,7 +964,7 @@ function PresentationProjectFilesSection({
               {isRenamePending ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
-              Rename
+              重命名
             </Button>
           </CredenzaFooter>
         </CredenzaContent>
@@ -976,15 +980,14 @@ function PresentationProjectFilesSection({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Move to Trash?</AlertDialogTitle>
+            <AlertDialogTitle>移到回收站？</AlertDialogTitle>
             <AlertDialogDescription className="break-words">
-              Sharing will stop immediately. You can restore “{deleteTarget?.name}”
-              as a private presentation for 30 days.
+              「{deleteTarget?.name}」将立即停止分享。你可以在 30 天内将它恢复为私有文稿。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeletePending}>
-              Cancel
+              取消
             </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -1005,7 +1008,7 @@ function PresentationProjectFilesSection({
               {isDeletePending ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
-              Move to Trash
+              移到回收站
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1157,7 +1160,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await togglePresentationFavorite(documentId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to update favorite");
+        throw new Error(result.message || "更新收藏失败");
       }
 
       return result;
@@ -1185,7 +1188,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to update favorite",
+          : "更新收藏失败",
       );
     },
     onSuccess: (result, variables) => {
@@ -1216,7 +1219,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await renameFromList(documentId, title, editedAt, userId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to rename presentation");
+        throw new Error(result.message || "文稿重命名失败");
       }
 
       return result;
@@ -1241,11 +1244,11 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to rename presentation",
+          : "文稿重命名失败",
       );
     },
     onSuccess: () => {
-      toast.success("Presentation renamed");
+      toast.success("文稿已重命名");
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: PRESENTATIONS_QUERY_KEY });
@@ -1257,7 +1260,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await deletePresentation(documentId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to move presentation to Trash");
+        throw new Error(result.message || "移到回收站失败");
       }
 
       return result;
@@ -1282,11 +1285,11 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to move presentation to Trash",
+          : "移到回收站失败",
       );
     },
     onSuccess: () => {
-      toast.success("Moved to Trash");
+      toast.success("已移到回收站");
       void queryClient.invalidateQueries({ queryKey: ["presentation-trash"] });
     },
     onSettled: () => {
@@ -1299,21 +1302,21 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await duplicatePresentation(documentId);
 
       if (!result.success || !result.presentation) {
-        throw new Error(result.message || "Failed to duplicate presentation");
+        throw new Error(result.message || "创建副本失败");
       }
 
       return result.presentation;
     },
     onSuccess: (presentation) => {
       queryClient.invalidateQueries({ queryKey: PRESENTATIONS_QUERY_KEY });
-      toast.success("Presentation duplicated");
+      toast.success("已创建副本");
       router.push(`/presentation/${presentation.id}`);
     },
     onError: (error) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to duplicate presentation",
+          : "创建副本失败",
       );
     },
   });
@@ -1338,11 +1341,12 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
   const allPresentations = data?.pages.flatMap((page) => page.items) ?? [];
   const fileItems: PresentationFileItem[] = allPresentations.map((item) => ({
     id: item.id,
-    name: item.title || "Untitled",
+    name: item.title || "未命名文稿",
     thumbnailUrl: item.thumbnailUrl,
     storedThumbnailUrl: item.storedThumbnailUrl,
     modified: formatDistanceToNow(new Date(item.updatedAt), {
       addSuffix: true,
+      locale: zhCN,
     }),
     modifiedAt: new Date(item.updatedAt),
     isFavorited: item.favorites.length > 0,
@@ -1388,16 +1392,16 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
 
   const selectedLanguageLabel =
     LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ??
-    "English";
+    "英语";
   const slidesLabel =
     SLIDE_OPTIONS.find((option) => option.value === String(numSlides))?.label ??
-    `${numSlides} slides`;
+    `${numSlides} 页`;
   const outputFormatLabel =
-    getPresentationGenerationAspectRatioLabel(generationAspectRatio);
+    generationAspectRatio === "dynamic" ? "自适应" : generationAspectRatio;
   const filterOptions = useMemo(
     () => [
-      { id: ALL_PRESENTATION_DOCUMENT_TYPES, label: "All" },
-      { id: "PRESENTATION", label: "Presentations" },
+      { id: ALL_PRESENTATION_DOCUMENT_TYPES, label: "全部" },
+      { id: "PRESENTATION", label: "演示文稿" },
     ],
     [],
   );
@@ -1444,7 +1448,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
 
       if (!result.success || !result.presentation) {
         setIsGeneratingOutline(false);
-        toast.error(result.message || "Failed to create presentation");
+        toast.error(result.message || "创建文稿失败");
         return;
       }
 
@@ -1455,7 +1459,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     } catch (error) {
       setIsGeneratingOutline(false);
       console.error("Error creating presentation:", error);
-      toast.error("Failed to create presentation");
+      toast.error("创建文稿失败");
     }
   };
 
@@ -1465,7 +1469,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       <GreetingSection />
 
       <NotebookInputBox
-        placeholder="Describe your topic or paste your content here. Our AI will structure it into a compelling presentation."
+        placeholder="输入主题或粘贴内容，让 AI 帮你整理成演示大纲。"
         value={presentationInput}
         onChange={setPresentationInput}
         onSubmit={handleGenerate}
@@ -1474,7 +1478,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <SettingPill icon={PanelsTopLeft} label={slidesLabel}>
-            <DropdownMenuLabel>Slides</DropdownMenuLabel>
+            <DropdownMenuLabel>页数</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={String(numSlides)}
               onValueChange={(value) => setNumSlides(Number(value))}
@@ -1488,7 +1492,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
           </SettingPill>
 
           <SettingPill icon={LayoutTemplate} label={outputFormatLabel}>
-            <DropdownMenuLabel>Format</DropdownMenuLabel>
+            <DropdownMenuLabel>页面比例</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={generationAspectRatio}
               onValueChange={(value) =>
@@ -1498,14 +1502,14 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
               }
             >
               <DropdownMenuRadioItem value="dynamic">
-                Dynamic
+                自适应
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="16:9">16:9</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </SettingPill>
 
           <SettingPill icon={Languages} label={selectedLanguageLabel}>
-            <DropdownMenuLabel>Language</DropdownMenuLabel>
+            <DropdownMenuLabel>语言</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={language} onValueChange={setLanguage}>
               {LANGUAGE_OPTIONS.map((option) => (
                 <DropdownMenuRadioItem key={option.value} value={option.value}>
@@ -1522,7 +1526,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
                 className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent sm:h-9 sm:px-3.5 sm:text-sm"
               >
                 <WandSparkles className="size-3.5 sm:size-4" />
-                More
+                更多
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
@@ -1531,14 +1535,14 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
                 onCheckedChange={setWebSearchEnabled}
               >
                 <Globe className="size-4" />
-                Web Search
+                联网搜索
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={autoThemeEnabled}
                 onCheckedChange={setAutoThemeEnabled}
               >
                 <WandSparkles className="size-4" />
-                Auto Theme
+                自动选择主题
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1549,8 +1553,8 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       </NotebookInputBox>
       </> : <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6">
         <div>
-          <h1 className="text-xl font-semibold">我的文稿</h1>
-          <p className="mt-1 text-sm text-muted-foreground">创建空白文稿，或通过 <a className="underline" href="/presentation/cli">Skill 导入</a> 已有内容。</p>
+          <h1 className="text-xl font-semibold">{tagline}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">从空白文稿开始，或用 <a className="underline" href="/presentation/cli">Skill 导入已有内容</a>。</p>
         </div>
         <Button disabled={isCreatingBlank} onClick={() => void handleCreateBlank()}>新建空白文稿</Button>
       </div>}

@@ -23,7 +23,7 @@ export function ThemeTabs() {
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          ALLWEONE
+          内置主题
         </button>
         <button
           type="button"

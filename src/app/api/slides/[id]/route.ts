@@ -27,7 +27,7 @@ async function authorize(request: Request) {
   const user = token && (await getSlidesUser(token));
   if (!user)
     return json(
-      { code: "INVALID_TOKEN", message: "Sign in with a Slides CLI token." },
+      { code: "INVALID_TOKEN", message: "Sign in with a CLI token." },
       401,
     );
   if (!token.startsWith("slides_edit_"))

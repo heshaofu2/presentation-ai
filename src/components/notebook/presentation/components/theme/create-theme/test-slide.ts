@@ -1,3 +1,4 @@
+import { productName } from "@/config/brand";
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 
 export const testSlides: PlateSlide[] = [
@@ -19,7 +20,7 @@ export const testSlides: PlateSlide[] = [
               },
               {
                 type: "h1",
-                children: [{ text: "Welcome to ALLWEONE" }],
+                children: [{ text: `欢迎使用「${productName}」` }],
               },
               {
                 type: "p",
@@ -97,7 +98,7 @@ export const testSlides: PlateSlide[] = [
         type: "p",
         children: [
           {
-            text: "ALLWEONE comes with pre-defined sizes of typography that work best for legibility. Feel free to choose font families for your headings and body font.",
+            text: "Preset font sizes keep text easy to read. Feel free to choose font families for your headings and body font.",
           },
         ],
       },

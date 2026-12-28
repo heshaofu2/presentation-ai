@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 
 // Import our new components
 import { updatePresentation } from "@/lib/presentation/save-client";
-import AllweoneText from "@/components/globals/allweone-logo";
+import ProductLogo from "@/components/globals/product-logo";
 import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
 import { ShareButton } from "@/components/presentation/buttons/ShareButton";
@@ -54,7 +54,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   const showPresentationTitle = !isUtility && pathname !== "/presentation";
 
   const isLoggedOut = status === "unauthenticated";
-  const showBrand = isLoggedOut;
+  const showBrand = isLoggedOut || pathname === "/presentation";
 
   // Update title when it changes in the state
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
             transition={{ duration: 1 }}
           >
             <Link href="/" className="h-max">
-              <AllweoneText className="h-10 w-30 cursor-pointer transition-transform duration-100 active:scale-95"></AllweoneText>
+              <ProductLogo className="h-10 w-30 cursor-pointer transition-transform duration-100 active:scale-95" />
             </Link>
           </motion.div>
         </div>
@@ -103,8 +103,8 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
       {/* Left section with breadcrumb navigation */}
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {showBrand ? (
-          <Link href="/">
-            <AllweoneText className="h-8 w-28" />
+          <Link href="/presentation">
+            <ProductLogo className="h-8 w-28" />
           </Link>
         ) : (
           <Link

@@ -297,27 +297,27 @@ try {
   await edit.keyboard.press("Escape");
   await edit.goto(origin + "/presentation");
   const openFixture = edit.getByRole("button", {
-    name: "Open Share fixture",
+    name: "打开 Share fixture",
     exact: true,
   });
   await openFixture.hover();
   await openFixture
     .locator("..")
-    .getByRole("button", { name: "Open presentation actions" })
+    .getByRole("button", { name: "文稿操作" })
     .click();
-  await edit.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await edit.getByRole("menuitem", { name: "移到回收站" }).click();
   await edit
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Move to Trash" })
+    .getByRole("button", { name: "移到回收站" })
     .click();
   await openFixture.waitFor({ state: "hidden" });
-  await edit.getByRole("button", { name: "Trash", exact: true }).click();
-  const restore = edit.getByRole("button", { name: "Restore Share fixture" });
+  await edit.getByRole("button", { name: "回收站", exact: true }).click();
+  const restore = edit.getByRole("button", { name: "恢复 Share fixture" });
   await restore.waitFor();
   await unavailable(second, newImage);
 
   await restore.click();
-  await edit.getByText("Trash is empty").waitFor();
+  await edit.getByText("回收站为空").waitFor();
   await unavailable(second, newImage);
   assert.equal(
     (

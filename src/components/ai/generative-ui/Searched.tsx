@@ -57,11 +57,11 @@ export function Searched({
       </CollapsibleTrigger>
       <CollapsibleContent className="grid max-w-full grid-cols-1 gap-y-2 p-4">
         {results.map((result) => {
-          let domain = "allweone.com";
+          let domain = "";
           try {
-            domain = new URL(result.url || "https://allweone.com").hostname;
+            domain = new URL(result.url).hostname;
           } catch {
-            domain = "allweone.com";
+            // Results without a valid source have no site icon.
           }
           const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 
@@ -70,14 +70,16 @@ export function Searched({
               key={result.url || `${query}-${result.title}`}
               className="flex max-w-full items-start gap-3 rounded-lg border border-primary/20 p-3"
             >
-              <Image
-                unoptimized
-                width={32}
-                height={32}
-                src={faviconUrl}
-                alt={domain}
-                className="mt-1 size-4"
-              />
+              {domain && (
+                <Image
+                  unoptimized
+                  width={32}
+                  height={32}
+                  src={faviconUrl}
+                  alt={domain}
+                  className="mt-1 size-4"
+                />
+              )}
               <div className="min-w-0 flex-1 overflow-hidden">
                 <h4 className="truncate text-sm font-medium">
                   {result.title}

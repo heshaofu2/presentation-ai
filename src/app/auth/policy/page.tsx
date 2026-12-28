@@ -1,3 +1,4 @@
+import { productName } from "@/config/brand";
 import { policyVersion } from "@/lib/account";
 
 export default async function Policy({
@@ -12,17 +13,17 @@ export default async function Policy({
       lang={en ? "en" : "zh-CN"}
       className="mx-auto max-w-2xl space-y-5 px-6 py-14 leading-7"
     >
-      <p className="text-muted-foreground">Slides · {policyVersion}</p>
+      <p className="text-muted-foreground">{productName} · {policyVersion}</p>
       <h1 className="text-2xl font-semibold">{en ? "Terms of use" : "用户协议"}</h1>
       <p>
         {en
-          ? "Slides lets you create, import, edit and export presentations. Only upload materials you have the right to use. Keep verification codes and personal import keys private. Report a lost phone promptly."
-          : "Slides 提供演示文稿创建、导入、编辑和导出服务。请仅上传你有权使用的内容，妥善保管验证码和个人导入密钥。若手机号停用或丢失，请及时换绑或申诉。"}
+          ? `${productName} lets you create, import, edit and export presentations. Only upload materials you have the right to use. Keep verification codes and personal import keys private. Report a lost phone promptly.`
+          : `「${productName}」提供演示文稿创建、导入、编辑和导出服务。请仅上传你有权使用的内容，妥善保管验证码和个人导入密钥。若手机号停用或丢失，请及时换绑或申诉。`}
       </p>
       <p>
         {en
-          ? "You retain your rights to your content. Slides processes it to provide the service. New accounts have no paid AI access by default. Do not abuse verification, upload or generation services."
-          : "你保留对文稿的权利，并授权 Slides 为提供服务处理文稿。新账号默认不开通付费 AI 功能。请勿滥用验证码、上传和生成服务。"}
+          ? `You retain your rights to your content. ${productName} processes it to provide the service. New accounts have no paid AI access by default. Do not abuse verification, upload or generation services.`
+          : `你保留对文稿的权利，并授权「${productName}」为提供服务处理文稿。新账号默认不开通付费 AI 功能。请勿滥用验证码、上传和生成服务。`}
       </p>
       <h2 id="privacy" className="pt-5 text-2xl font-semibold">
         {en ? "Privacy policy" : "隐私政策"}

@@ -1,4 +1,5 @@
 "use client";
+import { productName } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { useState, useTransition } from "react";
 import { issueToken, revokeToken } from "./actions";
@@ -24,7 +25,7 @@ export default function CliAccess() {
   }
   return (
     <section className="mx-auto max-w-xl space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">Slides CLI access</h1>
+      <h1 className="text-2xl font-semibold">{productName} CLI access</h1>
       <p>
         Use this token to validate slides and create private presentations in
         your account. Issuing a token replaces your previous one.
@@ -53,7 +54,7 @@ export default function CliAccess() {
       <p role="status">{status}</p>
       {token && (
         <input
-          aria-label="Slides CLI token"
+          aria-label={`${productName} CLI token`}
           className="w-full rounded border p-2 font-mono"
           readOnly
           value={token}

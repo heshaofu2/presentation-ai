@@ -77,8 +77,10 @@ try {
     assert.equal((await post("sms", { phone, purpose: "login" })).error, "policy");
     assert.equal((await send("13900009999")).error, "unavailable");
     await page.goto(origin + "/auth/signin?callbackUrl=/presentation/cli");
+    assert.equal(await page.title(), "幻灯片");
+    await page.getByRole("heading", { name: "登录 幻灯片" }).waitFor();
     await page.getByRole("button", { name: "English" }).click();
-    await page.getByText("Sign in to Slides").waitFor();
+    await page.getByText("Sign in to 幻灯片").waitFor();
     await page.getByRole("button", { name: "中文" }).click();
     if (process.env.ACCOUNT_PREVIEW) {
       await page.setViewportSize({ width: 390, height: 780 });
@@ -173,7 +175,7 @@ try {
       403,
     );
     await page.getByRole("button", { name: "Issue token" }).click();
-    const token = await page.getByLabel("Slides CLI token").inputValue();
+    const token = await page.getByLabel("幻灯片 CLI token").inputValue();
     const xml = "<PRESENTATION><SECTION><H1>Private</H1></SECTION></PRESENTATION>";
     const headers = { Authorization: "Bearer " + token, "Idempotency-Key": "own-test" };
     const validate = async () =>
@@ -219,6 +221,12 @@ try {
     );
     await page.goto(origin + "/presentation");
     await page.unroute(save);
+    await page.getByRole("heading", { name: "让信息呈现更简单" }).waitFor();
+    await page.locator("header").getByText("幻灯片", { exact: true }).waitFor();
+    if (process.env.ACCOUNT_PREVIEW) {
+      await page.getByRole("button", { name: "打开 Imported" }).waitFor();
+      await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/dashboard.png" });
+    }
     await page.getByRole("button", { name: "新建空白文稿" }).click();
     await page.waitForURL((url) => /^\/presentation\/[^/]+$/.test(url.pathname));
     await page.locator('[contenteditable="true"]').first().waitFor();
@@ -239,6 +247,12 @@ try {
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await page.waitForURL(origin + "/presentation");
     assert.equal((await session()).user.id, "legacy");
+    await page.getByRole("heading", { name: "让信息呈现更简单" }).waitFor();
+    await page.locator("header").getByText("幻灯片", { exact: true }).waitFor();
+    if (process.env.ACCOUNT_PREVIEW) {
+      await page.getByRole("button", { name: "打开 Legacy" }).waitFor();
+      await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/dashboard-ai.png" });
+    }
     await page.getByRole("button", { name: "个人账号" }).click();
     await page.getByText("账号设置", { exact: true }).click();
     assert.equal((await page.locator("body").innerText()).includes("PRIVATE DRAFT"), false);

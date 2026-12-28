@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 async function currentUser() {
   const session = await auth();
   if (!session?.user?.id)
-    throw new Error("Sign in to manage your Slides CLI token.");
+    throw new Error("Sign in to manage your CLI token.");
   return { id: session.user.id, sessionVersion: session.user.sessionVersion, hasAccess: true };
 }
 export async function issueToken(allowEdit = false) {
