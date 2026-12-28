@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type CardSelection } from "./copilot-contract";
 
 export const cardLayoutSchema = z.object({
   orientation: z.enum(["horizontal", "vertical"]),
@@ -22,5 +23,6 @@ export type CardEditRequest = {
   id: string;
   slideId: string;
   prompt: string;
-  operation: "rewrite" | "layout";
+  operation: "rewrite" | "layout" | "conversation";
+  selection?: CardSelection | null;
 };

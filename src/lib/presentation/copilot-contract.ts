@@ -1,0 +1,108 @@
+import { z } from "zod";
+
+const index = z.number().int().nonnegative().max(100000);
+const path = z.array(index).min(1).max(40);
+const text = z.string().max(12000);
+const color = z.string().regex(/^#[\da-f]{6}$/i);
+const values = z.array(text).min(1).max(240);
+const block = z.union([
+  z
+    .object({ type: z.enum(["p", "h1", "h2", "h3", "blockquote"]), text })
+    .strict(),
+  z
+    .object({
+      type: z.enum([
+        "boxes",
+        "column_group",
+        "timeline",
+        "steps",
+        "bullets",
+        "pyramid",
+      ]),
+      items: values,
+      orientation: z.enum(["horizontal", "vertical"]).optional(),
+    })
+    .strict(),
+  z
+    .object({ type: z.literal("table"), rows: z.array(values).min(1).max(240) })
+    .strict(),
+]);
+const operation = z.union([
+  z.object({ op: z.literal("text"), path, value: text }).strict(),
+  z
+    .object({
+      op: z.literal("chart"),
+      path,
+      type: z.string().regex(/^chart-[a-z-]+$/),
+    })
+    .strict(),
+  z.object({ op: z.literal("background"), path, color }).strict(),
+  z
+    .object({ op: z.enum(["insertColumn", "insertRow"]), path, index, values })
+    .strict(),
+  z.object({ op: z.enum(["deleteColumn", "deleteRow"]), path, index }).strict(),
+  z.object({ op: z.enum(["insert", "replace"]), index, block }).strict(),
+  z.object({ op: z.literal("delete"), index }).strict(),
+  z.object({ op: z.literal("move"), index, to: index }).strict(),
+  z
+    .object({
+      op: z.literal("layout"),
+      width: z.enum(["S", "M", "L"]).optional(),
+      alignment: z.enum(["start", "center", "end"]).optional(),
+      layoutType: z
+        .enum(["left", "right", "vertical", "background", "none"])
+        .optional(),
+      bgColor: color.optional(),
+    })
+    .strict(),
+]);
+export type CardOperation = z.infer<typeof operation>;
+const message = z.string().trim().min(1).max(16000);
+export const turnResult = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("reply"), message }).strict(),
+  z
+    .object({
+      type: z.literal("proposal"),
+      message,
+      operations: z.array(operation).min(1).max(500),
+    })
+    .strict(),
+]);
+const selection = z.object({
+  kind: z.enum(["caret", "text", "blocks", "cells"]),
+  paths: z.array(path).min(1).max(512),
+  text: z.string().max(16000).optional(),
+  offsets: z.tuple([index, index]).optional(),
+  cells: z
+    .array(z.tuple([index, index]))
+    .max(512)
+    .optional(),
+  ancestors: z.array(z.string()).max(40).optional(),
+});
+export type CardSelection = z.infer<typeof selection>;
+const chat = z.object({
+  page: index.optional(),
+  role: z.enum(["user", "assistant"]),
+  content: message,
+});
+export type ChatMessage = z.infer<typeof chat>;
+export const conversation = z
+  .object({
+    operation: z.literal("conversation"),
+    presentationId: z.string().min(1),
+    title: z.string().nullish(),
+    theme: z.string().optional(),
+    audience: z.string().nullish(),
+    language: z.string().optional(),
+    page: index.min(1),
+    pages: z.array(z.object({ id: z.string(), content: z.string() })).min(1),
+    card: z
+      .object({ id: z.string(), content: z.array(z.unknown()) })
+      .passthrough(),
+    selection: selection.nullable(),
+    history: z.array(chat),
+    prompt: z.string().trim().min(1).max(4000),
+    original: z.record(z.unknown()).optional(),
+  })
+  .refine((data) => data.pages[data.page - 1]?.id === data.card.id);
+export type Conversation = z.infer<typeof conversation>;

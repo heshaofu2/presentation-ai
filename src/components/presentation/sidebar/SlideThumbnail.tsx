@@ -11,7 +11,7 @@ import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspe
 import { cn } from "@/lib/utils";
 
 interface SlideThumbnailProps extends ComponentPropsWithRef<"button"> {
-  index: number;
+  index?: number;
   slideId?: string;
   isActive: boolean;
   children: React.ReactNode;
@@ -155,9 +155,11 @@ export function SlideThumbnail({
         className,
       )}
     >
-      <div className="absolute top-1 left-2 z-10 rounded-sm bg-muted px-1 py-0.5 text-xs font-medium text-muted-foreground">
-        {index + 1}
-      </div>
+      {index !== undefined && (
+        <div className="absolute top-1 left-2 z-10 rounded-sm bg-muted px-1 py-0.5 text-xs font-medium text-muted-foreground">
+          {index + 1}
+        </div>
+      )}
       <div
         ref={containerRef}
         className="pointer-events-none w-full overflow-hidden bg-card"

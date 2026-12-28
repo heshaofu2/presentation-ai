@@ -10,6 +10,7 @@ import {
   useEditorRef,
   useEditorSelector,
   useEventEditorValue,
+  useFocused,
   usePluginOption,
 } from "platejs/react";
 import * as React from "react";
@@ -22,6 +23,7 @@ import {
 } from "@/components/plate/hooks/use-floating-toolbar";
 import { Toolbar } from "@/components/plate/ui/toolbar";
 import { cn } from "@/lib/utils";
+import { usePresentationState } from "@/states/presentation-state";
 import { FLOATING_TOOLBAR_IGNORE_CLASS } from "./toolbar-interaction";
 
 export function LayoutFloatingToolbar({
@@ -33,6 +35,8 @@ export function LayoutFloatingToolbar({
   state?: FloatingToolbarState;
 }) {
   const editorId = useEditorId();
+  const focused = useFocused();
+  const copilotOpen = usePresentationState((s) => s.activeRightPanel === "agent");
   const editor = useEditorRef<MyEditor>();
   const focusedEditorId = useEventEditorValue("focus");
 
@@ -158,6 +162,7 @@ export function LayoutFloatingToolbar({
   const ref = useComposedRef<HTMLDivElement>(props.ref, floatingRef);
 
   // Keep the wrapper mounted only while this toolbar owns the active selection.
+  if (copilotOpen && !focused) return null;
   if (hidden && !isLayoutBlockSelected && !isTableSelectionActive) return null;
 
   const toolbar = (

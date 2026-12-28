@@ -138,6 +138,7 @@ export function PresentationMenu({
           {t("file")}
         </div>
         <DropdownMenuItem
+          data-leaves-editor=""
           disabled={isCreatingBlank}
           onClick={() => void createBlankPresentationMutation()}
           className="rounded-md"
@@ -152,6 +153,7 @@ export function PresentationMenu({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
+          data-leaves-editor=""
           disabled={isDuplicating}
           onClick={() => void duplicatePresentationMutation()}
           className="rounded-md"
@@ -211,6 +213,7 @@ export function PresentationMenu({
         </div>
         {!readOnly && session?.user.aiEnabled ? (
           <DropdownMenuItem
+            data-leaves-editor=""
             disabled={!currentPresentationId}
             onClick={() => {
               if (currentPresentationId) {
@@ -224,6 +227,7 @@ export function PresentationMenu({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
+          data-leaves-editor=""
           onClick={() => router.push("/presentation")}
           className="rounded-md"
         >
