@@ -238,7 +238,7 @@ const PresentationTableElementWithProvider = withHOC(
     );
     const hasControls = !readOnly && !isSelectionAreaVisible;
     const { marginLeft, props: tableProps } = useTableElement();
-    const isSelectingCells = isSelectingCell(props.editor);
+    const isSelectingCells = useEditorSelector(isSelectingCell, []);
     const tableId = props.element.id;
     const isTableBlockSelected = useBlockSelected(
       typeof tableId === "string" ? tableId : undefined,
