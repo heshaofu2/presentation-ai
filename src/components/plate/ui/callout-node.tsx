@@ -3,10 +3,16 @@
 import { useTranslations } from "next-intl";
 import { useBlockSelected } from "@platejs/selection/react";
 import { TextApi } from "platejs";
-import { PlateElement, useReadOnly } from "platejs/react";
+import {
+  PlateElement,
+  useEditorComposing,
+  useReadOnly,
+  useSelected,
+} from "platejs/react";
 import type * as React from "react";
 
 import { PresentationIcon } from "@/components/notebook/presentation/editor/custom-elements/presentation-icon";
+import { isEmptyTextBlock } from "@/components/notebook/presentation/editor/utils/empty-text-block";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { cn } from "@/lib/utils";
 import { CALLOUT_VARIANTS, getCalloutVariant } from "./callout-variants";
@@ -51,10 +57,12 @@ export function CalloutElement({
   const t = useTranslations("format");
   const isBlockSelected = useBlockSelected();
   const readOnly = useReadOnly();
+  const selected = useSelected();
+  const composing = useEditorComposing();
   const isEmpty = props.element.children.every((child) =>
-    TextApi.isText(child) ? child.text === "" : props.editor.api.isEmpty(child),
+    TextApi.isText(child) ? child.text === "" : isEmptyTextBlock(child),
   );
-  const bodyPlaceholder = !readOnly && isEmpty ? t("addText") : undefined;
+  const editableEmpty = !readOnly && isEmpty;
   const elementData = getCalloutElementData(props.element);
   const variant = getCalloutVariant(elementData.variant);
   const variantConfig = CALLOUT_VARIANTS[variant];
@@ -141,12 +149,14 @@ export function CalloutElement({
         <div
           className={cn(
             "min-w-0 max-w-[calc(100%-2rem)]",
-            bodyPlaceholder &&
-              "relative flex-1 cursor-text before:pointer-events-none before:absolute before:inset-x-0 before:opacity-60 before:content-[attr(data-placeholder)]",
+            editableEmpty &&
+              "relative flex-1 cursor-text before:pointer-events-none before:absolute before:inset-x-0 before:opacity-60 before:content-[attr(data-placeholder)] has-[[data-paragraph-actions]]:before:content-none",
             getCalloutTextAlignClass(alignment),
           )}
-          data-placeholder={bodyPlaceholder}
-          onMouseDown={bodyPlaceholder ? handleEmptyBodyMouseDown : undefined}
+          data-placeholder={
+            editableEmpty && !(selected && composing) ? t("addText") : undefined
+          }
+          onMouseDown={editableEmpty ? handleEmptyBodyMouseDown : undefined}
         >
           {children}
         </div>

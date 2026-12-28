@@ -90,6 +90,64 @@ try {
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
 
+  const hints = await open(13);
+  const hintEditors = hints.locator('[data-slide-frame] [contenteditable="true"]');
+  const hintEditor = hintEditors.first();
+  const boxes = hintEditor.locator(".slate-callout");
+  const addText = (box) =>
+    box.evaluate((node) => {
+      const body = node.querySelector("[data-placeholder]");
+      return !!body && getComputedStyle(body, "::before").content.includes("Add text");
+    });
+  const quickActions = (box) =>
+    box.getByText("Type / to add blocks or...", { exact: true });
+  assert.equal(await boxes.count(), 7);
+  for (const box of (await boxes.all()).slice(0, 6)) {
+    assert(await addText(box));
+    await box.locator("[data-placeholder]").click();
+    await quickActions(box).waitFor();
+    assert.equal(await addText(box), false, "callout hint overlaps paragraph actions");
+    await hintEditor.blur();
+    await quickActions(box).waitFor({ state: "hidden", timeout: 3000 });
+    assert(await addText(box));
+  }
+  assert.equal(await addText(boxes.last()), false, "empty list has its own marker");
+  const question = boxes.first();
+  await question.locator("[data-placeholder]").click();
+  await quickActions(question).waitFor();
+  await question.getByRole("button").last().click();
+  await hints.getByPlaceholder("Search blocks...").waitFor();
+  assert.equal(await addText(question), false);
+  await hints.keyboard.press("Escape");
+  await placeCaret(question.locator(".slate-p"));
+  const hintIme = await ctx.newCDPSession(hints);
+  await hintIme.send("Input.imeSetComposition", {
+    text: "ni",
+    selectionStart: 2,
+    selectionEnd: 2,
+  });
+  await quickActions(question).waitFor({ state: "hidden" });
+  assert.equal(await addText(question), false);
+  await hints.keyboard.insertText("你");
+  await question.getByText("你", { exact: true }).waitFor();
+  assert.equal(await addText(question), false);
+  await hints.keyboard.press("Backspace");
+  await quickActions(question).waitFor();
+  assert.equal(await addText(question), false);
+  await boxes.nth(1).locator("[data-placeholder]").click();
+  await quickActions(boxes.nth(1)).waitFor();
+  assert(await addText(question));
+  const blank = hintEditors.nth(1);
+  const defaultHint = blank.getByText("Type Something...", { exact: true });
+  await placeCaret(blank.locator(".slate-p"));
+  await quickActions(blank).waitFor();
+  assert.equal(await defaultHint.isVisible(), false);
+  await blank.blur();
+  await defaultHint.waitFor({ timeout: 3000 });
+  assert.equal(await quickActions(blank).isVisible(), false);
+  await hints.close();
+  console.log("PASS callout hints do not overlap actions, lists or IME text");
+
   const mod = process.platform === "darwin" ? "Meta" : "Control";
   const contents = await open(12);
   const table = contents

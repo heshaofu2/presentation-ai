@@ -29,6 +29,7 @@ import { KEYS, nanoid, PathApi, type TElement } from "platejs";
 import {
   useEditorComposing,
   useEditorSelector,
+  useFocused,
   type PlateEditor,
   type PlateElementProps,
 } from "platejs/react";
@@ -487,6 +488,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
   const { editor, element, path } = props;
   const [moreBlocksOpen, setMoreBlocksOpen] = React.useState(false);
   const isComposing = useEditorComposing();
+  const focused = useFocused();
   const isRootLevel = path.length === 1;
   const isCurrentElementEmpty = isEmptyTextBlock(element);
   const isFocusedInside = useEditorSelector((editor) => {
@@ -508,7 +510,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
   const showPlaceholder =
     isCurrentElementEmpty &&
     !isComposing &&
-    (isFocusedInside || moreBlocksOpen);
+    ((focused && isFocusedInside) || moreBlocksOpen);
 
   const handleInsertImage = React.useCallback(() => {
     insertBlock(editor, KEYS.img);
@@ -531,6 +533,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
     >
       {showPlaceholder ? (
         <div
+          data-paragraph-actions
           contentEditable={false}
           className={cn(
             "pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap",

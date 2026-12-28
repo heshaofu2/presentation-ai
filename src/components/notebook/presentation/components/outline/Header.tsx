@@ -95,14 +95,13 @@ export function Header({
 
   return (
     <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "flex w-full items-center gap-2 rounded-lg border bg-muted/30 p-3 text-left transition-colors hover:bg-muted/40",
-            isExpanded && "rounded-b-none",
-          )}
-        >
+      <div
+        className={cn(
+          "flex w-full items-center gap-2 rounded-lg border bg-muted/30",
+          isExpanded && "rounded-b-none",
+        )}
+      >
+        <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-3 text-left transition-colors hover:bg-muted/40">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <ChevronDown
               className={cn(
@@ -134,16 +133,14 @@ export function Header({
               </Badge>
             ) : null}
           </div>
-
+        </CollapsibleTrigger>
+        <div className="shrink-0 pr-3">
           <Button
             variant="outline"
             size="sm"
-            onClick={(event) => {
-              event.stopPropagation();
-              handleRegenerate();
-            }}
+            onClick={handleRegenerate}
             disabled={isGeneratingOutline || !prompt}
-            className="h-7 shrink-0 gap-1.5 rounded-full px-3 text-xs"
+            className="h-7 gap-1.5 rounded-full px-3 text-xs"
           >
             <RefreshCw
               className={cn(
@@ -153,8 +150,8 @@ export function Header({
             />
             <span className="hidden sm:inline">{t("regenerate")}</span>
           </Button>
-        </button>
-      </CollapsibleTrigger>
+        </div>
+      </div>
 
       <CollapsibleContent>
         <div className="rounded-b-lg border border-t-0 bg-muted/30 p-4">
