@@ -1,8 +1,7 @@
 "use client";
 
 import { useSortable } from "@dnd-kit/sortable";
-import { GripVertical, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
 import React, { useEffect, useMemo } from "react";
 
 import {
@@ -42,7 +41,6 @@ export function SlideWrapper({
   slideWidth,
   slidesCount = 0,
 }: SlideWrapperProps) {
-  const t = useTranslations("editor");
   const isGenerating = usePresentationState((s) => s.isGeneratingPresentation);
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const isReorderingSlides = usePresentationState((s) => s.isReorderingSlides);
@@ -117,8 +115,7 @@ export function SlideWrapper({
   const canReorder =
     !isPresenting && !isReadOnly && !isGenerating && slidesCount > 1;
   const sortable = useSortable({ id, disabled: !canReorder });
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } =
-    sortable;
+  const { setNodeRef, isDragging } = sortable;
 
   const presentModeTranslateY =
     presentModeSlideOffset === 0
@@ -319,7 +316,7 @@ export function SlideWrapper({
             {!isPresenting && !isReadOnly && (
               <div
                 className={cn(
-                  "absolute top-2 left-4 z-999999 flex gap-1 opacity-0 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200 group-hover/card-container:opacity-100",
+                  "absolute top-2 left-4 z-999999 flex opacity-0 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200 group-hover/card-container:opacity-100",
                   areSlideControlsActive && "opacity-100",
                   isReorderingSlides && "pointer-events-none opacity-0!",
                 )}
@@ -328,23 +325,9 @@ export function SlideWrapper({
                   transformOrigin: "center center",
                 }}
               >
-                {canReorder && (
-                  <Button
-                    ref={setActivatorNodeRef}
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8! cursor-grab touch-none rounded-full border border-white/20 bg-background/80 shadow backdrop-blur-md hover:bg-background active:cursor-grabbing"
-                    {...attributes}
-                    {...listeners}
-                    aria-label={t("dragCardToReorder")}
-                    title={t("dragCardToReorder")}
-                  >
-                    <GripVertical className="size-4" />
-                  </Button>
-                )}
                 <SlideEditor
                   slideId={id}
+                  dragHandle={canReorder ? sortable : undefined}
                   onDuplicate={() => {
                     if (currentSlide) {
                       addSlide(
