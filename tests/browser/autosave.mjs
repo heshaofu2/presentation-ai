@@ -312,8 +312,66 @@ try {
     const rows = savedTable().children;
     return rows.length === 3 && rows.every((row) => row.children.length === 1);
   }, "column deletions saved");
-  await contents.close();
   console.log("PASS select and delete a table column, or delete from a cell");
+
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  const upper = rows.nth(1).locator("td[data-slate-node]").last();
+  const lower = rows.nth(2).locator("td[data-slate-node]").last();
+  const tableIme = await ctx.newCDPSession(contents);
+  const composeCell = (text) =>
+    tableIme.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await placeCaret(upper);
+  await upper.locator("[data-paragraph-actions]").waitFor();
+  // IMEs track a replacement range relative to the text preceding the caret.
+  const textBeforeParagraph = () =>
+    upper.evaluate((cell) => {
+      const range = document.createRange();
+      range.setStart(cell, 0);
+      range.setEndBefore(cell.querySelector(".slate-p"));
+      return range.toString();
+    });
+  const before = await textBeforeParagraph();
+  await composeCell("d");
+  assert.equal(await textBeforeParagraph(), before, "stable IME replacement range");
+  await upper.click();
+  await composeCell("dan");
+  assert.equal((await upper.innerText()).trim(), "dan");
+  await contents.keyboard.insertText("单机");
+  assert.equal(await upper.innerText(), "单机");
+
+  // Click away with a pending candidate, then edit and delete in the next cell.
+  await composeCell("版");
+  await lower.click();
+  await lower.locator("[data-paragraph-actions]").waitFor({ timeout: 3000 });
+  await composeCell("w");
+  await composeCell("wang");
+  assert.match(await lower.innerText(), /wang/);
+  assert.equal(await upper.innerText(), "单机版");
+  await contents.keyboard.press("Backspace");
+  assert.match(await lower.innerText(), /wan/);
+  await composeCell("");
+  await lower.locator("[data-paragraph-actions]").waitFor();
+  await composeCell("wang luo");
+  await contents.keyboard.insertText("网络");
+  await contents.keyboard.press("Backspace");
+  assert.equal(await lower.innerText(), "网");
+  assert.equal(await upper.innerText(), "单机版");
+  await tableIme.detach();
+  await until(() => {
+    const saved = savedTable().children;
+    const lastText = (row) => row.children.at(-1).children[0].children[0].text;
+    return lastText(saved[1]) === "单机版" && lastText(saved[2]) === "网";
+  }, "independent cell edits saved");
+  await contents.reload();
+  await upper.getByText("单机版", { exact: true }).waitFor();
+  assert.equal(await lower.innerText(), "网");
+  console.log("PASS table IME input, cell switch, cancellation, deletion and reload");
+  await contents.close();
 
   const source = await open(9);
   const destination = await open(10);
