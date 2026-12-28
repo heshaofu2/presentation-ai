@@ -531,6 +531,8 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           "min-w-[min(6rem,100cqw)]",
       )}
     >
+      {/* Removing actions before the caret would shift the IME replacement range. */}
+      {props.children}
       {showPlaceholder ? (
         <div
           data-paragraph-actions
@@ -596,7 +598,6 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           ) : null}
         </div>
       ) : null}
-      {props.children}
     </div>
   );
 }
