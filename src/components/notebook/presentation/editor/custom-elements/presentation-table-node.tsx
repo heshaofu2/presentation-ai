@@ -470,9 +470,10 @@ function RowDropLine() {
 
   return (
     <div
+      data-ppt-ignore="true"
       className={cn(
-        "absolute inset-x-0 left-2 z-50 h-0.5 rounded-full bg-brand/50",
-        dropLine === "top" ? "-top-px" : "-bottom-px",
+        "pointer-events-none absolute right-0 left-2 z-50 h-1 rounded-full bg-(--presentation-primary)",
+        dropLine === "top" ? "-top-0.5" : "-bottom-0.5",
       )}
     />
   );
