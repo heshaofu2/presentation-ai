@@ -258,6 +258,7 @@ const PresentationTableElementWithProvider = withHOC(
       hasControls && (isTableBlockSelected || isSelectionInCurrentTable);
 
     const colSizes = props.element.colSizes ?? [];
+    const hasAutoColumn = colSizes.includes(0);
     const mergedGaps = React.useMemo(
       () => getMergedColumnGaps(editor, props.element),
       [editor, props.element],
@@ -307,11 +308,11 @@ const PresentationTableElementWithProvider = withHOC(
           )}
           <table
             className={cn(
-              "mr-0 ml-px table h-px max-w-full table-fixed border-collapse bg-transparent text-(--presentation-text)",
+              "mr-0 ml-px table h-px max-w-full border-collapse bg-transparent text-(--presentation-text)",
               isSelectingCells && "selection:bg-transparent",
-              colSizes && colSizes.length > 0 && colSizes?.every((s) => s !== 0)
-                ? "w-fit"
-                : "w-full",
+              // Fixed layout can leave a new column at zero width after a deletion.
+              hasAutoColumn ? "table-auto" : "table-fixed",
+              colSizes.length && !hasAutoColumn ? "w-fit" : "w-full",
             )}
             {...tableProps}
           >
@@ -427,7 +428,7 @@ export function PresentationTableRowElement(
       className={cn("group/row", isDragging && "opacity-50")}
     >
       {hasControls && (
-        <td className="w-2 select-none" contentEditable={false}>
+        <td className="w-2 min-w-2 select-none" contentEditable={false}>
           <RowDragHandle dragRef={handleRef} />
           <RowDropLine />
         </td>
@@ -694,7 +695,7 @@ export function PresentationTableCellElement({
           "--cellBackground": element.background,
           maxWidth: width || 240,
           width: width || undefined,
-          minWidth: width || 120,
+          minWidth: width ? undefined : 120,
           backgroundColor:
             element.background ??
             (isHeader ? "var(--presentation-card-background)" : undefined),
