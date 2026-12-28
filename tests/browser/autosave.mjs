@@ -324,6 +324,8 @@ try {
   );
   assert.deepEqual(await selectedCells.allTextContents(), ["Question", "What", "Why"]);
   const deleteColumn = contents.getByRole("button", { name: "Delete column" });
+  const tableWidth = () => table.evaluate((node) => node.offsetWidth);
+  const originalWidth = await tableWidth();
   await deleteColumn.click();
   await until(async () => (await cells.count()) === 6, "middle column deleted");
   assert.deepEqual(await cells.allTextContents(), [
@@ -338,7 +340,22 @@ try {
     () => savedTable().children[0].children.length === 2,
     "middle column deletion saved",
   );
-  assert.deepEqual(savedTable().colSizes, [280, 260]);
+  assert.equal(await tableWidth(), originalWidth);
+  const [left, right] = savedTable().colSizes;
+  assert.equal(left + right, 880);
+  assert.ok(Math.abs(left / right - 280 / 260) < 0.0001);
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await cells.count()) === 9, "undo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 3, "undo saved");
+  assert.deepEqual(savedTable().colSizes, [280, 340, 260]);
+  await contents.keyboard.press(`${mod}+Shift+z`);
+  await until(async () => (await cells.count()) === 6, "redo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 2, "redo saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), originalWidth);
   await placeCaret(table.getByText("03", { exact: true }));
   await deleteColumn.click();
   await until(
@@ -350,6 +367,21 @@ try {
     const rows = savedTable().children;
     return rows.length === 3 && rows.every((row) => row.children.length === 1);
   }, "column deletions saved");
+  assert.deepEqual(savedTable().colSizes, [880]);
+  assert.equal(await tableWidth(), originalWidth);
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  await until(async () => (await cells.count()) === 6, "auto-sized column added");
+  await until(() => savedTable().colSizes.length === 2, "new column saved");
+  await columnHandle(2).click();
+  const expandedWidth = await tableWidth();
+  await deleteColumn.click();
+  await until(async () => (await cells.count()) === 3, "auto-sized column deleted");
+  assert.equal(await tableWidth(), expandedWidth);
+  await until(() => savedTable().colSizes.length === 1, "new column deletion saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), expandedWidth);
   console.log("PASS select and delete a table column, or delete from a cell");
 
   await placeCaret(table.getByText("Alpha", { exact: true }));
