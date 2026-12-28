@@ -491,7 +491,8 @@ try {
   await menu.waitFor();
   await drag.keyboard.press("Escape");
   await menu.waitFor({ state: "hidden" });
-  await grip("a").press("Space");
+  // The keyboard sensor attaches its arrow-key listener on the next task.
+  await grip("a").press("Space", { delay: 50 });
   await drag.keyboard.press("ArrowDown");
   await slide("b").locator('[data-slide-drop="after"]').waitFor();
   assert.equal(await menu.isVisible(), false);
