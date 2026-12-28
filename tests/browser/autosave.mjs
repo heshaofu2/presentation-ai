@@ -579,10 +579,25 @@ try {
   const blankHeading = blankEditor.locator(".slate-h1");
   await placeCaret(blankHeading);
   await headingHint.waitFor();
-  await compose("zhen");
+  await compose("x");
   await headingHint.waitFor({ state: "hidden", timeout: 3000 });
-  assert.match(await blankHeading.innerText(), /zhen/);
+  assert.equal(
+    await blankHeading.evaluate((node) =>
+      node.contains(getSelection()?.anchorNode),
+    ),
+    true,
+    "the first composing letter must not move the caret into the template menu",
+  );
+  await compose("xi");
+  assert.equal((await blankHeading.innerText()).trim(), "xi");
   await compose("");
+  await headingHint.waitFor();
+
+  await compose("x");
+  await compose("xin");
+  await dashboard.keyboard.insertText("新");
+  assert.equal(await blankHeading.innerText(), "新");
+  await dashboard.keyboard.press("Backspace");
   await headingHint.waitFor();
 
   await dashboard.keyboard.press("Enter");

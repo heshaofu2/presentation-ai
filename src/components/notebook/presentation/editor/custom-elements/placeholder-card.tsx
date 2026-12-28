@@ -340,11 +340,13 @@ export default function PlaceHolderCard(props: PlateElementProps) {
 
   return (
     <div className="relative">
+      {/* Removing text before the caret during IME composition shifts Chromium's selection. */}
+      {props.children}
       {showPlaceholder && (
         <div
           contentEditable={false}
           className={cn(
-            "pointer-events-none absolute inset-x-4 opacity-50 select-none md:inset-x-8",
+            "pointer-events-none absolute inset-x-4 top-0 opacity-50 select-none md:inset-x-8",
             // Paragraph styles
             element.type === "p" &&
               "px-0 py-1 [font-family:var(--presentation-body-font)] [font-size:var(--presentation-p-size)] leading-[1.6] text-(--presentation-text)",
@@ -366,7 +368,6 @@ export default function PlaceHolderCard(props: PlateElementProps) {
         </div>
       )}
 
-      {props.children}
       <SlideTemplateModal
         isOpen={showTemplateModal}
         onClose={() => setShowTemplateModal(false)}
