@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import {
+  getCellIndices,
   getCellTypes,
   getColSpan,
   getSelectedCellsBoundingBox,
+  getTableMergedColumnCount,
 } from "@platejs/table";
 import {
   TablePlugin,
@@ -32,6 +34,8 @@ import {
   type NodeEntry,
   type Path,
   type TElement,
+  type TTableCellElement,
+  type TTableElement,
 } from "platejs";
 import {
   useEditorPlugin,
@@ -59,6 +63,7 @@ import {
 } from "@/components/plate/ui/table-icons";
 import { ToolbarButton, ToolbarGroup } from "@/components/plate/ui/toolbar";
 import ColorPicker from "@/components/ui/color-picker";
+import { widthsAfterColumnDelete } from "@/lib/presentation/table-column-widths";
 import { cn } from "@/lib/utils";
 import { FLOATING_TOOLBAR_IGNORE_CLASS } from "./toolbar-interaction";
 
@@ -419,7 +424,43 @@ export function PresentationTableToolbarControls() {
       if (!path) return;
       editor.tf.select(path, { edge: "start" });
     }
-    tf.remove.tableColumn();
+    const entry = editor.api.above<TTableElement>({
+      match: { type: KEYS.table },
+    });
+    if (!entry) return;
+    const [table, path] = entry;
+    const cell = editor.api.above<TTableCellElement>({
+      match: { type: getCellTypes(editor) },
+    })?.[0];
+    if (!cell) return;
+    const start = bounds?.minCol ?? getCellIndices(editor, cell).col;
+    let widths = table.colSizes;
+    // Newly inserted columns use zero until resized. Measure an unmerged row
+    // before deletion so the browser's share of the width isn't lost.
+    if (widths?.includes(0)) {
+      for (const row of table.children) {
+        if (!ElementApi.isElement(row) || row.children.length !== widths.length) {
+          continue;
+        }
+        widths = row.children.map((c) => {
+          const node = editor.api.toDOMNode(c);
+          return node ? Number.parseFloat(getComputedStyle(node).width) : 0;
+        });
+        break;
+      }
+    }
+    editor.tf.withoutNormalizing(() => {
+      tf.remove.tableColumn();
+      if (!widths?.length) return;
+      const updated = editor.api.node(path)?.[0];
+      if (!ElementApi.isElement(updated) || updated.type !== KEYS.table) return;
+      // Plate can ignore partial selections or remove multiple columns at once.
+      const count =
+        getTableMergedColumnCount(table) - getTableMergedColumnCount(updated);
+      if (count <= 0 || count >= widths.length) return;
+      const colSizes = widthsAfterColumnDelete(widths, start, count);
+      editor.tf.setNodes({ colSizes }, { at: path });
+    });
     editor.tf.focus();
   };
 

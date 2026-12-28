@@ -16,6 +16,7 @@ import {
   type CardSelection,
   type ChatMessage,
 } from "./copilot-contract";
+import { widthsAfterColumnDelete } from "./table-column-widths";
 
 export class CardEditError extends Error {
   constructor(
@@ -164,7 +165,9 @@ function editTable(
     case "deleteColumn":
       check(index < width && width > 1);
       for (const r of rows) r.children.splice(index, 1);
-      if (Array.isArray(table.colSizes)) table.colSizes.splice(index, 1);
+      if (Array.isArray(table.colSizes)) {
+        table.colSizes = widthsAfterColumnDelete(table.colSizes, index);
+      }
       break;
   }
 }
