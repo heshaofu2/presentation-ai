@@ -243,6 +243,44 @@ try {
   console.log("PASS show the row insertion line and reorder in both directions");
   const columnHandle = (n) =>
     table.getByRole("button", { name: `Select column ${n}`, exact: true });
+  const expectTableActions = async (row, column) => {
+    for (const [name, visible] of [
+      ["Insert row above", row],
+      ["Insert row below", row],
+      ["Delete row", row],
+      ["Insert column left", column],
+      ["Insert column right", column],
+      ["Delete column", column],
+    ]) {
+      const action = contents.getByRole("button", { name, exact: true });
+      await until(async () => (await action.isVisible()) === visible, name);
+    }
+  };
+  const rowHandle = (n) => rows.nth(n).locator("td:first-child > button");
+  await rowHandle(1).click();
+  await expectTableActions(true, false);
+  await until(async () => (await selectedCells.count()) === 3, "whole row selected");
+  assert.deepEqual(await selectedCells.allTextContents(), ["Alpha", "What", "03"]);
+  await rowHandle(2).click();
+  await contents.getByRole("button", { name: "Insert row above" }).click();
+  await until(async () => (await rows.count()) === 4, "insert above the new selection");
+  assert.equal(await cells.nth(3).textContent(), "Alpha");
+  assert.equal(await cells.nth(9).textContent(), "Beta");
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await rows.count()) === 3, "undo row insertion");
+  await columnHandle(2).click();
+  await expectTableActions(false, true);
+  await placeCaret(cells.nth(4));
+  await expectTableActions(true, true);
+  const start = await cells.nth(3).boundingBox();
+  const end = await cells.nth(4).boundingBox();
+  await contents.mouse.move(start.x + 20, start.y + 20);
+  await contents.mouse.down();
+  await contents.mouse.move(end.x + 20, end.y + 20, { steps: 12 });
+  await contents.mouse.up();
+  await until(async () => (await selectedCells.count()) === 2, "partial row selected");
+  await expectTableActions(true, true);
+  console.log("PASS table actions follow row, column and cell selections");
   await columnHandle(3).click();
   await until(
     async () => (await selectedCells.first().textContent()) === "Page",

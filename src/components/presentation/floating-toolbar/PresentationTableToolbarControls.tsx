@@ -7,6 +7,8 @@ import {
   getCellTypes,
   getColSpan,
   getSelectedCellsBoundingBox,
+  getTableAbove,
+  getTableColumnCount,
   getTableMergedColumnCount,
 } from "@platejs/table";
 import {
@@ -139,16 +141,6 @@ export function PresentationTableToolbarControls() {
     return tableEntry;
   }, [editor, selectedBlockEntry]);
 
-  const selectedRowEntry = React.useMemo<TableBlockEntry | undefined>(() => {
-    const [selectedElement] = selectedBlockEntry ?? [];
-
-    if (isRowElement(selectedElement)) return selectedBlockEntry;
-
-    return editor.api.above({
-      match: { type: KEYS.tr },
-    }) as TableBlockEntry | undefined;
-  }, [editor, selectedBlockEntry]);
-
   const hasSelectedCells = (selectedCells?.length ?? 0) > 0;
   const blockScope = isTableElement(selectedBlockEntry?.[0])
     ? "table"
@@ -161,6 +153,24 @@ export function PresentationTableToolbarControls() {
   const cellToolbarActive = scope === "cell";
   const rowToolbarActive = scope === "row";
   const tableToolbarActive = scope === "table";
+  const selectedRowEntry = rowToolbarActive ? selectedBlockEntry : undefined;
+  const bounds = selectedCells?.length
+    ? getSelectedCellsBoundingBox(editor, selectedCells)
+    : undefined;
+  const table = cellToolbarActive && bounds && getTableAbove(editor)?.[0];
+  const fullRow =
+    bounds &&
+    table &&
+    bounds.minRow === bounds.maxRow &&
+    bounds.minCol === 0 &&
+    bounds.maxCol === getTableColumnCount(table) - 1;
+  const fullColumn =
+    bounds &&
+    table &&
+    bounds.minCol === bounds.maxCol &&
+    bounds.minRow === 0 &&
+    bounds.maxRow === table.children.length - 1;
+
   const colorTooltip =
     scope === "table"
       ? t("tableBackground")
@@ -415,9 +425,6 @@ export function PresentationTableToolbarControls() {
   );
 
   const removeColumn = () => {
-    const bounds = selectedCells?.length
-      ? getSelectedCellsBoundingBox(editor, selectedCells)
-      : undefined;
     // Plate treats expanded ranges as grid deletions and skips column widths.
     if (!bounds || bounds.minCol === bounds.maxCol) {
       const path = getTargetCellPath();
@@ -536,9 +543,10 @@ export function PresentationTableToolbarControls() {
         </ToolbarGroup>
       )}
 
-      {(cellToolbarActive || rowToolbarActive || tableToolbarActive) && (
+      {!fullColumn && (
         <ToolbarGroup>
           <ToolbarButton
+            aria-label={t("insertRowAbove")}
             disabled={!tableSelected}
             onClick={() => insertRow(true)}
             onMouseDown={(event) => event.preventDefault()}
@@ -548,6 +556,7 @@ export function PresentationTableToolbarControls() {
             <ArrowUp className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
+            aria-label={t("insertRowBelow")}
             disabled={!tableSelected}
             onClick={() => insertRow()}
             onMouseDown={(event) => event.preventDefault()}
@@ -558,6 +567,7 @@ export function PresentationTableToolbarControls() {
           </ToolbarButton>
           {(cellToolbarActive || rowToolbarActive) && (
             <ToolbarButton
+              aria-label={t("deleteRow")}
               disabled={!tableSelected}
               onClick={() => runCellScopedAction(() => tf.remove.tableRow())}
               onMouseDown={(event) => event.preventDefault()}
@@ -570,9 +580,10 @@ export function PresentationTableToolbarControls() {
         </ToolbarGroup>
       )}
 
-      {(cellToolbarActive || tableToolbarActive) && (
+      {!rowToolbarActive && !fullRow && (
         <ToolbarGroup>
           <ToolbarButton
+            aria-label={t("insertColumnLeft")}
             disabled={!tableSelected}
             onClick={() => insertColumn(true)}
             onMouseDown={(event) => event.preventDefault()}
@@ -582,6 +593,7 @@ export function PresentationTableToolbarControls() {
             <ArrowLeft className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
+            aria-label={t("insertColumnRight")}
             disabled={!tableSelected}
             onClick={() => insertColumn()}
             onMouseDown={(event) => event.preventDefault()}
