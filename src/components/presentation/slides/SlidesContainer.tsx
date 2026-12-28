@@ -1,15 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { closestCenter, DndContext } from "@dnd-kit/core";
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { DndContext } from "@dnd-kit/core";
+import { SortableContext } from "@dnd-kit/sortable";
 import { Plus, Presentation } from "lucide-react";
 
 import { calculateHeightFromRatio } from "@/config/slideFormats";
-import { usePresentationSlides } from "@/hooks/presentation/usePresentationSlides";
+import {
+  slideCollision,
+  usePresentationSlides,
+} from "@/hooks/presentation/usePresentationSlides";
 import { usePresentingLoadingGate } from "@/hooks/presentation/usePresentingLoadingGate";
 import { useSlideChangeWatcher } from "@/hooks/presentation/useSlideChangeWatcher";
 import { useSlideContentScaling } from "@/hooks/presentation/useSlideContentScaling";
@@ -46,8 +46,14 @@ export const SlidesContainer = ({
     (s) => s.setIsPresentingLoading,
   );
   // Use slideIds for rendering to prevent re-renders when slide content changes
-  const { slideIds, items, sensors, handleDragStart, handleDragEnd } =
-    usePresentationSlides();
+  const {
+    slideIds,
+    items,
+    sensors,
+    handleDragStart,
+    handleDragEnd,
+    handleDragCancel,
+  } = usePresentationSlides();
   const { addFirstSlide } = useSlideOperations();
 
   // Use the slide change watcher to automatically save changes (disabled during generation)
@@ -88,11 +94,12 @@ export const SlidesContainer = ({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={slideCollision}
+      onDragCancel={handleDragCancel}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <SortableContext items={items} strategy={verticalListSortingStrategy}>
+      <SortableContext items={items}>
         {!isReadOnly && thumbnailStorage && (
           <PresentationThumbnailCaptureManager storage={thumbnailStorage} />
         )}

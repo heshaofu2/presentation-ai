@@ -29,7 +29,6 @@ interface SlideEditorContextValue {
   // Callbacks
   onDuplicate?: () => void;
   onDelete?: () => void;
-  dragListeners?: React.HTMLAttributes<HTMLElement>;
 
   // Derived state
   currentSlide:
@@ -68,7 +67,6 @@ export function useSlideEditorContext() {
 
 interface SlideEditorProviderProps {
   slideId: string;
-  dragListeners?: React.HTMLAttributes<HTMLElement>;
   onDuplicate?: () => void;
   onDelete?: () => void;
   children: React.ReactNode;
@@ -76,7 +74,6 @@ interface SlideEditorProviderProps {
 
 export function SlideEditorProvider({
   slideId,
-  dragListeners,
   onDuplicate,
   onDelete,
   children,
@@ -204,7 +201,6 @@ export function SlideEditorProvider({
     setSelectedLayout,
     onDuplicate,
     onDelete,
-    dragListeners,
     currentSlide: initialSlideData.currentSlide,
     currentTheme,
     currentThemeData,

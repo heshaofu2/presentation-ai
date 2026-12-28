@@ -11,21 +11,18 @@ import {
 
 interface SlideEditorProps {
   slideId: string;
-  dragListeners?: React.HTMLAttributes<HTMLElement>;
   onDuplicate?: () => void;
   onDelete?: () => void;
 }
 
 export function SlideEditor({
   slideId,
-  dragListeners,
   onDuplicate,
   onDelete,
 }: SlideEditorProps) {
   return (
     <SlideEditorProvider
       slideId={slideId}
-      dragListeners={dragListeners}
       onDuplicate={onDuplicate}
       onDelete={onDelete}
     >
@@ -40,7 +37,7 @@ function SlideEditorContent() {
 
   return (
     <div className="flex items-center gap-1">
-      {/* More Options / Drag Handle Dropdown */}
+      {/* More Options Dropdown */}
       <MoreOptionsDropdown />
 
       {/* Delete Confirmation Dialog */}

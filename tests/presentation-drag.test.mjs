@@ -155,3 +155,34 @@ test("moving an image into a layout and back updates both slides in one undo ste
   assert.deepEqual(state().slides[1].rootImage, rootImage);
   assert.deepEqual(state().slides[0].content, [block("remain")]);
 });
+
+test("slide drop follows the pointer across unequal cards and skips unchanged positions", async () => {
+  const { slideCollision } = await load.import(
+    "@/hooks/presentation/usePresentationSlides",
+  );
+  const droppableRects = new Map([
+    ["a", { left: 0, right: 300, top: 0, height: 100, bottom: 100 }],
+    ["b", { left: 0, right: 300, top: 120, height: 400, bottom: 520 }],
+    ["c", { left: 0, right: 300, top: 540, height: 100, bottom: 640 }],
+  ]);
+  const items = [...droppableRects.keys()];
+  const target = (index, y, x = 150) =>
+    slideCollision({
+      active: {
+        id: items[index],
+        data: { current: { sortable: { containerId: "slides", items, index } } },
+      },
+      droppableRects,
+      pointerCoordinates: { x, y },
+    })[0]?.id;
+  assert.equal(target(0, 310), undefined);
+  assert.equal(target(0, 330), "b");
+  assert.equal(target(0, 530), "b");
+  assert.equal(target(0, 630), "c");
+  assert.equal(target(2, 330), undefined);
+  assert.equal(target(2, 310), "b");
+  assert.equal(target(2, 110), "b");
+  assert.equal(target(2, 10), "a");
+  assert.equal(target(0, 630, 400), undefined);
+  assert.equal(target(2, -100), undefined);
+});
