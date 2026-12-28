@@ -22,7 +22,6 @@ export function MoreOptionsDropdown() {
     setIsMenuOpen,
     setShowDeleteConfirm,
     onDuplicate,
-    dragListeners,
   } = useSlideEditorContext();
 
   return (
@@ -31,8 +30,7 @@ export function MoreOptionsDropdown() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-8! cursor-grab rounded-full border border-white/20 bg-background/50 shadow backdrop-blur-md transition-all hover:bg-background/80"
-          {...dragListeners}
+          className="size-8! rounded-full border border-white/20 bg-background/50 shadow backdrop-blur-md transition-all hover:bg-background/80"
           onClick={() => setIsMenuOpen(true)}
         >
           <MoreVertical className="size-4 text-muted-foreground" />

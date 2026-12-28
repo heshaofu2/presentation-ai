@@ -377,6 +377,51 @@ try {
   const drag = await open(11);
   await drag.setViewportSize({ width: 1400, height: 1100 });
   const slide = (id) => drag.locator(`[data-slide-frame="${id}"]`);
+  const grip = (id) =>
+    slide(id).getByRole("button", { name: "Drag to reorder card" });
+  const frames = drag.locator("[data-slide-frame]");
+  const order = () =>
+    frames.evaluateAll((nodes) => nodes.map((node) => node.dataset.slideFrame));
+  const line = drag.locator("[data-slide-drop]");
+  const moveCard = async (handle, target, fraction) => {
+    await handle.hover();
+    await drag.mouse.down();
+    const box = await target.boundingBox();
+    await drag.mouse.move(box.x + box.width / 2, box.y + box.height * fraction, {
+      steps: 12,
+    });
+  };
+  await moveCard(grip("a"), slide("b"), 0.8);
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  assert.deepEqual(await order(), ["a", "b"]);
+  await drag.keyboard.press("Escape");
+  await drag.mouse.up();
+  await line.waitFor({ state: "detached" });
+  assert.deepEqual(await order(), ["a", "b"]);
+
+  await moveCard(grip("a"), slide("b"), 0.8);
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  await drag.mouse.up();
+  await line.waitFor({ state: "detached" });
+  assert.deepEqual(await order(), ["b", "a"]);
+  await until(
+    () => JSON.parse(value("test-11")).slides[0].id === "b",
+    "card reorder saved",
+  );
+  await drag.reload();
+  await grip("b").waitFor();
+  assert.deepEqual(await order(), ["b", "a"]);
+  const thumbnails = drag.locator("[data-slide-thumbnail]");
+  await moveCard(thumbnails.last(), thumbnails.first(), 0.2);
+  await drag.locator('[data-slide-sidebar] [data-slide-drop="before"]').waitFor();
+  await drag.mouse.up();
+  await line.waitFor({ state: "detached" });
+  assert.deepEqual(await order(), ["a", "b"]);
+  await until(
+    () => JSON.parse(value("test-11")).slides[0].id === "a",
+    "sidebar reorder saved",
+  );
+  console.log("PASS card drag, drop markers, cancel, reload and sidebar reorder");
   const dragBlock = async (from, to, targetText) => {
     const block = slide(from)
       .locator("[data-dnd-wrapper]")

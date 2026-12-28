@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import {
-  closestCenter,
   DndContext,
   KeyboardSensor,
   MouseSensor,
@@ -14,9 +13,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, {
@@ -31,7 +28,10 @@ import React, {
 } from "react";
 
 import { Resizable } from "@/components/ui/resizable";
-import { usePresentationSlides } from "@/hooks/presentation/usePresentationSlides";
+import {
+  slideCollision,
+  usePresentationSlides,
+} from "@/hooks/presentation/usePresentationSlides";
 import { useSlideOperations } from "@/hooks/presentation/useSlideOperations";
 import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,7 @@ import { type PlateSlide } from "../../notebook/presentation/utils/parser";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
 import { DeleteConfirmDialog } from "../slides/slide-editor/DeleteConfirmDialog";
+import { SlideDropLine } from "../slides/SlideDropLine";
 import { SlideThumbnail } from "./SlideThumbnail";
 import { SlideThumbnailMenu } from "./SlideThumbnailMenu";
 
@@ -316,7 +317,7 @@ function SlideSidebarBase({
           <DndContext
             id="slide-sidebar"
             sensors={sensors}
-            collisionDetection={closestCenter}
+            collisionDetection={slideCollision}
             onDragEnd={(event) => {
               if (!canReorder) return;
               setSelection([]);
@@ -324,10 +325,7 @@ function SlideSidebarBase({
               handleDragEnd(event);
             }}
           >
-            <SortableContext
-              items={slideIds}
-              strategy={verticalListSortingStrategy}
-            >
+            <SortableContext items={slideIds}>
               {slideIds.map((slideId, index) => {
                 const preview = (
                   <MemoPreviewItem
@@ -530,14 +528,8 @@ const MemoPreviewItem = React.memo(
     const slide = usePresentationState((s) =>
       s.slides.find((slide) => slide.id === slideId),
     );
-    const {
-      attributes,
-      listeners,
-      setNodeRef,
-      transform,
-      transition,
-      isDragging,
-    } = useSortable({ id: slideId, disabled: !canReorder });
+    const sortable = useSortable({ id: slideId, disabled: !canReorder });
+    const { attributes, listeners, setNodeRef, isDragging } = sortable;
 
     if (!slide) return null;
 
@@ -547,19 +539,15 @@ const MemoPreviewItem = React.memo(
           ((slide.formatCategory ?? "presentation") === "social" ? 8 : 0)
         : undefined;
 
-    return (
+    const thumbnail = (
       <SlideThumbnail
         {...(canReorder ? attributes : undefined)}
         {...listeners}
         ref={setNodeRef}
         className={cn(
           canReorder && "cursor-grab",
-          isDragging && "z-20 cursor-grabbing",
+          isDragging && "cursor-grabbing opacity-40",
         )}
-        style={{
-          transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
-          transition,
-        }}
         index={index} // For showing the slide number
         slideId={slideId}
         isActive={isActive}
@@ -579,6 +567,12 @@ const MemoPreviewItem = React.memo(
           id={`preview-${slideId}`}
         />
       </SlideThumbnail>
+    );
+    return (
+      <>
+        {thumbnail}
+        {canReorder && <SlideDropLine sortable={sortable} />}
+      </>
     );
   },
 );
