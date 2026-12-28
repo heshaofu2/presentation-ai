@@ -253,14 +253,23 @@ export async function scanAllSlides(
   let completed = 0;
   const results: ScanResult[] = [];
 
-  for (const slide of slides) {
-    const result = await scanSlide(slide);
-    if (result) {
-      results.push(result);
+  // Collapse optional input rows before measuring the slide and its content.
+  const emptyAuthors = document.querySelectorAll<HTMLElement>(
+    '[data-slide-frame] [data-empty-quote-author="true"]:not([hidden])',
+  );
+  try {
+    for (const row of emptyAuthors) row.hidden = true;
+    for (const slide of slides) {
+      const result = await scanSlide(slide);
+      if (result) {
+        results.push(result);
+      }
+      completed++;
+      onProgress?.(completed, total);
     }
-    completed++;
-    onProgress?.(completed, total);
-  }
 
-  return results;
+    return results;
+  } finally {
+    for (const row of emptyAuthors) row.hidden = false;
+  }
 }

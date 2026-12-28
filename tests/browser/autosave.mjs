@@ -90,6 +90,51 @@ try {
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
 
+  const quotes = await open(14);
+  const quoteFrame = quotes.locator('[data-slide-frame="a"]');
+  const authors = quoteFrame.getByRole("textbox", { name: "Quote author" });
+  const sideAuthor = authors.first();
+  const quoteIme = await ctx.newCDPSession(quotes);
+  await sideAuthor.click();
+  await quoteIme.send("Input.imeSetComposition", {
+    text: "zhang",
+    selectionStart: 5,
+    selectionEnd: 5,
+  });
+  await quoteIme.send("Input.insertText", { text: "张三" });
+  assert.equal(await sideAuthor.inputValue(), "张三");
+  await sideAuthor.press("Home");
+  await quotes.keyboard.type("Dr. ");
+  assert.equal(await sideAuthor.inputValue(), "Dr. 张三");
+  assert.equal(await authors.nth(1).inputValue(), "");
+  assert.equal(
+    await authors.nth(1).getAttribute("placeholder"),
+    "Add attribution (optional)",
+  );
+  assert.equal(await authors.last().inputValue(), "Original");
+  await authors.last().click();
+  await quotes.keyboard.press("ControlOrMeta+a");
+  await quotes.keyboard.press("Backspace");
+  const savedQuotes = () => JSON.parse(value("test-14")).slides[0].content;
+  await until(() => {
+    const saved = savedQuotes();
+    return saved[1].author === "Dr. 张三" && !saved[3].author;
+  }, "quote author edits saved");
+  await quotes.reload();
+  await sideAuthor.waitFor();
+  assert.equal(await sideAuthor.inputValue(), "Dr. 张三");
+  assert.equal(await authors.last().inputValue(), "");
+  assert.equal(await quoteFrame.locator('.slate-quote [data-decor="true"]').count(), 1);
+  await quotes.getByRole("button", { name: /^Present(?: Present)?$/ }).click();
+  await quoteFrame.getByText("- Dr. 张三", { exact: true }).waitFor();
+  assert.equal(await quoteFrame.locator(".slate-quote input").count(), 0);
+  assert.doesNotMatch(
+    await quoteFrame.innerText(),
+    /Original|Author name|Add attribution/,
+  );
+  await quotes.close();
+  console.log("PASS optional quote authors support IME, caret edits, clearing and presenting");
+
   const hints = await open(13);
   const hintEditors = hints.locator('[data-slide-frame] [contenteditable="true"]');
   const hintEditor = hintEditors.first();
