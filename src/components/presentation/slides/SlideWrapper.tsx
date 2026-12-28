@@ -3,12 +3,12 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
-import { nanoid } from "nanoid";
 import React, { useEffect, useMemo } from "react";
 
 import {
-  copyPresentationSlide,
-  readPresentationSlide,
+  copyPresentationSlides,
+  duplicatePresentationSlide,
+  readPresentationSlides,
 } from "@/components/notebook/presentation/editor/utils/presentation-clipboard";
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
 import { Button } from "@/components/ui/button";
@@ -190,7 +190,7 @@ export function SlideWrapper({
     setPresentingScaleLock(id, true);
   }, [id, isPresenting, scalingConfig.isScaleLocked, setPresentingScaleLock]);
 
-  const { addSlide, deleteSlide: deleteSlideWithId } = useSlideOperations();
+  const { addSlide, insertSlides, deleteSlides } = useSlideOperations();
 
   const handleCopy = (event: React.ClipboardEvent<HTMLDivElement>) => {
     if (
@@ -202,7 +202,7 @@ export function SlideWrapper({
       return;
     }
 
-    copyPresentationSlide(currentSlide, event.clipboardData);
+    copyPresentationSlides([currentSlide], event.clipboardData);
     event.preventDefault();
   };
 
@@ -224,16 +224,16 @@ export function SlideWrapper({
       return;
     }
 
-    const slide = readPresentationSlide(event.clipboardData);
-    if (!slide) return;
+    const slides = readPresentationSlides(event.clipboardData);
+    if (!slides) return;
 
     event.preventDefault();
     event.stopPropagation();
-    addSlide("after", id, slide);
+    insertSlides("after", id, slides);
   };
 
   const deleteSlide = () => {
-    deleteSlideWithId(id);
+    deleteSlides([id]);
   };
 
   const presentWidth = Math.round(
@@ -349,10 +349,11 @@ export function SlideWrapper({
                   dragListeners={listeners}
                   onDuplicate={() => {
                     if (currentSlide) {
-                      addSlide("after", id, {
-                        ...structuredClone(currentSlide),
-                        id: nanoid(),
-                      });
+                      addSlide(
+                        "after",
+                        id,
+                        duplicatePresentationSlide(currentSlide),
+                      );
                     }
                   }}
                   onDelete={deleteSlide}
