@@ -973,7 +973,6 @@ const quoteItems = (t: Translate, sample: typeof en): PaletteItem[] => [
     node: {
       type: QUOTE_ELEMENT,
       variant: "large",
-      author: sample.authorName,
       children: [text(sample.addAMemorableQuoteOrTestimonialHere)],
     } as unknown as TElement,
   },
@@ -983,7 +982,6 @@ const quoteItems = (t: Translate, sample: typeof en): PaletteItem[] => [
     node: {
       type: QUOTE_ELEMENT,
       variant: "sidequote-icon",
-      author: sample.authorName,
       children: [text(sample.addAShortSupportingQuoteHere)],
     } as unknown as TElement,
   },
@@ -993,7 +991,6 @@ const quoteItems = (t: Translate, sample: typeof en): PaletteItem[] => [
     node: {
       type: QUOTE_ELEMENT,
       variant: "sidequote",
-      author: sample.authorName,
       children: [text(sample.addAConciseQuoteHere)],
     } as unknown as TElement,
   },
