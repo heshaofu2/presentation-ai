@@ -31,7 +31,7 @@ node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,12) n;
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,13) n;
 INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
   THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
   WHEN id='test-11' THEN '{"slides":[
@@ -44,6 +44,16 @@ INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9
       {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Alpha"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"What"}]}]},{"type":"td","background":"#edffef","children":[{"type":"p","children":[{"text":"03","bold":true}]}]}]},
       {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Beta"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"Why"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"07"}]}]}]}
     ]}]}]}'
+  WHEN id='test-13' THEN '{"slides":[{"id":"a","content":[
+    {"type":"p","children":[{"text":"Paragraph"}]},
+    {"type":"callout","variant":"question","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"note","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"info","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"success","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"warning","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"caution","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","children":[{"type":"p","indent":1,"listStyleType":"decimal","children":[{"text":""}]}]}
+  ]},{"id":"blank","content":[{"type":"p","children":[{"text":""}]}]}]}'
   ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
 END)::jsonb, '{}' FROM "BaseDocument";
 SQL

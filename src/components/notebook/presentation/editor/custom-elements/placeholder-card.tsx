@@ -6,7 +6,6 @@ import { nanoid } from "nanoid";
 import {
   useEditorComposing,
   useEditorSelector,
-  useSelected,
   type PlateElementProps,
 } from "platejs/react";
 import { useState } from "react";
@@ -283,7 +282,6 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   // This ensures the component re-renders when content changes
   const isEditorEmpty = useEditorSelector((editor) => editor.api.isEmpty(), []);
   const isComposing = useEditorComposing();
-  const isSelected = useSelected();
   const setSlides = usePresentationState((s) => s.setSlides);
   const { isGenerating, generatingSlideId } = useSlideGeneration();
   const [showTemplateModal, setShowTemplateModal] = useState(false);
@@ -296,9 +294,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   // Show generate UI if explicitly opened OR if this slide is being generated
   const shouldShowGenerateUI = showGenerateUI || isGeneratingThisSlide;
 
-  // The selected paragraph has its own inline actions.
-  const showPlaceholder =
-    isEditorEmpty && !isComposing && !(element.type === "p" && isSelected);
+  const showPlaceholder = isEditorEmpty && !isComposing;
   const showTemplateOptions =
     isEditorEmpty && isFirstTopLevelElement && !shouldShowGenerateUI;
 
@@ -339,7 +335,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   }
 
   return (
-    <div className="relative">
+    <div className="group/placeholder relative">
       {/* Removing text before the caret during IME composition shifts Chromium's selection. */}
       {props.children}
       {showPlaceholder && (
@@ -349,7 +345,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             "pointer-events-none absolute inset-x-4 top-0 opacity-50 select-none md:inset-x-8",
             // Paragraph styles
             element.type === "p" &&
-              "px-0 py-1 [font-family:var(--presentation-body-font)] [font-size:var(--presentation-p-size)] leading-[1.6] text-(--presentation-text)",
+              "px-0 py-1 [font-family:var(--presentation-body-font)] [font-size:var(--presentation-p-size)] leading-[1.6] text-(--presentation-text) group-has-[[data-paragraph-actions]]/placeholder:hidden",
             // Heading styles
             (element.type as string).startsWith("h") &&
               "[font-family:var(--presentation-heading-font)] font-bold text-(--presentation-heading)",
