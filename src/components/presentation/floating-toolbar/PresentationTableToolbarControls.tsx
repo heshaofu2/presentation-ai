@@ -3,9 +3,13 @@
 import { useTranslations } from "next-intl";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import {
+  getCellIndices,
   getCellTypes,
   getColSpan,
   getSelectedCellsBoundingBox,
+  getTableAbove,
+  getTableColumnCount,
+  getTableMergedColumnCount,
 } from "@platejs/table";
 import {
   TablePlugin,
@@ -32,6 +36,8 @@ import {
   type NodeEntry,
   type Path,
   type TElement,
+  type TTableCellElement,
+  type TTableElement,
 } from "platejs";
 import {
   useEditorPlugin,
@@ -59,6 +65,7 @@ import {
 } from "@/components/plate/ui/table-icons";
 import { ToolbarButton, ToolbarGroup } from "@/components/plate/ui/toolbar";
 import ColorPicker from "@/components/ui/color-picker";
+import { widthsAfterColumnDelete } from "@/lib/presentation/table-column-widths";
 import { cn } from "@/lib/utils";
 import { FLOATING_TOOLBAR_IGNORE_CLASS } from "./toolbar-interaction";
 
@@ -134,16 +141,6 @@ export function PresentationTableToolbarControls() {
     return tableEntry;
   }, [editor, selectedBlockEntry]);
 
-  const selectedRowEntry = React.useMemo<TableBlockEntry | undefined>(() => {
-    const [selectedElement] = selectedBlockEntry ?? [];
-
-    if (isRowElement(selectedElement)) return selectedBlockEntry;
-
-    return editor.api.above({
-      match: { type: KEYS.tr },
-    }) as TableBlockEntry | undefined;
-  }, [editor, selectedBlockEntry]);
-
   const hasSelectedCells = (selectedCells?.length ?? 0) > 0;
   const blockScope = isTableElement(selectedBlockEntry?.[0])
     ? "table"
@@ -156,6 +153,24 @@ export function PresentationTableToolbarControls() {
   const cellToolbarActive = scope === "cell";
   const rowToolbarActive = scope === "row";
   const tableToolbarActive = scope === "table";
+  const selectedRowEntry = rowToolbarActive ? selectedBlockEntry : undefined;
+  const bounds = selectedCells?.length
+    ? getSelectedCellsBoundingBox(editor, selectedCells)
+    : undefined;
+  const table = cellToolbarActive && bounds && getTableAbove(editor)?.[0];
+  const fullRow =
+    bounds &&
+    table &&
+    bounds.minRow === bounds.maxRow &&
+    bounds.minCol === 0 &&
+    bounds.maxCol === getTableColumnCount(table) - 1;
+  const fullColumn =
+    bounds &&
+    table &&
+    bounds.minCol === bounds.maxCol &&
+    bounds.minRow === 0 &&
+    bounds.maxRow === table.children.length - 1;
+
   const colorTooltip =
     scope === "table"
       ? t("tableBackground")
@@ -410,16 +425,49 @@ export function PresentationTableToolbarControls() {
   );
 
   const removeColumn = () => {
-    const bounds = selectedCells?.length
-      ? getSelectedCellsBoundingBox(editor, selectedCells)
-      : undefined;
     // Plate treats expanded ranges as grid deletions and skips column widths.
     if (!bounds || bounds.minCol === bounds.maxCol) {
       const path = getTargetCellPath();
       if (!path) return;
       editor.tf.select(path, { edge: "start" });
     }
-    tf.remove.tableColumn();
+    const entry = editor.api.above<TTableElement>({
+      match: { type: KEYS.table },
+    });
+    if (!entry) return;
+    const [table, path] = entry;
+    const cell = editor.api.above<TTableCellElement>({
+      match: { type: getCellTypes(editor) },
+    })?.[0];
+    if (!cell) return;
+    const start = bounds?.minCol ?? getCellIndices(editor, cell).col;
+    let widths = table.colSizes;
+    // Newly inserted columns use zero until resized. Measure an unmerged row
+    // before deletion so the browser's share of the width isn't lost.
+    if (widths?.includes(0)) {
+      for (const row of table.children) {
+        if (!ElementApi.isElement(row) || row.children.length !== widths.length) {
+          continue;
+        }
+        widths = row.children.map((c) => {
+          const node = editor.api.toDOMNode(c);
+          return node ? Number.parseFloat(getComputedStyle(node).width) : 0;
+        });
+        break;
+      }
+    }
+    editor.tf.withoutNormalizing(() => {
+      tf.remove.tableColumn();
+      if (!widths?.length) return;
+      const updated = editor.api.node(path)?.[0];
+      if (!ElementApi.isElement(updated) || updated.type !== KEYS.table) return;
+      // Plate can ignore partial selections or remove multiple columns at once.
+      const count =
+        getTableMergedColumnCount(table) - getTableMergedColumnCount(updated);
+      if (count <= 0 || count >= widths.length) return;
+      const colSizes = widthsAfterColumnDelete(widths, start, count);
+      editor.tf.setNodes({ colSizes }, { at: path });
+    });
     editor.tf.focus();
   };
 
@@ -495,9 +543,10 @@ export function PresentationTableToolbarControls() {
         </ToolbarGroup>
       )}
 
-      {(cellToolbarActive || rowToolbarActive || tableToolbarActive) && (
+      {!fullColumn && (
         <ToolbarGroup>
           <ToolbarButton
+            aria-label={t("insertRowAbove")}
             disabled={!tableSelected}
             onClick={() => insertRow(true)}
             onMouseDown={(event) => event.preventDefault()}
@@ -507,6 +556,7 @@ export function PresentationTableToolbarControls() {
             <ArrowUp className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
+            aria-label={t("insertRowBelow")}
             disabled={!tableSelected}
             onClick={() => insertRow()}
             onMouseDown={(event) => event.preventDefault()}
@@ -517,6 +567,7 @@ export function PresentationTableToolbarControls() {
           </ToolbarButton>
           {(cellToolbarActive || rowToolbarActive) && (
             <ToolbarButton
+              aria-label={t("deleteRow")}
               disabled={!tableSelected}
               onClick={() => runCellScopedAction(() => tf.remove.tableRow())}
               onMouseDown={(event) => event.preventDefault()}
@@ -529,9 +580,10 @@ export function PresentationTableToolbarControls() {
         </ToolbarGroup>
       )}
 
-      {(cellToolbarActive || tableToolbarActive) && (
+      {!rowToolbarActive && !fullRow && (
         <ToolbarGroup>
           <ToolbarButton
+            aria-label={t("insertColumnLeft")}
             disabled={!tableSelected}
             onClick={() => insertColumn(true)}
             onMouseDown={(event) => event.preventDefault()}
@@ -541,6 +593,7 @@ export function PresentationTableToolbarControls() {
             <ArrowLeft className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
+            aria-label={t("insertColumnRight")}
             disabled={!tableSelected}
             onClick={() => insertColumn()}
             onMouseDown={(event) => event.preventDefault()}

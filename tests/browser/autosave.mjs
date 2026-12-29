@@ -248,6 +248,44 @@ try {
   console.log("PASS show the row insertion line and reorder in both directions");
   const columnHandle = (n) =>
     table.getByRole("button", { name: `Select column ${n}`, exact: true });
+  const expectTableActions = async (row, column) => {
+    for (const [name, visible] of [
+      ["Insert row above", row],
+      ["Insert row below", row],
+      ["Delete row", row],
+      ["Insert column left", column],
+      ["Insert column right", column],
+      ["Delete column", column],
+    ]) {
+      const action = contents.getByRole("button", { name, exact: true });
+      await until(async () => (await action.isVisible()) === visible, name);
+    }
+  };
+  const rowHandle = (n) => rows.nth(n).locator("td:first-child > button");
+  await rowHandle(1).click();
+  await expectTableActions(true, false);
+  await until(async () => (await selectedCells.count()) === 3, "whole row selected");
+  assert.deepEqual(await selectedCells.allTextContents(), ["Alpha", "What", "03"]);
+  await rowHandle(2).click();
+  await contents.getByRole("button", { name: "Insert row above" }).click();
+  await until(async () => (await rows.count()) === 4, "insert above the new selection");
+  assert.equal(await cells.nth(3).textContent(), "Alpha");
+  assert.equal(await cells.nth(9).textContent(), "Beta");
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await rows.count()) === 3, "undo row insertion");
+  await columnHandle(2).click();
+  await expectTableActions(false, true);
+  await placeCaret(cells.nth(4));
+  await expectTableActions(true, true);
+  const start = await cells.nth(3).boundingBox();
+  const end = await cells.nth(4).boundingBox();
+  await contents.mouse.move(start.x + 20, start.y + 20);
+  await contents.mouse.down();
+  await contents.mouse.move(end.x + 20, end.y + 20, { steps: 12 });
+  await contents.mouse.up();
+  await until(async () => (await selectedCells.count()) === 2, "partial row selected");
+  await expectTableActions(true, true);
+  console.log("PASS table actions follow row, column and cell selections");
   await columnHandle(3).click();
   await until(
     async () => (await selectedCells.first().textContent()) === "Page",
@@ -291,6 +329,8 @@ try {
   );
   assert.deepEqual(await selectedCells.allTextContents(), ["Question", "What", "Why"]);
   const deleteColumn = contents.getByRole("button", { name: "Delete column" });
+  const tableWidth = () => table.evaluate((node) => node.offsetWidth);
+  const originalWidth = await tableWidth();
   await deleteColumn.click();
   await until(async () => (await cells.count()) === 6, "middle column deleted");
   assert.deepEqual(await cells.allTextContents(), [
@@ -305,7 +345,22 @@ try {
     () => savedTable().children[0].children.length === 2,
     "middle column deletion saved",
   );
-  assert.deepEqual(savedTable().colSizes, [280, 260]);
+  assert.equal(await tableWidth(), originalWidth);
+  const [left, right] = savedTable().colSizes;
+  assert.equal(left + right, 880);
+  assert.ok(Math.abs(left / right - 280 / 260) < 0.0001);
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await cells.count()) === 9, "undo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 3, "undo saved");
+  assert.deepEqual(savedTable().colSizes, [280, 340, 260]);
+  await contents.keyboard.press(`${mod}+Shift+z`);
+  await until(async () => (await cells.count()) === 6, "redo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 2, "redo saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), originalWidth);
   await placeCaret(table.getByText("03", { exact: true }));
   await deleteColumn.click();
   await until(
@@ -317,8 +372,81 @@ try {
     const rows = savedTable().children;
     return rows.length === 3 && rows.every((row) => row.children.length === 1);
   }, "column deletions saved");
-  await contents.close();
+  assert.deepEqual(savedTable().colSizes, [880]);
+  assert.equal(await tableWidth(), originalWidth);
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  await until(async () => (await cells.count()) === 6, "auto-sized column added");
+  await until(() => savedTable().colSizes.length === 2, "new column saved");
+  await columnHandle(2).click();
+  const expandedWidth = await tableWidth();
+  await deleteColumn.click();
+  await until(async () => (await cells.count()) === 3, "auto-sized column deleted");
+  assert.equal(await tableWidth(), expandedWidth);
+  await until(() => savedTable().colSizes.length === 1, "new column deletion saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), expandedWidth);
   console.log("PASS select and delete a table column, or delete from a cell");
+
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  const upper = rows.nth(1).locator("td[data-slate-node]").last();
+  const lower = rows.nth(2).locator("td[data-slate-node]").last();
+  const tableIme = await ctx.newCDPSession(contents);
+  const composeCell = (text) =>
+    tableIme.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await placeCaret(upper);
+  await upper.locator("[data-paragraph-actions]").waitFor();
+  // IMEs track a replacement range relative to the text preceding the caret.
+  const textBeforeParagraph = () =>
+    upper.evaluate((cell) => {
+      const range = document.createRange();
+      range.setStart(cell, 0);
+      range.setEndBefore(cell.querySelector(".slate-p"));
+      return range.toString();
+    });
+  const before = await textBeforeParagraph();
+  await composeCell("d");
+  assert.equal(await textBeforeParagraph(), before, "stable IME replacement range");
+  await upper.click();
+  await composeCell("dan");
+  assert.equal((await upper.innerText()).trim(), "dan");
+  await contents.keyboard.insertText("单机");
+  assert.equal(await upper.innerText(), "单机");
+
+  // Click away with a pending candidate, then edit and delete in the next cell.
+  await composeCell("版");
+  await lower.click();
+  await lower.locator("[data-paragraph-actions]").waitFor({ timeout: 3000 });
+  await composeCell("w");
+  await composeCell("wang");
+  assert.match(await lower.innerText(), /wang/);
+  assert.equal(await upper.innerText(), "单机版");
+  await contents.keyboard.press("Backspace");
+  assert.match(await lower.innerText(), /wan/);
+  await composeCell("");
+  await lower.locator("[data-paragraph-actions]").waitFor();
+  await composeCell("wang luo");
+  await contents.keyboard.insertText("网络");
+  await contents.keyboard.press("Backspace");
+  assert.equal(await lower.innerText(), "网");
+  assert.equal(await upper.innerText(), "单机版");
+  await tableIme.detach();
+  await until(() => {
+    const saved = savedTable().children;
+    const lastText = (row) => row.children.at(-1).children[0].children[0].text;
+    return lastText(saved[1]) === "单机版" && lastText(saved[2]) === "网";
+  }, "independent cell edits saved");
+  await contents.reload();
+  await upper.getByText("单机版", { exact: true }).waitFor();
+  assert.equal(await lower.innerText(), "网");
+  console.log("PASS table IME input, cell switch, cancellation, deletion and reload");
+  await contents.close();
 
   const source = await open(9);
   const destination = await open(10);

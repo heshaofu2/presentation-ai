@@ -97,7 +97,10 @@ test("table edits and component conversion are scoped and atomic", () => {
     { op: "deleteRow", path: [0], index: 2 },
     { op: "deleteColumn", path: [0], index: 2 },
   ]);
-  assert.deepEqual(reduced.content, current.content);
+  assert.deepEqual(reduced.content, [
+    { ...table, colSizes: [(200 * 620) / 420, (220 * 620) / 420] },
+    current.content[1],
+  ]);
   const converted = applyOperations(current, [
     {
       op: "replace",
