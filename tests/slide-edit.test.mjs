@@ -138,3 +138,115 @@ test("replace only the requested page, keeping page metadata and the original he
     { code: "IMAGE_ONLY" },
   );
 });
+
+const shape = {
+  id: "label",
+  type: "text",
+  text: "企业机房",
+  x: 10,
+  y: 20,
+  width: 100,
+  height: 30,
+  groupIds: ["private"],
+  fontSize: 24,
+};
+const canvas = {
+  type: "insert-canvas",
+  previewAssetId: assetId,
+  scene: {
+    elements: [shape],
+    appState: { viewBackgroundColor: "#ffffff" },
+    files: [],
+  },
+};
+const insert = (op = canvas) => prepareSlideEdit(mutation(op), "owner");
+
+test("append a native canvas without rebuilding the slide, or update a specific canvas in place", () => {
+  const op = insert();
+  assert.deepEqual(op.assets, [assetId]);
+  const result = op.apply(document).content;
+  const block = result.slides[1].content.at(-1);
+  assert.ok(block.id);
+  assert.equal(block.type, "excalidraw");
+  assert.deepEqual(block.scene.elements, [shape]);
+  assert.equal(block.url, "/api/slides/images/owner/" + assetId);
+  assert.deepEqual(block.children, [{ text: "" }]);
+  assert.deepEqual(result.slides[1].content.slice(0, -1), page.content);
+  assert.deepEqual(result.slides[0], document.slides[0]);
+  assert.equal(document.slides[1].content.length, 2);
+  const changed = insert({
+    ...canvas,
+    replaceId: block.id,
+    previewAssetId: "d".repeat(64),
+  }).apply(result);
+  assert.equal(changed.content.slides[1].content.length, 3);
+  assert.equal(changed.content.slides[1].content[2].id, block.id);
+  assert.notEqual(changed.content.slides[1].content[2].url, block.url);
+  for (const replaceId of ["title", "unknown"])
+    assert.throws(() => insert({ ...canvas, replaceId }).apply(result), {
+      code: "CANVAS_NOT_FOUND",
+    });
+  assert.throws(() => op.apply({ slides: [{ ...page, isImageSlide: true }] }), {
+    code: "IMAGE_ONLY",
+  });
+});
+
+test("only use owner-bound image assets referenced by the scene", () => {
+  const photo = {
+    id: "photo",
+    assetId: "c".repeat(64),
+    mimeType: "image/png",
+    created: 1,
+    version: 2,
+  };
+  const scene = {
+    ...canvas.scene,
+    elements: [{ ...shape, type: "image", fileId: "photo" }],
+    files: [photo],
+  };
+  const op = insert({ ...canvas, scene });
+  assert.deepEqual(op.assets, [assetId, photo.assetId]);
+  const block = op.apply(document).content.slides[1].content.at(-1);
+  assert.deepEqual(block.scene.files, [
+    {
+      id: "photo",
+      mimeType: "image/png",
+      created: 1,
+      version: 2,
+      url: "/api/slides/images/owner/" + photo.assetId,
+    },
+  ]);
+  for (const files of [
+    [],
+    [photo, photo],
+    [{ ...photo, id: "other" }],
+    [{ ...photo, url: "https://example.org" }],
+  ])
+    assert.throws(() => insert({ ...canvas, scene: { ...scene, files } }));
+});
+
+test("reject invalid or unsafe scenes before changing a document", () => {
+  for (const elements of [
+    [],
+    [shape, shape],
+    [{ ...shape, x: null }],
+    [{ ...shape, isDeleted: true }],
+    [{ ...shape, text: undefined }],
+    [{ ...shape, type: "arrow", points: [[1, 1]] }],
+    [{ ...shape, type: "iframe" }],
+    [{ ...shape, link: "javascript:void(0)" }],
+  ]) {
+    assert.throws(() =>
+      insert({ ...canvas, scene: { ...canvas.scene, elements } }),
+    );
+  }
+  assert.throws(() =>
+    insert({ ...canvas, previewAssetId: "https://example.org" }),
+  );
+  assert.throws(() =>
+    insert({
+      ...canvas,
+      scene: { ...canvas.scene, appState: { collaborators: {} } },
+    }),
+  );
+});
