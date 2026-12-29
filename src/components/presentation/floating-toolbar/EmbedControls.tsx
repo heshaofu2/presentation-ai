@@ -5,7 +5,6 @@ import { Link, Link2Off, Trash2 } from "lucide-react";
 import { type TElement } from "platejs";
 
 import {
-  extractEmbedId,
   generateEmbedUrl,
   getAllEmbedTypes,
 } from "@/components/plate/ui/media-embeds";
@@ -37,19 +36,16 @@ export function EmbedControls() {
   const handleProviderChange = (nextProvider: string) => {
     handleNodePropertyUpdate("provider", nextProvider);
     handleNodePropertyUpdate("url", "");
-    handleNodePropertyUpdate("id", "");
   };
 
   const normalizeUrl = () => {
     if (!url.trim()) return;
 
     handleNodePropertyUpdate("url", generateEmbedUrl(url, provider));
-    handleNodePropertyUpdate("id", extractEmbedId(url, provider) ?? "");
   };
 
   const removeUrl = () => {
     handleNodePropertyUpdate("url", "");
-    handleNodePropertyUpdate("id", "");
   };
 
   const deleteEmbed = () => {
@@ -97,6 +93,7 @@ export function EmbedControls() {
 
       <ToolbarGroup>
         <ToolbarButton
+          aria-label={t("deleteEmbed")}
           onClick={deleteEmbed}
           size="sm"
           tooltip={t("deleteEmbed")}

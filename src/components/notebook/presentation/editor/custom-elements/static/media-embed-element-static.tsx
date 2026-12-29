@@ -6,7 +6,7 @@ import type * as React from "react";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import { Tweet } from "react-tweet";
 
-import { embedTypeConfig } from "@/components/plate/ui/media-embeds";
+import { embedTypeConfig, extractEmbedId } from "@/components/plate/ui/media-embeds";
 import { cn } from "@/lib/utils";
 
 // Extended properties for media embed elements
@@ -90,7 +90,7 @@ export function MediaEmbedElementStatic(
   const align = element.alignment || element.align || "center";
   const provider = element.provider || "";
   const url = element.url || "";
-  const id = element.id || "";
+  const mediaId = extractEmbedId(url, provider) ?? element.id ?? "";
   const width = element.width;
 
   // Determine embed type and if we should show placeholder
@@ -126,7 +126,7 @@ export function MediaEmbedElementStatic(
             ) : isVideo ? (
               isYoutube ? (
                 <LiteYouTubeEmbed
-                  id={id}
+                  id={mediaId}
                   title="youtube"
                   wrapperClass={cn(
                     "rounded-sm",
@@ -165,7 +165,7 @@ export function MediaEmbedElementStatic(
               )
             ) : isTweet ? (
               <div className="[&_.react-tweet-theme]:my-0">
-                <Tweet id={id} />
+                <Tweet id={mediaId} />
               </div>
             ) : provider === "image" || isInfographic ? (
               // Image embed - display as img with proper sizing

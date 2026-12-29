@@ -51,9 +51,6 @@ interface PresentationHistoryState {
   lastPushTime: number;
   lastPushedSlideId: string | null;
 
-  // Block pushes during restore (undo/redo)
-  isRestoring: boolean;
-
   // Actions
   pushSnapshot: (
     changedSlideId?: string,
@@ -85,7 +82,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
     canRedo: false,
     lastPushTime: 0,
     lastPushedSlideId: null,
-    isRestoring: false,
 
     pushSnapshot: (
       changedSlideId?: string,
@@ -93,13 +89,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       previousSlides?: PlateSlide[],
     ) => {
       const state = get();
-
-      // A restore can echo individual editor changes. A new bulk operation
-      // (such as the next cross-slide drag) must still get its own undo step.
-      if (state.isRestoring) {
-        set({ isRestoring: false });
-        if (changeType !== "full") return;
-      }
 
       const { slides, theme, customThemeData } =
         usePresentationState.getState();
@@ -115,7 +104,8 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         const changedSlide = slides.find((s) => s.id === changedSlideId);
         if (!changedSlide) return;
 
-        // Plate can echo each slide after a single multi-slide change.
+        // Restoring history can echo a slide or produce no editor update.
+        // Compare snapshots so the next genuine edit is always recorded.
         const savedSlide = state.history.present?.slides?.find(
           (slide) => slide.id === changedSlideId,
         );
@@ -261,7 +251,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       const newPast = past.slice(0, -1);
       const newFuture = [present, ...future];
 
-      // Set isRestoring to block pushes during editor sync
       set({
         history: {
           past: newPast,
@@ -270,7 +259,7 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         },
         canUndo: newPast.length > 0,
         canRedo: true,
-        isRestoring: true,
+        lastPushedSlideId: null,
       });
 
       const { slides, updateSlide, setSlides, setTheme } =
@@ -312,7 +301,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       const newFuture = future.slice(1);
       const newPast = [...past, present];
 
-      // Set isRestoring to block pushes during editor sync
       set({
         history: {
           past: newPast,
@@ -321,7 +309,7 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         },
         canUndo: true,
         canRedo: newFuture.length > 0,
-        isRestoring: true,
+        lastPushedSlideId: null,
       });
 
       const { slides, updateSlide, setSlides, setTheme } =
@@ -353,7 +341,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         canRedo: false,
         lastPushTime: 0,
         lastPushedSlideId: null,
-        isRestoring: false,
       });
     },
 
@@ -377,7 +364,6 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         canRedo: false,
         lastPushTime: Date.now(),
         lastPushedSlideId: null,
-        isRestoring: false,
       });
     },
   }),

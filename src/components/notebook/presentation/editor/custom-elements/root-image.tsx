@@ -25,6 +25,7 @@ import { useMemo, useState } from "react";
 import { useDrop } from "react-dnd";
 import { toast } from "sonner";
 
+import { useEmbedInteraction } from "@/components/plate/hooks/use-embed-interaction";
 import { MediaEmbedPlaceholder } from "@/components/plate/ui/media-embed-placeholder";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,7 +100,6 @@ export default function RootImage({
   // State for showing delete popover
   const [showDeletePopover, setShowDeletePopover] = useState(false);
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
-  const slides = usePresentationState((s) => s.slides);
   const updateSlide = usePresentationState((s) => s.updateSlide);
   const setPaletteDropTarget = usePresentationState(
     (s) => s.setPaletteDropTarget,
@@ -115,6 +115,7 @@ export default function RootImage({
   );
   // Check if editor is in read-only mode
   const readOnly = useEditorReadOnly();
+  const embed = useEmbedInteraction(image.embedType, image.url, readOnly);
 
   const {
     computedGen,
@@ -123,6 +124,7 @@ export default function RootImage({
     sizeStyle,
     isDragging,
     handleRef,
+    removeRootImage,
     removeRootImageFromSlide,
     onResize,
     onResizeStop,
@@ -179,6 +181,21 @@ export default function RootImage({
     e.stopPropagation();
     removeRootImageFromSlide();
     setShowDeletePopover(false);
+  };
+
+  const handleEmbedKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (readOnly || embed.active || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setShowDeletePopover(true);
+    } else if (
+      showDeletePopover &&
+      (event.key === "Delete" || event.key === "Backspace")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      removeRootImageFromSlide();
+    }
   };
 
   // Double-click handler for the image
@@ -309,31 +326,6 @@ export default function RootImage({
         break;
       case "removeImage":
         removeImage();
-        break;
-      case "removeLayout":
-        // Remove layout unconditionally - no URL matching needed
-        const { clearRootImageGeneration } = usePresentationState.getState();
-
-        // We need to fetch the current slide to safely omit rootImage
-        // Since updateSlide does a shallow merge, we can't easily "delete" a key with it if the key is optional
-        // However, rootImage is optional on PlateSlide.
-        // updateSlide(slideId, { rootImage: undefined }); // This should work if updateSlide handles undefined correctly
-
-        // Let's check usePresentationState for updateSlide implementation:
-        // updateSlide: (slideId, updates, type) => { set((state) => ({ slides: state.slides.map((slide) => slide.id === slideId ? { ...slide, ...updates } : slide) })); ... }
-        // Yes, standard spread. passing rootImage: undefined should work if the type allows it.
-        // But to be safe and cleaner let's stick to existing pattern but optimize it slightly or just use updateSlide.
-        // The previous code did: const { rootImage: _rootImage, ...rest } = slide...
-
-        const currentSlide = slides.find((s) => s.id === slideId);
-        if (currentSlide) {
-          // We can't use updateSlide to *remove* a key effectively if we want to change the object structure unless we pass the whole object sans key
-          // But here we can just set it to undefined if the type allows optional.
-          // PlateSlide has `rootImage?: RootImage`.
-          updateSlide(slideId, { rootImage: undefined });
-        }
-
-        clearRootImageGeneration(slideId);
         break;
       default:
         console.log(`Action: ${action}`);
@@ -719,24 +711,45 @@ export default function RootImage({
                   )
                 ) : image.embedType && image.url ? (
                   <Popover
-                    open={!readOnly && showDeletePopover}
-                    onOpenChange={readOnly ? () => {} : setShowDeletePopover}
+                    open={!readOnly && !embed.active && showDeletePopover}
+                    onOpenChange={(open) => {
+                      if (!readOnly && !embed.active) setShowDeletePopover(open);
+                    }}
                   >
                     <PopoverTrigger asChild>
                       <div
                         className="relative h-full"
                         data-root-image={slideId}
-                        tabIndex={0}
-                        onDoubleClick={handleImageDoubleClick}
+                        tabIndex={readOnly || embed.active ? -1 : 0}
+                        onDoubleClick={(event) => {
+                          if (embed.locked) {
+                            setShowDeletePopover(false);
+                            embed.activate();
+                          } else if (!embed.active) {
+                            handleImageDoubleClick(event);
+                          }
+                        }}
+                        onKeyDown={handleEmbedKeyDown}
                         role="button"
-                        aria-label={t("mediaEmbedAreaDoubleClickToEditEmbed")}
+                        title={embed.locked ? t("interactWithEmbed") : undefined}
+                        aria-label={
+                          embed.locked
+                            ? t("interactWithEmbed")
+                            : t("mediaEmbedAreaDoubleClickToEditEmbed")
+                        }
                       >
-                        <EmbedRenderer
-                          embedType={image.embedType}
-                          url={image.url}
-                          className="h-full w-full"
-                          style={imageStyles}
-                        />
+                        <div
+                          ref={embed.contentRef}
+                          inert={embed.locked}
+                          className="h-full"
+                        >
+                          <EmbedRenderer
+                            embedType={image.embedType}
+                            url={image.url}
+                            className="h-full w-full"
+                            style={imageStyles}
+                          />
+                        </div>
                       </div>
                     </PopoverTrigger>
 
@@ -744,6 +757,7 @@ export default function RootImage({
                       className="w-auto p-0"
                       side="top"
                       align="center"
+                      onOpenAutoFocus={(event) => event.preventDefault()}
                     >
                       <Button
                         onClick={handleImageDoubleClick}
@@ -919,7 +933,7 @@ export default function RootImage({
               {t("removeImage")}
             </ContextMenuItem>
             <ContextMenuItem
-              onClick={() => handleAction("removeLayout")}
+              onClick={() => removeRootImage()}
               className="text-red-500 focus:bg-red-50 focus:text-red-500"
             >
               <Trash2 className="mr-2 h-4 w-4" />
