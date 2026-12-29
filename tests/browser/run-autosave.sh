@@ -31,7 +31,7 @@ node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,14) n;
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,15) n;
 INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
   THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
   WHEN id='test-11' THEN '{"slides":[
@@ -54,6 +54,14 @@ INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9
     {"type":"callout","variant":"caution","children":[{"type":"p","children":[{"text":""}]}]},
     {"type":"callout","children":[{"type":"p","indent":1,"listStyleType":"decimal","children":[{"text":""}]}]}
   ]},{"id":"blank","content":[{"type":"p","children":[{"text":""}]}]}]}'
+  WHEN id='test-15' THEN '{"slides":[{"id":"a","layoutType":"vertical",
+    "rootImage":{"query":"","embedType":"website","url":"https://embed.example.test/site"},
+    "content":[
+      {"id":"before","type":"p","children":[{"text":"Before"}]},
+      {"id":"video","type":"media_embed","provider":"vimeo","url":"","children":[{"text":""}]},
+      {"id":"after","type":"p","children":[{"text":"After"}]},
+      {"id":"generic","type":"media_embed","url":"https://embed.example.test/site","children":[{"text":""}]}
+    ]}]}'
   WHEN id='test-14' THEN '{"slides":[{"id":"a","content":[
     {"type":"p","children":[{"text":"Paragraph"}]},
     {"type":"quote","variant":"sidequote","children":[{"text":"Second company?"}]},

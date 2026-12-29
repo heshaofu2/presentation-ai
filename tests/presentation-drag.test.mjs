@@ -186,3 +186,39 @@ test("slide drop follows the pointer across unequal cards and skips unchanged po
   assert.equal(target(0, 630, 400), undefined);
   assert.equal(target(2, -100), undefined);
 });
+
+test("deleting a body embed after undoing layout removal starts a new history branch", async () => {
+  const { usePresentationHistoryState } = await load.import(
+    "@/states/presentation-history-state",
+  );
+  const state = () => usePresentationState.getState();
+  const history = () => usePresentationHistoryState.getState();
+  const content = [block("keep"), { ...block("embed", ""), type: "media_embed" }];
+  const rootImage = { query: "", embedType: "website", url: "https://example.test" };
+  state().hydrateSlides([{ id: "a", content, rootImage }]);
+  history().initializeHistory(state().slides);
+  state().setSlides([{ id: "a", content }]);
+  history().undo();
+  state().updateSlide("a", { content: [block("keep")] });
+  assert.equal(history().canRedo, false);
+  history().undo();
+  assert.deepEqual(state().slides[0].content, content);
+  history().redo();
+  assert.deepEqual(state().slides[0].content, [block("keep")]);
+  assert.deepEqual(state().slides[0].rootImage, rootImage);
+});
+
+test("older slides with the same media embedded twice give each block its own id", () => {
+  const embed = {
+    ...block("12345", ""),
+    type: "media_embed",
+    provider: "vimeo",
+    url: "https://player.vimeo.com/video/12345",
+  };
+  const state = () => usePresentationState.getState();
+  state().hydrateSlides([{ id: "a", content: [embed, embed] }]);
+  const [first, second] = state().slides[0].content;
+  assert.equal(first.id, embed.id);
+  assert.notEqual(second.id, first.id);
+  assert.equal(second.url, first.url);
+});

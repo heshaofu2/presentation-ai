@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 import { chromium } from "playwright-core";
+import { checkEmbedSelection } from "./embed-selection.mjs";
 import { checkThumbnailFollow } from "./thumbnail-follow.mjs";
 const db = process.env.AUTOSAVE_TEST_DB;
 const origin = process.env.AUTOSAVE_TEST_ORIGIN;
@@ -68,6 +69,24 @@ try {
     await p.keyboard.press(endOfLine);
     await p.keyboard.insertText(text);
   };
+
+  const embeds = await ctx.newPage();
+  const mockEmbed = (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<button style="position:absolute;inset:40%" onclick="this.textContent++">0</button>`,
+    });
+  await embeds.route("https://embed.example.test/site", mockEmbed);
+  await embeds.route("https://player.vimeo.com/video/12345", mockEmbed);
+  await embeds.goto(origin + "/presentation/test-15");
+  await ed(embeds).waitFor();
+  await checkEmbedSelection(
+    embeds,
+    () => JSON.parse(value("test-15")).slides[0],
+    until,
+  );
+  await embeds.close();
+  console.log("PASS embedded media selection, interaction, deletion and history");
 
   const editor = login
     .locator('[data-slide-frame] [contenteditable="true"]')

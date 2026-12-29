@@ -1,6 +1,8 @@
 import { nanoid } from "nanoid";
 import {
   type Descendant,
+  KEYS,
+  NodeApi,
   type TElement,
   type TText,
   type Value,
@@ -284,13 +286,25 @@ function normalizePresentationSlide(slide: unknown): PlateSlide {
 
   const id = typeof slide.id === "string" && slide.id ? slide.id : nanoid();
 
+  const content = normalizePresentationValue(slide.content);
+  // Older embeds used the provider's video/post id for block selection.
+  const embedIds = new Set<string>();
+  for (const block of content) {
+    for (const [node] of NodeApi.elements(block)) {
+      if (node.type !== KEYS.mediaEmbed || typeof node.id !== "string") continue;
+      const blockId = embedIds.has(node.id) ? nanoid() : node.id;
+      node.id = blockId;
+      embedIds.add(blockId);
+    }
+  }
+
   return {
     ...slide,
     ...(isRecord(slide.rootImage) && typeof slide.rootImage.query !== "string"
       ? { rootImage: { ...slide.rootImage, query: "" } }
       : {}),
     id,
-    content: normalizePresentationValue(slide.content) as PlateSlide["content"],
+    content: content as PlateSlide["content"],
   } as PlateSlide;
 }
 

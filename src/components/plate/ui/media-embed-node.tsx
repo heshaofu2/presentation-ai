@@ -24,6 +24,7 @@ import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import { Tweet } from "react-tweet";
 
 import { InfographicEmbedPlaceholder } from "@/components/notebook/presentation/editor/custom-elements/infographic-embed-placeholder";
+import { useEmbedInteraction } from "@/components/plate/hooks/use-embed-interaction";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { Caption, CaptionTextarea } from "./caption";
@@ -34,7 +35,9 @@ import { mediaResizeHandleVariants } from "./resize-handle";
 
 const shouldSkipBlockSelect = (target: EventTarget | null) =>
   target instanceof Element &&
-  !!target.closest("[data-media-resize-handle], [data-infographic-edit]");
+  !!target.closest(
+    "[data-media-resize-handle], [data-infographic-edit], input, textarea, button",
+  );
 
 // Extended properties for media embed elements
 interface MediaEmbedProps {
@@ -62,7 +65,8 @@ function getEmbedAspectRatioClass(provider: string): string {
 export const MediaEmbedElement = withHOC(
   ResizableProvider,
   function MediaEmbedElement(props: PlateElementProps<TMediaEmbedElement>) {
-  const t = useTranslations("format");
+    const t = useTranslations("format");
+    const editorLabel = useTranslations("editor");
     const element = useElement<TMediaEmbedElement>();
     const focused = useFocused();
     const selected = useSelected();
@@ -79,9 +83,11 @@ export const MediaEmbedElement = withHOC(
     const provider = elementWithProps.provider || "";
     const url = elementWithProps.url || "";
     const id = elementWithProps.id || "";
+    const mediaId = extractEmbedId(url, provider) ?? id;
 
     // Determine embed type and if we should show placeholder
     const shouldShowPlaceholder = !url || url.trim() === "";
+    const embed = useEmbedInteraction(provider, url, readOnly);
     const isTweet = provider === "twitter";
     const isVideo = provider && ["youtube", "vimeo", "loom"].includes(provider);
     const isYoutube = provider === "youtube";
@@ -98,35 +104,17 @@ export const MediaEmbedElement = withHOC(
     }, [id, props.editor, props.path]);
 
     const selectEmbedBlock = () => {
-      const currentId = (element as { id?: unknown }).id;
-      if (typeof currentId !== "string" || !currentId) return;
-
-      props.editor.getApi(BlockSelectionPlugin).blockSelection.set([currentId]);
-      props.editor.getApi(BlockSelectionPlugin).blockSelection.focus();
+      if (!id) return;
+      const { blockSelection } = props.editor.getApi(BlockSelectionPlugin);
+      blockSelection.set([id]);
+      blockSelection.focus();
     };
 
-    // Handle URL submission from placeholder
     const handleUrlSubmit = (inputUrl: string) => {
-      // Convert URL to embed format using the existing logic
-      const embedUrl = generateEmbedUrl(inputUrl, provider || "");
-      const extractedId = extractEmbedId(inputUrl, provider || "");
-      console.log("embedUrl", embedUrl);
-      console.log("extractedId", extractedId);
-      // Update the element with the converted URL and extracted ID
-      const editor = props.editor;
-      const path = props.path;
-      if (editor && path) {
-        // Update the entire element with the converted URL, provider, and ID
-        editor.tf.setNodes(
-          {
-            ...element,
-            url: embedUrl,
-            provider: provider || "",
-            id: extractedId || "",
-          },
-          { at: path },
-        );
-      }
+      props.editor.tf.setNodes(
+        { url: generateEmbedUrl(inputUrl, provider) },
+        { at: props.path },
+      );
     };
 
     const handleInfographicEdit = () => {
@@ -151,9 +139,22 @@ export const MediaEmbedElement = withHOC(
         <figure
           className="group relative m-0 w-full cursor-default"
           contentEditable={false}
+          title={embed.locked ? editorLabel("interactWithEmbed") : undefined}
+          onDoubleClick={(event) => {
+            if (!embed.locked || shouldSkipBlockSelect(event.target)) return;
+            props.editor.getApi(BlockSelectionPlugin).blockSelection.deselect();
+            embed.activate();
+          }}
           onPointerDown={(event) => {
-            if (event.button !== 0) return;
+            if (readOnly || embed.active || event.button !== 0) return;
             if (shouldSkipBlockSelect(event.target)) return;
+            event.preventDefault();
+          }}
+          onClick={(event) => {
+            if (readOnly || embed.active || shouldSkipBlockSelect(event.target))
+              return;
+            // Slate's void-node click handler would clear the block selection.
+            event.stopPropagation();
             selectEmbedBlock();
           }}
         >
@@ -173,7 +174,11 @@ export const MediaEmbedElement = withHOC(
               data-media-resize-handle="true"
             />
 
-            <div className="min-w-0 flex-1">
+            <div
+              ref={embed.contentRef}
+              inert={embed.locked}
+              className="min-w-0 flex-1"
+            >
               {shouldShowPlaceholder && isInfographic ? (
                 <InfographicEmbedPlaceholder
                   className="w-full"
@@ -188,7 +193,7 @@ export const MediaEmbedElement = withHOC(
               ) : isVideo ? (
                 isYoutube ? (
                   <LiteYouTubeEmbed
-                    id={id}
+                    id={mediaId}
                     title="youtube"
                     wrapperClass={cn(
                       "rounded-sm",
@@ -236,7 +241,7 @@ export const MediaEmbedElement = withHOC(
                       "[&_.react-tweet-theme]:ring-2 [&_.react-tweet-theme]:ring-ring [&_.react-tweet-theme]:ring-offset-2",
                   )}
                 >
-                  <Tweet id={id} />
+                  <Tweet id={mediaId} />
                 </div>
               ) : provider === "image" || isInfographic ? (
                 // Image embed - display as img with proper sizing

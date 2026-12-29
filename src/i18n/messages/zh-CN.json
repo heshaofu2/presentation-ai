@@ -574,6 +574,7 @@
     "editChart": "编辑图表",
     "deleteChart": "删除图表",
     "mediaEmbedAreaDoubleClickToEditEmbed": "双击编辑嵌入内容",
+    "interactWithEmbed": "双击操作嵌入内容",
     "editEmbed": "编辑嵌入内容",
     "deleteEmbed": "删除嵌入内容",
     "imageAreaDoubleClickToEditImage": "双击编辑图片",

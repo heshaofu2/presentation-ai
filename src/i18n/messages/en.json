@@ -574,6 +574,7 @@
     "editChart": "Edit Chart",
     "deleteChart": "Delete Chart",
     "mediaEmbedAreaDoubleClickToEditEmbed": "Media embed area, double-click to edit embed",
+    "interactWithEmbed": "Double-click to interact with embedded content",
     "editEmbed": "Edit Embed",
     "deleteEmbed": "Delete Embed",
     "imageAreaDoubleClickToEditImage": "Image area, double-click to edit image",
