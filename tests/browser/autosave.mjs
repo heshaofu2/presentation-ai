@@ -334,6 +334,8 @@ try {
   await cells.nth(3).click(extendSelection);
   await tableAction("Merge selected cells").click();
   await until(async () => (await cells.count()) === 8, "merge first two rows in column one");
+  // Let the merge persist before deletion so they form two undo steps.
+  await until(() => savedTable().children[1]?.children.length === 2, "save merged cells in row 2");
   await rowHandle(0).click();
   await rowHandle(1).click(extendSelection);
   await tableAction("Delete row").click();
@@ -346,6 +348,7 @@ try {
   await cells.nth(8).click(extendSelection);
   await tableAction("Merge selected cells").click();
   await until(async () => (await cells.count()) === 8, "merge last two cells in column three");
+  await until(() => savedTable().children[2]?.children.length === 2, "save merged cells in row 3");
   await columnHandle(2).click();
   await columnHandle(3).click(extendSelection);
   await tableAction("Delete column").click();
