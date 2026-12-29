@@ -1,7 +1,7 @@
 "use client";
 
 import { usePresentationState } from "@/states/presentation-state";
-import type { PresentationPatch } from "./save-types";
+import { type PresentationPatch } from "./save-types";
 
 type Patch = Omit<PresentationPatch, "id">;
 type Request = { expected: string; requestId: string; patch: Patch };

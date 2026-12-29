@@ -1,10 +1,10 @@
-import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import type {
-  AppState,
-  BinaryFileData,
-  BinaryFiles,
+import { type ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import {
+  type AppState,
+  type BinaryFileData,
+  type BinaryFiles,
 } from "@excalidraw/excalidraw/types";
-import type { TElement } from "platejs";
+import { type TElement } from "platejs";
 
 import { blobToDataUrl } from "@/lib/image-proxy";
 

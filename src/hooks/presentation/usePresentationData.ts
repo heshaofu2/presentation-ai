@@ -14,7 +14,6 @@ import { loadCustomFonts } from "@/lib/presentation/loadCustomFont";
 import { getPresentationThumbnailUrl } from "@/lib/presentation/thumbnail";
 import {
   setThemeVariables,
-  type ThemeProperties,
   type Themes,
   themes,
 } from "@/lib/presentation/themes";
