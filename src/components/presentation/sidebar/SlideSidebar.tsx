@@ -49,11 +49,13 @@ import { DeleteConfirmDialog } from "../slides/slide-editor/DeleteConfirmDialog"
 import { SlideDropLine } from "../slides/SlideDropLine";
 import { SlideThumbnail } from "./SlideThumbnail";
 import { SlideThumbnailMenu } from "./SlideThumbnailMenu";
+import { useThumbnailFollow } from "./useThumbnailFollow";
 
 const SIDEBAR_WIDTH_STORAGE_KEY = "presentation-sidebar-width";
 const DEFAULT_SIDEBAR_WIDTH = 150;
 
 interface SlideSidebarProps {
+  viewport: HTMLElement | null;
   onSlideClick?: (slideId: string) => void;
   currentSlideId?: string;
   showSidebar?: boolean;
@@ -63,6 +65,7 @@ interface SlideSidebarProps {
 }
 
 function SlideSidebarBase({
+  viewport,
   onSlideClick,
   currentSlideId: currentSlideIdProp,
   showSidebar = true,
@@ -90,6 +93,11 @@ function SlideSidebarBase({
 
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const slideListRef = useRef<HTMLDivElement>(null);
+  const { activeId, pause, navigate } = useThumbnailFollow(
+    slideListRef,
+    showSidebar && !isSidebarCollapsed && !isGeneratingPresentation ? viewport : null,
+    effectiveCurrentSlideId,
+  );
   const focusId = useRef<string | null>(null);
   const anchorId = useRef<string | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -98,9 +106,9 @@ function SlideSidebarBase({
   const canEdit = showSidebar && !readOnly && !isGeneratingPresentation;
   const canReorder = canEdit && slidesCount > 1;
   const selected = new Set(
-    canEdit && effectiveCurrentSlideId && selection.includes(effectiveCurrentSlideId)
+    canEdit && activeId && selection.includes(activeId)
       ? selection
-      : [effectiveCurrentSlideId],
+      : [activeId],
   );
   const selectedIds = slideIds.filter((id) => selected.has(id));
   const targets = (id: string) => selected.has(id) ? selectedIds : [id];
@@ -144,7 +152,7 @@ function SlideSidebarBase({
     button.focus({ preventScroll: true });
 
     let next = [id];
-    const anchor = anchorId.current ?? effectiveCurrentSlideId;
+    const anchor = anchorId.current ?? activeId;
     if (canEdit && event.shiftKey && anchor && slideIds.includes(anchor)) {
       const from = slideIds.indexOf(anchor);
       const to = slideIds.indexOf(id);
@@ -159,6 +167,7 @@ function SlideSidebarBase({
     const current = next.includes(id) ? id : next[next.length - 1]!;
     if (!event.shiftKey) anchorId.current = current;
     setSelection(next);
+    navigate(current);
     setCurrentSlideId(current);
     if (id === current) scrollToSlide(current);
     else focusId.current = current;
@@ -173,7 +182,7 @@ function SlideSidebarBase({
       ?.querySelector<HTMLButtonElement>(
         `[data-slide-thumbnail="${window.CSS.escape(id)}"]`,
       )
-      ?.focus();
+      ?.focus({ preventScroll: id === effectiveCurrentSlideId });
     scrollToSlide(id);
   }, [selection, pendingDelete, scrollToSlide]);
 
@@ -276,6 +285,9 @@ function SlideSidebarBase({
       data-slide-sidebar=""
       tabIndex={slidesCount === 0 && canEdit ? 0 : undefined}
       aria-label={t("slides")}
+      onPointerDownCapture={pause}
+      onWheelCapture={pause}
+      onKeyDownCapture={pause}
       onClick={handleSlideClick}
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
@@ -288,8 +300,8 @@ function SlideSidebarBase({
       onPaste={handlePaste}
       className={
         isSheetVariant
-          ? "scrollbar-thin h-full overflow-auto pr-1 scrollbar-thumb-muted scrollbar-track-transparent"
-          : "scrollbar-thin h-max max-h-[80dvh] overflow-auto scrollbar-thumb-muted scrollbar-track-transparent"
+          ? "scrollbar-thin h-full overflow-auto overscroll-contain pr-1 scrollbar-thumb-muted scrollbar-track-transparent"
+          : "scrollbar-thin h-max max-h-[80dvh] overflow-auto overscroll-contain scrollbar-thumb-muted scrollbar-track-transparent"
       }
     >
       <div className="flex flex-col space-y-4 p-4">
@@ -318,6 +330,7 @@ function SlideSidebarBase({
             id="slide-sidebar"
             sensors={sensors}
             collisionDetection={slideCollision}
+            onDragStart={pause}
             onDragEnd={(event) => {
               if (!canReorder) return;
               setSelection([]);
@@ -331,7 +344,7 @@ function SlideSidebarBase({
                   <MemoPreviewItem
                     key={slideId}
                     index={index}
-                    isActive={effectiveCurrentSlideId === slideId}
+                    isActive={activeId === slideId}
                     isSelected={selected.has(slideId)}
                     slideId={slideId}
                     containerWidth={isSheetVariant ? undefined : sidebarWidth - 32}
