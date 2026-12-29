@@ -14,7 +14,10 @@ import {
 import {
   findCellByIndexes,
   getCellIndices,
+  getCellTypes,
   getColSpan,
+  getTableAbove,
+  getTableColumnCount,
   isSelectingCell,
 } from "@platejs/table";
 import {
@@ -439,21 +442,66 @@ export function PresentationTableRowElement(
   );
 }
 
+function selectTableRange(
+  editor: PlateEditor,
+  table: TTableElement,
+  axis: "row" | "col",
+  index: number,
+  extend: boolean,
+) {
+  let start = index;
+  const anchor = editor.selection?.anchor;
+  if (extend && anchor && getTableAbove(editor, { at: anchor })?.[0] === table) {
+    const cell = editor.api.above<TTableCellElement>({
+      at: anchor,
+      match: { type: getCellTypes(editor) },
+    })?.[0];
+    if (cell) start = getCellIndices(editor, cell)[axis];
+  }
+
+  const isRow = axis === "row";
+  const first = findCellByIndexes(
+    editor,
+    table,
+    isRow ? start : 0,
+    isRow ? 0 : start,
+  );
+  const last = findCellByIndexes(
+    editor,
+    table,
+    isRow ? index : table.children.length - 1,
+    isRow ? getTableColumnCount(table) - 1 : index,
+  );
+  if (!first || !last) return;
+
+  const range = editor.api.range(first, last);
+  if (range) editor.tf.select(range, { focus: true });
+}
+
 function RowDragHandle({ dragRef }: { dragRef: React.Ref<HTMLButtonElement> }) {
   const editor = useEditorRef();
-  const element = useElement();
+  const t = useTranslations("editor");
+  const element = useElement<TTableRowElement>();
+  const table = useElement<TTableElement>(KEYS.table);
 
   return (
     <button
       ref={dragRef}
+      title={t("rowHandleHint")}
       type="button"
       className={cn(
         "absolute top-1/2 z-51 w-4 -translate-y-1/2 p-0.5 focus-visible:ring-0 focus-visible:ring-offset-0",
         "cursor-grab active:cursor-grabbing",
         'flex items-center rounded bg-accent opacity-0 outline transition-opacity duration-100 group-hover/row:opacity-100 group-has-data-[resizing="true"]/row:opacity-0',
       )}
-      onClick={() => {
-        editor.tf.select(element);
+      onMouseDown={(event) => {
+        if (event.shiftKey) event.preventDefault();
+      }}
+      onClick={(event) => {
+        const row = editor.api.findPath(element)?.at(-1);
+        if (row !== undefined) {
+          selectTableRange(editor, table, "row", row, event.shiftKey);
+        }
       }}
     >
       <GripVertical
@@ -570,24 +618,13 @@ function ColumnHandle({ colIndex }: { colIndex: number }) {
   const t = useTranslations("editor");
   const editor = useEditorRef();
   const table = useElement<TTableElement>(KEYS.table);
-  const first = useElement<TTableCellElement>();
   const [drop, setDrop] = React.useState<ReturnType<typeof getColumnDrop>>();
 
   const mergedGaps = React.useContext(MergedColumnGaps);
   if (mergedGaps.has(colIndex) || mergedGaps.has(colIndex + 1)) return null;
 
-  const selectColumn = () => {
-    const last = findCellByIndexes(
-      editor,
-      table,
-      table.children.length - 1,
-      colIndex,
-    );
-    if (!last) return;
-
-    const range = editor.api.range(first, last);
-    if (range) editor.tf.select(range, { focus: true });
-  };
+  const selectColumn = (extend: boolean) =>
+    selectTableRange(editor, table, "col", colIndex, extend);
 
   const updateDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -617,14 +654,16 @@ function ColumnHandle({ colIndex }: { colIndex: number }) {
           if (!event.isPrimary || event.button !== 0) return;
           event.preventDefault();
           event.stopPropagation();
-          event.currentTarget.setPointerCapture(event.pointerId);
-          selectColumn();
+          if (!event.shiftKey) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+          selectColumn(event.shiftKey);
         }}
         onPointerMove={updateDrag}
         onPointerUp={updateDrag}
         onLostPointerCapture={() => setDrop(undefined)}
         onClick={(event) => {
-          if (event.detail === 0) selectColumn();
+          if (event.detail === 0) selectColumn(event.shiftKey);
         }}
       >
         <GripHorizontal className="size-4" />

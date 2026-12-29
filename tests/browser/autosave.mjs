@@ -286,6 +286,108 @@ try {
   await until(async () => (await selectedCells.count()) === 2, "partial row selected");
   await expectTableActions(true, true);
   console.log("PASS table actions follow row, column and cell selections");
+
+  const extendSelection = { modifiers: ["Shift"] };
+  const tableAction = (name) => contents.getByRole("button", { name, exact: true });
+  const undoTableChange = async (count = 9) => {
+    await contents.keyboard.press(`${mod}+z`);
+    await until(async () => (await cells.count()) === count, "restore table");
+  };
+
+  await rowHandle(2).click();
+  await rowHandle(0).click(extendSelection);
+  await tableAction("Delete table").waitFor();
+  assert.equal(await selectedCells.count(), 9);
+  assert.equal(await tableAction("Delete row").isVisible(), false);
+  assert.equal(await tableAction("Delete column").isVisible(), false);
+  await rowHandle(1).click(extendSelection);
+  await expectTableActions(true, false);
+  assert.deepEqual(await selectedCells.allTextContents(), [
+    "Alpha", "What", "03", "Beta", "Why", "07",
+  ]);
+  await tableAction("Cell background").click();
+  await tableAction("orange").click();
+  await contents.keyboard.press("Escape");
+  const coloredCells = table.locator('[style*="--cellBackground: #FE9900" i]');
+  await until(async () => (await coloredCells.count()) === 6, "color both rows");
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await coloredCells.count()) === 0, "undo row color");
+
+  await rowHandle(1).click();
+  await rowHandle(2).click(extendSelection);
+  await until(async () => (await selectedCells.count()) === 6, "extend rows");
+  await expectTableActions(true, false);
+  await tableAction("Insert row above").click();
+  await until(async () => (await rows.count()) === 4, "insert above both rows");
+  assert.equal(await cells.nth(6).textContent(), "Alpha");
+  await undoTableChange();
+  await rowHandle(1).click();
+  await contents.keyboard.press("Shift+ArrowDown");
+  await until(async () => (await selectedCells.count()) === 6, "extend rows by keyboard");
+  await expectTableActions(true, false);
+  await tableAction("Delete row").click();
+  await until(async () => (await rows.count()) === 1, "delete both rows");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Question", "Page"]);
+  await undoTableChange();
+
+  await cells.first().click();
+  await cells.nth(3).click(extendSelection);
+  await tableAction("Merge selected cells").click();
+  await until(async () => (await cells.count()) === 8, "merge first two rows in column one");
+  await rowHandle(0).click();
+  await rowHandle(1).click(extendSelection);
+  await tableAction("Delete row").click();
+  await until(async () => (await rows.count()) === 1, "delete rows containing a merged cell");
+  assert.deepEqual(await cells.allTextContents(), ["Beta", "Why", "07"]);
+  await undoTableChange(8);
+  await undoTableChange();
+
+  await cells.nth(5).click();
+  await cells.nth(8).click(extendSelection);
+  await tableAction("Merge selected cells").click();
+  await until(async () => (await cells.count()) === 8, "merge last two cells in column three");
+  await columnHandle(2).click();
+  await columnHandle(3).click(extendSelection);
+  await tableAction("Delete column").click();
+  await until(async () => (await cells.count()) === 3, "delete columns ending in a merged cell");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await undoTableChange(8);
+  await undoTableChange();
+
+  await columnHandle(3).click();
+  await columnHandle(2).click(extendSelection);
+  await until(async () => (await selectedCells.count()) === 6, "extend columns");
+  await expectTableActions(false, true);
+  await tableAction("Cell borders").click();
+  await contents.getByText("No border", { exact: true }).click();
+  await until(
+    () => savedTable().children.every((row) =>
+      row.children.slice(1).every((cell) =>
+        cell.borders?.bottom?.size === 0 && cell.borders?.right?.size === 0,
+      ),
+    ),
+    "remove borders from both columns",
+  );
+  await contents.keyboard.press(`${mod}+z`);
+  await until(
+    () => savedTable().children.every((row) => row.children.every((cell) => !cell.borders)),
+    "undo column borders",
+  );
+  await columnHandle(3).click();
+  await columnHandle(2).click(extendSelection);
+  await tableAction("Delete column").click();
+  await until(async () => (await cells.count()) === 3, "delete both columns");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await until(() => savedTable().colSizes.length === 1, "save both deleted columns");
+  assert.deepEqual(savedTable().colSizes, [880]);
+  await undoTableChange();
+  await until(() => savedTable().colSizes.length === 3, "save restored columns");
+  await contents.reload();
+  await table.hover();
+  assert.deepEqual(savedTable().colSizes, [280, 340, 260]);
+  assert.equal(await cells.count(), 9);
+  console.log("PASS table range selection, formatting, insertion, deletion, undo and reload");
+
   await columnHandle(3).click();
   await until(
     async () => (await selectedCells.first().textContent()) === "Page",
