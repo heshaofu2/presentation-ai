@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 import { chromium } from "playwright-core";
+import { checkThumbnailFollow } from "./thumbnail-follow.mjs";
 const db = process.env.AUTOSAVE_TEST_DB;
 const origin = process.env.AUTOSAVE_TEST_ORIGIN;
 assert(
@@ -89,6 +90,10 @@ try {
   await editor.locator("ul li").waitFor();
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
+
+  const follow = await open("follow");
+  await checkThumbnailFollow(follow);
+  await follow.close();
 
   const quotes = await open(14);
   const quoteFrame = quotes.locator('[data-slide-frame="a"]');

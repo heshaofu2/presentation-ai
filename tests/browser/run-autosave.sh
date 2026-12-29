@@ -62,6 +62,13 @@ INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9
   ]}]}'
   ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
 END)::jsonb, '{}' FROM "BaseDocument";
+INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
+VALUES ('test-follow','Follow','PRESENTATION','test-owner',now(),'presentation');
+INSERT INTO "Presentation" (id,content,outline)
+SELECT 'test-follow', jsonb_build_object('slides', jsonb_agg(jsonb_build_object(
+  'id','s'||n,'content',jsonb_build_array(jsonb_build_object(
+    'type','p','children',jsonb_build_array(jsonb_build_object('text','Slide '||n))
+  ))) ORDER BY n)), '{}' FROM generate_series(1,26) n;
 SQL
 echo local-only-test-password | node scripts/set-password.js test@example.test
 # Exercise the compiled app when a local production build is available.
