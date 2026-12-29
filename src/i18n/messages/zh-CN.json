@@ -146,7 +146,7 @@
     "couldNotUpdateTheTokenSignInAnd": "更新密钥失败，请登录后重试。",
     "cLIAccess": "CLI 访问权限",
     "useThisTokenToValidateSlidesAndCreate": "使用密钥校验幻灯片并在账号中创建私有文稿。生成新密钥会替换旧密钥。",
-    "alsoAllowReadingAndEditingAllPresentationsI": "同时允许读取和编辑我拥有的所有文稿",
+    "alsoAllowReadingAndEditingAllPresentationsI": "同时允许读取和编辑我拥有的所有文稿，以及将它们移入回收站",
     "issueToken": "生成密钥",
     "revokeToken": "撤销密钥",
     "account": "个人账号",

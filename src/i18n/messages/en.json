@@ -146,7 +146,7 @@
     "couldNotUpdateTheTokenSignInAnd": "Could not update the token. Sign in and try again.",
     "cLIAccess": "CLI access",
     "useThisTokenToValidateSlidesAndCreate": "Use this token to validate slides and create private presentations in your account. Issuing a token replaces your previous one.",
-    "alsoAllowReadingAndEditingAllPresentationsI": "Also allow reading and editing all presentations I own",
+    "alsoAllowReadingAndEditingAllPresentationsI": "Also allow reading and editing all presentations I own, including moving them to Trash",
     "issueToken": "Issue token",
     "revokeToken": "Revoke token",
     "account": "Account",

@@ -5,6 +5,7 @@ import { type PresentationCustomization } from "@/lib/presentation/customization
 import { auth } from "@/server/auth";
 import { createUserPresentation, type NewPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
+import { movePresentationsToTrash } from "@/server/presentation-trash";
 import { readableDocument } from "@/server/share/authorization";
 import { type InputJsonValue } from "@prisma/client/runtime/client";
 import { notFound } from "next/navigation";
@@ -134,23 +135,11 @@ export async function deletePresentations(ids: string[]) {
     if (!Array.isArray(ids) || !ids.length || ids.some((id) => typeof id !== "string" || !id)) {
       return { success: false, message: "Invalid presentation IDs" };
     }
-    const result = await db.baseDocument.updateMany({
-      where: {
-        id: { in: ids },
-        userId: session.user.id,
-        type: "PRESENTATION",
-        trashExpiresAt: null,
-      },
-      data: {
-        trashExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        isPublic: false,
-        presentationShareEnabled: false,
-      },
-    });
+    const { count } = await movePresentationsToTrash(session.user.id, ids);
 
     return {
-      success: result.count > 0,
-      message: result.count ? "Moved to Trash" : "Presentation not found",
+      success: count > 0,
+      message: count ? "Moved to Trash" : "Presentation not found",
     };
   } catch (error) {
     console.error("Failed to move presentations to Trash:", error);

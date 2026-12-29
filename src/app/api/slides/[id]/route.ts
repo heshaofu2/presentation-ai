@@ -8,6 +8,7 @@ import {
 } from "@/lib/presentation/slide-edit";
 import { db } from "@/server/db";
 import { savePresentationVersion } from "@/server/presentation-save";
+import { movePresentationsToTrash } from "@/server/presentation-trash";
 import { hasSlideImage } from "@/server/slide-image-storage";
 import {
   getSlidesToken,
@@ -170,5 +171,41 @@ export async function PATCH(request: Request, { params }: Context) {
     });
   } catch (error) {
     return failure(error);
+  }
+}
+
+export async function DELETE(request: Request, { params }: Context) {
+  try {
+    const user = await authorize(request);
+    if (user instanceof Response) return user;
+    const { id } = await params;
+    const { count, trashExpiresAt } = await movePresentationsToTrash(user.id, [
+      id,
+    ]);
+    if (count > 0) return json({ presentationId: id, trashExpiresAt });
+
+    const trashed = await db.baseDocument.findFirst({
+      where: {
+        id,
+        userId: user.id,
+        type: "PRESENTATION",
+        trashExpiresAt: { gt: new Date() },
+      },
+      select: { trashExpiresAt: true },
+    });
+    if (trashed) return json({ presentationId: id, ...trashed });
+    return json(
+      { code: "NOT_FOUND", message: "No owned presentation with that ID." },
+      404,
+    );
+  } catch (error) {
+    console.error(
+      "Slides trash failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return json(
+      { code: "TRASH_FAILED", message: "Failed to move presentation to Trash." },
+      500,
+    );
   }
 }
