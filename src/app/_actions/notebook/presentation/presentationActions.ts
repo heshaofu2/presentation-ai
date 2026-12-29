@@ -1,5 +1,6 @@
 "use server";
 
+import { withoutComponentComments } from "@/lib/presentation/component-comments";
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { type PresentationCustomization } from "@/lib/presentation/customization";
 import { auth } from "@/server/auth";
@@ -215,10 +216,14 @@ export async function getPresentation(id: string) {
       notFound();
     }
 
+    const canEdit = presentation.userId === session?.user.id;
+    if (!canEdit && presentation.presentation) {
+      presentation.presentation.content = withoutComponentComments(presentation.presentation.content);
+    }
     return {
       success: true,
       presentation,
-      canEdit: presentation.userId === session?.user.id,
+      canEdit,
     };
   } catch (error) {
     console.error(error);
@@ -255,6 +260,9 @@ export async function getPresentationContent(id: string) {
       };
     }
 
+    if (presentation.userId !== session?.user.id && presentation.presentation) {
+      presentation.presentation.content = withoutComponentComments(presentation.presentation.content);
+    }
     return {
       success: true,
       presentation: presentation.presentation,
@@ -298,7 +306,7 @@ export async function duplicatePresentation(id: string, newTitle?: string) {
         thumbnailUrl: original.thumbnailUrl,
         presentation: {
           create: {
-            content: original.presentation.content as unknown as InputJsonValue,
+            content: withoutComponentComments(original.presentation.content) as InputJsonValue,
             theme: original.presentation.theme,
             customization:
               (original.presentation.customization as InputJsonValue) ??

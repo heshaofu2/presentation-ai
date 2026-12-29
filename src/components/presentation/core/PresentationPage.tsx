@@ -56,7 +56,7 @@ export default function PresentationPage({
   const isPresentingLoading = usePresentationState(
     (s) => s.isPresentingLoading,
   );
-  // const activeRightPanel = usePresentationState((s) => s.activeRightPanel);
+  const commentsOpen = usePresentationState((s) => s.activeRightPanel === "comments");
   const wantsToRecord = usePresentationRecordingState((s) => s.wantsToRecord);
   // Load presentation data
   const { isLoading, currentThemeData } = usePresentationData(id, readOnly);
@@ -226,6 +226,7 @@ export default function PresentationPage({
               className={cn(
                 "presentation-slides flex w-full min-w-0 overflow-x-hidden overflow-y-auto",
                 isPresenting && "fixed inset-0 pb-0",
+                showEditPanels && commentsOpen && "max-md:pb-[48dvh]",
               )}
             >
               <div className="mx-auto flex min-w-0 flex-1 flex-col space-y-8 px-3 pt-8 sm:px-0 sm:pt-16 lg:max-w-[95%] xl:max-w-[90%]">

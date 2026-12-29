@@ -1,0 +1,18 @@
+:hover > .anchor > button,
+.anchor > button:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .anchor {
+    scroll-margin-bottom: 48dvh;
+  }
+}
+
+@media (hover: none) {
+  .anchor > button {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}

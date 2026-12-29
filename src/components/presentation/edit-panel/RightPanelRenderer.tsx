@@ -9,6 +9,7 @@ import {
   Edit3,
   ImageIcon,
   Link as LinkIcon,
+  MessageSquare,
   Sparkles,
   X,
 } from "lucide-react";
@@ -18,11 +19,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconPickerPanel } from "@/components/ui/icon-picker";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 import {
   usePresentationState,
   type RightPanelType,
 } from "@/states/presentation-state";
 import { PresentationAgentPanel } from "../agent/PresentationAgentPanel";
+import { CommentsPanel } from "../comments/CommentsPanel";
 import { GlobalSettings } from "../controls/global-settings/GlobalSettings";
 import { LayoutEditorPanel } from "../floating-toolbar/LayoutPreviewSheet";
 import { FLOATING_TOOLBAR_IGNORE_CLASS } from "../floating-toolbar/toolbar-interaction";
@@ -75,6 +78,10 @@ function PanelHeader({
 }) {
   const t = useTranslations("editor");
 const PANEL_INFO = {
+  comments: {
+    title: t("allComments"),
+    icon: <MessageSquare className="size-4 text-primary" />,
+  },
   basicBlocks: {
     title: t("text"),
     icon: <CaseSensitive className="size-4 text-primary" />,
@@ -139,6 +146,8 @@ function PanelContent({
   panel: RightPanelType;
 }) {
   switch (panel) {
+    case "comments":
+      return <CommentsPanel />;
     case "basicBlocks":
       return <BasicBlocksPanel isLoaded={isLoaded} />;
     case "elements":
@@ -307,11 +316,19 @@ export function RightPanelRenderer() {
             duration: RIGHT_PANEL_ANIMATION_DURATION_MS / 1000,
             ease: "easeInOut",
           }}
-          className="h-full shrink-0 overflow-hidden"
+          className={cn(
+            "h-full shrink-0 overflow-hidden",
+            activeRightPanel === "comments" &&
+              "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:h-[48dvh] max-md:w-full! max-md:border-t",
+          )}
         >
           <div
             ref={panelRef}
-            className={`${FLOATING_TOOLBAR_IGNORE_CLASS} flex h-full w-104 shrink-0 flex-col border-l bg-background`}
+            className={cn(
+              FLOATING_TOOLBAR_IGNORE_CLASS,
+              "flex h-full w-104 shrink-0 flex-col border-l bg-background",
+              activeRightPanel === "comments" && "max-md:w-full",
+            )}
           >
             {!isSelfContained && (
               <PanelHeader panel={activeRightPanel} onClose={handleClose} />

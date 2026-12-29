@@ -1,3 +1,4 @@
+import { pruneComponentComments, type CommentTarget } from "@/lib/presentation/component-comments";
 import { createContext, useContext } from "react";
 import { create, createStore, useStore, type StateCreator, type StoreApi } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -71,6 +72,7 @@ export type ImageEditorMode =
 export type PresentationStockImageProvider = "unsplash" | "pixabay" | "google";
 
 export type RightPanelType =
+  | "comments"
   | "basicBlocks"
   | "elements"
   | "charts"
@@ -352,6 +354,8 @@ interface PresentationState {
   togglePresentationSelection: (id: string) => void;
 
   // Unified right panel state (replaces isAgentOpen, isGlobalSettingsOpen)
+  commentTarget: CommentTarget | null;
+  openComments: (target?: CommentTarget) => void;
   activeRightPanel: RightPanelType;
   setActiveRightPanel: (panel: RightPanelType) => void;
   iconPickerCurrentIcon: string;
@@ -746,17 +750,32 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
         pushHistorySnapshot(type, undefined, "full", previousSlides);
       },
       updateSlide: (slideId, updates, type) => {
+        const previousSlides = get().slides;
         const normalizedUpdates = normalizeSlideUpdates(updates);
 
         set((state) => ({
           slides: state.slides.map((slide) =>
-            slide.id === slideId ? { ...slide, ...normalizedUpdates } : slide,
+            slide.id === slideId
+              ? pruneComponentComments({ ...slide, ...normalizedUpdates })
+              : slide,
           ),
         }));
 
-        pushHistorySnapshot(type, slideId, "slide");
+        // Comment actions must undo independently of typing and edits on other slides.
+        if ("componentComments" in updates) {
+          pushHistorySnapshot(type, undefined, "full", previousSlides);
+        } else {
+          pushHistorySnapshot(type, slideId, "slide");
+        }
       },
       setPageBackground: (pageBackground) => set({ pageBackground }),
+
+      commentTarget: null,
+      openComments: (target) => set({
+        activeRightPanel: "comments",
+        commentTarget: target ?? null,
+        ...(target && { currentSlideId: target.slideId }),
+      }),
 
       // Unified right panel state
       activeRightPanel: null,
@@ -1335,6 +1354,7 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
 
           // Reset UI state
           activeRightPanel: null,
+          commentTarget: null,
           iconPickerCurrentIcon: "",
           iconPickerSelectIcon: null,
           iconPickerRemoveIcon: null,

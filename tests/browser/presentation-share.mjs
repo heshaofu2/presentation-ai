@@ -74,6 +74,9 @@ try {
         slides: [
           {
             id: "wide",
+            componentComments: [
+              { id: "note", nodeId: null, text: "private-comment-fixture", createdAt: 1 },
+            ],
             layoutType: "right",
             aspectRatio: { type: "ratio", value: "16:9" },
             rootImage: {
@@ -191,7 +194,7 @@ try {
   assert.match(response.headers()["x-robots-tag"], /noindex/);
   assert.doesNotMatch(
     await response.text(),
-    /private-(prompt|search|tool|chunk|outline)-fixture/,
+    /private-(prompt|search|tool|chunk|outline|comment)-fixture/,
   );
   await awaitFrame(page, "wide");
   await page.waitForFunction(

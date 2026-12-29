@@ -8,6 +8,7 @@ import StaticPresentationEditor from "@/components/notebook/presentation/editor/
 import { SlideWrapper } from "@/components/presentation/slides/SlideWrapper";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
+import { SlideCommentContext } from "../comments/ComponentComment";
 
 interface SlideItemProps {
   slideId: string;
@@ -61,18 +62,22 @@ export const SlideItem = React.memo(function SlideItem({
                 id={slide.id}
               />
             ) : (
-              <PresentationEditor
-                initialContent={slide}
-                className={cn(
-                  "min-h-75 rounded-md border",
-                  !isPresenting &&
-                    slide.id === currentSlideId &&
-                    "border-primary ring-2! ring-primary",
-                )}
-                id={slide.id}
-                isGenerating={isGeneratingPresentation}
-                readOnly={isReadOnly || isPresenting}
-              />
+              <SlideCommentContext.Provider
+                value={isReadOnly || isPresenting ? null : slide}
+              >
+                <PresentationEditor
+                  initialContent={slide}
+                  className={cn(
+                    "min-h-75 rounded-md border",
+                    !isPresenting &&
+                      slide.id === currentSlideId &&
+                      "border-primary ring-2! ring-primary",
+                  )}
+                  id={slide.id}
+                  isGenerating={isGeneratingPresentation}
+                  readOnly={isReadOnly || isPresenting}
+                />
+              </SlideCommentContext.Provider>
             )}
           </div>
         </SlideWrapper>

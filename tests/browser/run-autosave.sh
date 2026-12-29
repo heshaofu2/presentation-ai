@@ -31,7 +31,7 @@ node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,14) n;
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,15) n;
 INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
   THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
   WHEN id='test-11' THEN '{"slides":[
@@ -60,6 +60,11 @@ INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9
     {"type":"quote","variant":"sidequote-icon","author":"Author name","children":[{"text":"With icon"}]},
     {"type":"quote","variant":"large","author":"Original","children":[{"text":"Large quote"}]}
   ]}]}'
+  WHEN id='test-15' THEN '{"slides":[
+    {"id":"first","content":[{"id":"p","type":"p","children":[{"text":"First paragraph"}]}]},
+    {"id":"middle","content":[{"id":"g","type":"column_group","children":[{"id":"c","type":"column","children":[{"id":"p","type":"p","children":[{"text":"Nested paragraph"}]}]},{"id":"d","type":"column","children":[{"id":"q","type":"p","children":[{"text":"Another column"}]}]}]}]},
+    {"id":"last","content":[{"id":"p","type":"p","children":[{"text":"Last paragraph"}]}]}
+  ]}'
   ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
 END)::jsonb, '{}' FROM "BaseDocument";
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")

@@ -1,3 +1,4 @@
+import { pruneComponentComments } from "@/lib/presentation/component-comments";
 import { nanoid } from "nanoid";
 import {
   type Descendant,
@@ -284,14 +285,14 @@ function normalizePresentationSlide(slide: unknown): PlateSlide {
 
   const id = typeof slide.id === "string" && slide.id ? slide.id : nanoid();
 
-  return {
+  return pruneComponentComments({
     ...slide,
     ...(isRecord(slide.rootImage) && typeof slide.rootImage.query !== "string"
       ? { rootImage: { ...slide.rootImage, query: "" } }
       : {}),
     id,
     content: normalizePresentationValue(slide.content) as PlateSlide["content"],
-  } as PlateSlide;
+  } as PlateSlide);
 }
 
 export function normalizePresentationSlides(slides: unknown): PlateSlide[] {

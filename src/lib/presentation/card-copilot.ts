@@ -16,6 +16,7 @@ import {
   type CardSelection,
   type ChatMessage,
 } from "./copilot-contract";
+import { withoutSlideComments } from "./component-comments";
 import { widthsAfterColumnDelete } from "./table-column-widths";
 
 export class CardEditError extends Error {
@@ -60,11 +61,11 @@ export function prepareTurn(
       id: slide.id,
       content: slide.id === card.id ? "" : serializeSlideToXml(slide),
     })),
-    card,
+    card: withoutSlideComments(card),
     selection,
     history,
     prompt,
-    original,
+    original: original && withoutSlideComments(original),
   };
 }
 

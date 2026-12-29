@@ -1,5 +1,5 @@
 import { type DragItemNode, type ElementDragItemNode } from "@platejs/dnd";
-import { ElementApi, PathApi, type NodeEntry, type TElement } from "platejs";
+import { ElementApi, NodeApi, PathApi, type NodeEntry, type TElement } from "platejs";
 import { type PlateEditor } from "platejs/react";
 
 import { usePresentationState } from "@/states/presentation-state";
@@ -60,6 +60,7 @@ export function finishSlideDrop(
   item: ElementDragItemNode,
   targetId: string,
   updates: Partial<PlateSlide>,
+  idMap = new Map<string | null, string | null>(),
 ) {
   const { slides, setSlides, updateSlide } = usePresentationState.getState();
   if (!slides.some((slide) => slide.id === targetId)) return;
@@ -76,10 +77,20 @@ export function finishSlideDrop(
   if (item.isRootImage) {
     if (!original.rootImage) return;
     usePresentationState.getState().clearRootImageGeneration(source.id);
+    if (updates.rootImage) idMap.set(null, null);
     sourceUpdate = { rootImage: undefined };
   } else {
     const entries = getSourceEntries(item);
     if (!entries.length || (updates.rootImage && entries.length !== 1)) return;
+    if (updates.rootImage) idMap.set(entries[0]![0].id as string, null);
+    if (updates.isImageSlide === false) {
+      // An image-only slide accepts the original nodes without cloning.
+      for (const [node] of entries) {
+        for (const [child] of NodeApi.elements(node)) {
+          if (typeof child.id === "string") idMap.set(child.id, child.id);
+        }
+      }
+    }
     source.tf.withoutNormalizing(() => {
       for (const [, path] of entries.reverse()) {
         source.tf.removeNodes({ at: path });
@@ -88,11 +99,25 @@ export function finishSlideDrop(
     sourceUpdate = { content: source.children as PlateSlide["content"] };
   }
 
+  const movedComments = original.componentComments?.flatMap((comment) => {
+    const nodeId = idMap.get(comment.nodeId);
+    return nodeId === undefined ? [] : [{ ...comment, nodeId }];
+  });
+
   setSlides(
     slides.map((slide) => {
       const next =
         slide.id === source.id ? { ...slide, ...sourceUpdate } : slide;
-      return slide.id === targetId ? { ...next, ...updates } : next;
+      if (slide.id !== targetId) return next;
+      if (!movedComments?.length) return { ...next, ...updates };
+      const retained = (slide.componentComments ?? []).filter(
+        (comment) => slide.id !== source.id || !idMap.has(comment.nodeId),
+      );
+      return {
+        ...next,
+        ...updates,
+        componentComments: [...retained, ...movedComments],
+      };
     }),
   );
 }

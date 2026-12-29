@@ -183,8 +183,9 @@ export const applyDropPathResult = (
   ) {
     return;
   }
+  const idMap = new Map<string | null, string | null>();
   const elements = getSourceElements(dragItem).map((node) =>
-    cloneElementWithFreshIds(node, undefined, false),
+    cloneElementWithFreshIds(node, undefined, false, idMap),
   );
   if (!elements.length) return;
   applyNodeDrop(editor, dragItem, result, elements);
@@ -197,9 +198,13 @@ export const applyDropPathResult = (
   ) {
     return;
   }
-  finishSlideDrop(dragItem, editor.id, {
-    content: editor.children as PlateSlide["content"],
-  });
+  if (dragItem.isRootImage) idMap.set(null, elements[0]!.id as string);
+  finishSlideDrop(
+    dragItem,
+    editor.id,
+    { content: editor.children as PlateSlide["content"] },
+    idMap,
+  );
 };
 
 function applyNodeDrop(

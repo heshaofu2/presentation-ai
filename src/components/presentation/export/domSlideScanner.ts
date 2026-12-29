@@ -151,6 +151,7 @@ async function captureRootImageForExport(
 
     return await toPng(rootImageContainer as HTMLElement, {
       backgroundColor: "transparent",
+      filter: (node) => !node.hasAttribute?.("data-comment-anchor"),
       cacheBust: true,
       quality: 1,
       pixelRatio: getOptimalPixelRatio(),

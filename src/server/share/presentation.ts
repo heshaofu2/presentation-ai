@@ -1,6 +1,7 @@
 import "server-only";
 
 import { normalizePresentationSlides } from "@/components/notebook/presentation/utils/normalizePresentationSlate";
+import { withoutSlideComments } from "@/lib/presentation/component-comments";
 import { nanoid } from "nanoid";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
@@ -91,7 +92,7 @@ export async function getSharedPresentation(
   const slides = normalizePresentationSlides(content?.slides).map((slide) => {
     const id = seen.has(slide.id) ? nanoid() : slide.id;
     seen.add(id);
-    return id === slide.id ? slide : { ...slide, id };
+    return { ...withoutSlideComments(slide), id };
   });
   return {
     title,
