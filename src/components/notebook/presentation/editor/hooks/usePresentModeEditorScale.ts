@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 
 import { getSlideBaseWidth } from "@/config/slideFormats";
-import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
+import {
+  DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO,
+  isFluidPresentation,
+} from "@/lib/presentation/aspect-ratio";
 import { type PlateSlide } from "../../utils/parser";
 
 const MAX_FIT_OVERFLOW_RATIO = 4;
@@ -45,13 +48,16 @@ function getViewportHeight() {
 function getRegionHeightBudget(
   regionElement: HTMLElement,
   rootElement: HTMLElement | null,
+  fitWidth: boolean,
 ) {
   const slideRoot =
     rootElement ??
     regionElement.closest<HTMLElement>('[data-slide-content="true"]');
 
+  // Fluid slides grow with their content, so their own height cannot
+  // determine whether scrolling is needed.
   const rootHeight =
-    slideRoot && slideRoot.clientHeight > 0
+    !fitWidth && slideRoot && slideRoot.clientHeight > 0
       ? slideRoot.clientHeight
       : getViewportHeight();
 
@@ -117,6 +123,10 @@ export function usePresentModeEditorScale({
   });
   const [isScrollMode, setIsScrollMode] = useState(false);
 
+  const fitWidth = isFluidPresentation(
+    initialContent?.formatCategory,
+    initialContent?.aspectRatio,
+  );
   const logicalSlideWidth = useMemo(
     () => getLogicalSlideWidth(initialContent),
     [initialContent],
@@ -147,7 +157,7 @@ export function usePresentModeEditorScale({
       const nextMeasurements: PresentModeMeasurements = {
         regionWidth: Math.round(regionElement.clientWidth),
         regionHeight: Math.round(
-          getRegionHeightBudget(regionElement, rootElement),
+          getRegionHeightBudget(regionElement, rootElement, fitWidth),
         ),
         rootWidth: Math.round(rootElement?.clientWidth ?? window.innerWidth),
         contentHeight: Math.round(editorElement.scrollHeight),
@@ -193,7 +203,7 @@ export function usePresentModeEditorScale({
       window.removeEventListener("resize", scheduleMeasurement);
       window.visualViewport?.removeEventListener("resize", scheduleMeasurement);
     };
-  }, [editorRef, isPresenting, regionRef]);
+  }, [editorRef, fitWidth, isPresenting, regionRef]);
 
   const overflowRatio = useMemo(() => {
     const { regionHeight, rootWidth, contentHeight } = measurements;
@@ -216,7 +226,7 @@ export function usePresentModeEditorScale({
   }, [isPresenting, logicalSlideWidth, measurements]);
 
   useEffect(() => {
-    if (!isPresenting) {
+    if (!isPresenting || fitWidth) {
       setIsScrollMode(false);
       return;
     }
@@ -227,7 +237,7 @@ export function usePresentModeEditorScale({
       }
       return overflowRatio > MAX_FIT_OVERFLOW_RATIO;
     });
-  }, [isPresenting, overflowRatio]);
+  }, [fitWidth, isPresenting, overflowRatio]);
 
   return useMemo(() => {
     const { regionWidth, regionHeight, rootWidth, contentHeight } =
@@ -255,14 +265,12 @@ export function usePresentModeEditorScale({
       MIN_PRESENT_SCALE,
     );
     const logicalWidth = regionWidth / baseScale;
-    const visualHeightAtBaseScale = contentHeight * baseScale;
-    const shouldFitOverflow = overflowRatio > 1 && !isScrollMode;
-    const shouldScroll = isScrollMode;
-    const fitScale = shouldFitOverflow
-      ? regionHeight / Math.max(visualHeightAtBaseScale, 1)
+    const shouldScroll = fitWidth ? overflowRatio > 1 : isScrollMode;
+    const fitScale = fitWidth
+      ? 1
       : shouldScroll
         ? Math.min(1, SCROLL_MODE_TARGET_OVERFLOW_RATIO / overflowRatio)
-        : 1;
+        : 1 / Math.max(1, overflowRatio);
     const contentScale = baseScale * fitScale;
     const scaledContentHeight = contentHeight * contentScale;
     const visualContentWidth = logicalWidth * contentScale;
@@ -283,6 +291,7 @@ export function usePresentModeEditorScale({
       leftOffset,
     };
   }, [
+    fitWidth,
     initialContent?.alignment,
     isPresenting,
     isScrollMode,

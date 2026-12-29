@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 
 import { chromium } from "playwright-core";
 import { checkEmbedSelection } from "./embed-selection.mjs";
+import { checkPresentSizing } from "./present-sizing.mjs";
 import { checkThumbnailFollow } from "./thumbnail-follow.mjs";
 const db = process.env.AUTOSAVE_TEST_DB;
 const origin = process.env.AUTOSAVE_TEST_ORIGIN;
@@ -69,6 +70,9 @@ try {
     await p.keyboard.press(endOfLine);
     await p.keyboard.insertText(text);
   };
+
+  await checkPresentSizing(open, query, until);
+  console.log("PASS fluid presentation scrolling and fixed slide scaling");
 
   const embeds = await ctx.newPage();
   const mockEmbed = (route) =>

@@ -29,7 +29,6 @@ export function FormatsSection() {
       return [
         { value: "fluid", label: t("default"), sub: t("fluid"), icon: "monitor" },
         { value: "16:9", label: t("traditional"), sub: "16:9", icon: "monitor" },
-        { value: "tall", label: t("tall"), sub: "85vh", icon: "smartphone" },
       ];
     }
     if (currentFormatCategory === "webpage") {
@@ -76,7 +75,6 @@ export function FormatsSection() {
       return "A4";
     }
     if (currentAspectRatio.type === "fluid") return "fluid";
-    if (currentAspectRatio.type === "tall") return "tall";
     if (currentAspectRatio.type === "preset")
       return currentAspectRatio.value ?? "A4";
     if (currentAspectRatio.type === "ratio")
@@ -141,7 +139,14 @@ export function FormatsSection() {
       </div>
 
       <div className="space-y-2">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4",
+            currentFormatCategory === "presentation"
+              ? "sm:grid-cols-2"
+              : "sm:grid-cols-3",
+          )}
+        >
           {aspectOptions.map((o) => {
             const active = currentAspectValue === o.value;
             let Icon;
@@ -154,11 +159,8 @@ export function FormatsSection() {
             }
 
             const onSelect = () => {
-              // "fluid" and "tall" aspect ratio
               if (o.value === "fluid") {
                 updateAllSlides({ aspectRatio: { type: "fluid" } });
-              } else if (o.value === "tall") {
-                updateAllSlides({ aspectRatio: { type: "tall" } });
               } else if (o.value === "A4" || o.value === "Letter") {
                 updateAllSlides({
                   aspectRatio: { type: "preset", value: o.value },

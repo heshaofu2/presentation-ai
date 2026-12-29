@@ -5,6 +5,7 @@ import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
+import { isFluidPresentation } from "@/lib/presentation/aspect-ratio";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 
@@ -42,10 +43,6 @@ function isPortraitRatio(value?: string): boolean {
 
 function isPhoneFormattedSlide(slide?: PlateSlide): boolean {
   if (!slide) return false;
-
-  if (slide.aspectRatio?.type === "tall") {
-    return true;
-  }
 
   if (slide.aspectRatio?.type === "ratio") {
     return isPortraitRatio(slide.aspectRatio.value);
@@ -154,33 +151,52 @@ export function PresentModePhoneOverlay({
     navigateFromTap(event, deltaX, deltaY);
   };
 
-  return createPortal(
+  // Keep vertical touch gestures inside the scrollable slide.
+  const slideRoot =
+    currentSlide &&
+    isFluidPresentation(currentSlide.formatCategory, currentSlide.aspectRatio)
+      ? document.getElementById(`presentation-root-${currentSlide.id}`)
+      : null;
+
+  return (
     <>
-      {/* Top area to toggle header */}
-      <button
-        type="button"
-        className="pointer-events-auto fixed inset-x-0 top-0 z-999 h-20"
-        onClick={() => setShouldShowExitHeader(true)}
-        aria-label={canExit ? t("showPresentationExitControls") : t("showPresentationTitle")}
-      />
-      {/* Navigator area */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-2 top-20 z-1000">
+      {createPortal(
+        <button
+          type="button"
+          className="pointer-events-auto fixed inset-x-0 top-0 z-999 h-20"
+          onClick={() => setShouldShowExitHeader(true)}
+          aria-label={
+            canExit
+              ? t("showPresentationExitControls")
+              : t("showPresentationTitle")
+          }
+        />,
+        document.body,
+      )}
+      {createPortal(
         <div
           className={cn(
-            "pointer-events-auto absolute inset-0 z-2147483646 select-none",
-            "touch-pan-y",
+            "pointer-events-none inset-x-0 bottom-2 top-20 z-1000",
+            slideRoot ? "absolute" : "fixed",
           )}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerCancel}
-          aria-label={t("phonePresentationNavigationOverlay")}
-          role="application"
         >
-          <div className="absolute inset-y-0 left-0 w-1/2" />
-          <div className="absolute inset-y-0 right-0 w-1/2" />
-        </div>
-      </div>
-    </>,
-    document.body,
+          <div
+            className={cn(
+              "pointer-events-auto absolute inset-0 z-2147483646 select-none",
+              "touch-pan-y",
+            )}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            aria-label={t("phonePresentationNavigationOverlay")}
+            role="application"
+          >
+            <div className="absolute inset-y-0 left-0 w-1/2" />
+            <div className="absolute inset-y-0 right-0 w-1/2" />
+          </div>
+        </div>,
+        slideRoot ?? document.body,
+      )}
+    </>
   );
 }
