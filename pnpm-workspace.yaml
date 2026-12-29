@@ -17,6 +17,7 @@ peerDependencyRules:
 allowBuilds:
   "@alicloud/openapi-core": false
   "@openrouter/sdk": true
+  "@parcel/watcher": false
   "@prisma/client": true
   "@prisma/engines": true
   "@swc/core": true

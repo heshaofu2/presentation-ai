@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Loader2, Play, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 
 export function PresentButton() {
+  const t = useTranslations("editor");
   const [isPreparingPresentMode, setIsPreparingPresentMode] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const { saveImmediately } = useDebouncedSave();
@@ -43,6 +45,7 @@ export function PresentButton() {
 
   return (
     <Button
+      data-leaves-editor=""
       type="button"
       size="sm"
       className={cn(
@@ -81,7 +84,7 @@ export function PresentButton() {
       disabled={isDisabled}
     >
       <span className="sr-only" translate="no">
-        {isPresenting ? "Exit" : "Present"}
+        {isPresenting ? t("exit") : t("present")}
       </span>
       {isLoading ? (
         <>
@@ -90,21 +93,21 @@ export function PresentButton() {
             aria-hidden="true"
           />
           <span className="hidden sm:inline" translate="no">
-            {isPresenting ? "Exiting" : "Presenting"}
+            {isPresenting ? t("exiting") : t("presenting")}
           </span>
         </>
       ) : isPresenting ? (
         <>
           <X className="h-5 w-5 sm:mr-1 sm:h-4 sm:w-4" aria-hidden="true" />
           <span className="hidden sm:inline" translate="no">
-            Exit
+            {t("exit")}
           </span>
         </>
       ) : (
         <>
           <Play className="h-5 w-5 sm:mr-1 sm:h-4 sm:w-4" aria-hidden="true" />
           <span className="hidden sm:inline" translate="no">
-            Present
+            {t("present")}
           </span>
         </>
       )}

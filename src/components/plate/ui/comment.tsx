@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { getCommentKey, getDraftCommentKey } from "@platejs/comment";
 import { CommentPlugin, useCommentId } from "@platejs/comment/react";
 import {
@@ -73,6 +74,7 @@ export function Comment(props: {
   showDocumentContent?: boolean;
   onEditorClick?: () => void;
 }) {
+  const t = useTranslations("format");
   const {
     comment,
     discussionLength,
@@ -214,7 +216,7 @@ export function Comment(props: {
 
         <span className="text-[11px] leading-none text-muted-foreground/60">
           {formatCommentDate(new Date(comment.createdAt))}
-          {comment.isEdited && <span className="ml-1 italic">(edited)</span>}
+          {comment.isEdited && <span className="ml-1 italic">{t("edited")}</span>}
         </span>
 
         {/* Hover actions */}
@@ -224,7 +226,7 @@ export function Comment(props: {
               <button
                 className="flex size-6 items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:bg-accent hover:text-emerald-500"
                 onClick={onResolveComment}
-                title="Resolve"
+                title={t("resolve")}
                 type="button"
               >
                 <CheckIcon className="size-3.5" />
@@ -320,6 +322,7 @@ function CommentMoreDropdown(props: {
   onCloseAutoFocus?: () => void;
   onRemoveComment?: () => void;
 }) {
+  const t = useTranslations("format");
   const {
     comment,
     dropdownOpen,
@@ -335,7 +338,7 @@ function CommentMoreDropdown(props: {
 
   const onDeleteComment = React.useCallback(() => {
     if (!comment.id)
-      return alert("You are operating too quickly, please try again later.");
+      return alert(t("youAreOperatingTooQuicklyPleaseTryAgain"));
 
     const updatedDiscussions = editor
       .getOption(discussionPlugin, "discussions")
@@ -368,7 +371,7 @@ function CommentMoreDropdown(props: {
     selectedEditCommentRef.current = true;
 
     if (!comment.id)
-      return alert("You are operating too quickly, please try again later.");
+      return alert(t("youAreOperatingTooQuicklyPleaseTryAgain"));
 
     setEditingId(comment.id);
   }, [comment.id, setEditingId]);
@@ -398,14 +401,14 @@ function CommentMoreDropdown(props: {
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onEditComment}>
             <PencilIcon className="size-3.5" />
-            Edit
+            {t("edit")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
             onClick={onDeleteComment}
           >
             <TrashIcon className="size-3.5" />
-            Delete
+            {t("delete2")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -443,6 +446,7 @@ export function CommentCreateForm({
   focusOnMount?: boolean;
   variant?: "inline" | "popover";
 }) {
+  const t = useTranslations("format");
   const discussions = usePluginOption(discussionPlugin, "discussions");
 
   const editor = useEditorRef();
@@ -585,7 +589,7 @@ export function CommentCreateForm({
       {variant === "popover" && (
         <div className="space-y-2.5">
           <div className="text-[11px] font-semibold tracking-widest text-muted-foreground/70 uppercase">
-            Add comment
+            {t("addComment")}
           </div>
         </div>
       )}
@@ -634,7 +638,7 @@ export function CommentCreateForm({
                   }
                 }}
                 placeholder={
-                  variant === "popover" ? "Write a comment..." : "Reply..."
+                  variant === "popover" ? t("writeAComment") : t("reply")
                 }
                 autoComplete="off"
                 autoFocus={autoFocus}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   AIChatPlugin,
   AIPlugin,
@@ -61,12 +63,14 @@ type EditorChatState =
   | "selectionSuggestion";
 
 type AIMenuItemSelectArgs = {
+  translate: (key: string) => string;
   aiEditor: SlateEditor | null;
   editor: PlateEditor;
   input: string;
 };
 
 export function AIMenu() {
+  const t = useTranslations("format");
   const { api, editor } = useEditorPlugin(AIChatPlugin);
   const open = usePluginOption(AIChatPlugin, "open");
   const mode = usePluginOption(AIChatPlugin, "mode");
@@ -259,7 +263,7 @@ export function AIMenu() {
                 }
               }}
               onValueChange={setInput}
-              placeholder="Ask AI anything..."
+              placeholder={t("askAIAnything")}
               data-plate-focus
               autoFocus
             />
@@ -291,7 +295,7 @@ const aiChatItems = {
     icon: <Check />,
     label: "Accept",
     value: "accept",
-    onSelect: ({ aiEditor, editor }: AIMenuItemSelectArgs) => {
+    onSelect: ({ aiEditor, editor, translate }: AIMenuItemSelectArgs) => {
       const { chatNodes, chatSelection, mode, toolName } =
         editor.getOptions(AIChatPlugin);
 
@@ -301,14 +305,14 @@ const aiChatItems = {
           const current = editor.api.fragment(chatSelection);
           if (JSON.stringify(current) !== JSON.stringify(chatNodes)) {
             toast.error(
-              "The selection changed. Select the text and try again.",
+              translate("selectionChanged"),
             );
             editor.getApi(AIChatPlugin).aiChat.hide();
             return;
           }
           if (!replaceAiTextSelection(editor, chatSelection, aiEditor)) {
             toast.error(
-              "The suggestion changed the selection’s paragraph structure. Try again.",
+              translate("structureChanged"),
             );
             return;
           }
@@ -606,6 +610,8 @@ const AIMenuItems = ({
   setInput: (value: string) => void;
   setValue: (value: string) => void;
 }) => {
+  const optionLabel = useOptionLabel();
+  const translate = useTranslations("format");
   const editor = useEditorRef();
   const { error, messages } = usePluginOption(AIChatPlugin, "chat");
   const mode = usePluginOption(AIChatPlugin, "mode");
@@ -653,6 +659,7 @@ const AIMenuItems = ({
                 value={menuItem.value}
                 onSelect={() => {
                   menuItem.onSelect?.({
+                    translate,
                     aiEditor,
                     editor,
                     input,
@@ -661,7 +668,7 @@ const AIMenuItems = ({
                 }}
               >
                 {menuItem.icon}
-                <span>{menuItem.label}</span>
+                <span>{optionLabel(menuItem.label)}</span>
               </CommandItem>
             ))}
         </CommandGroup>
@@ -671,6 +678,7 @@ const AIMenuItems = ({
 };
 
 export function AILoadingBar() {
+  const t = useTranslations("format");
   const toolName = usePluginOption(AIChatPlugin, "toolName");
   const chat = usePluginOption(AIChatPlugin, "chat");
   const mode = usePluginOption(AIChatPlugin, "mode");
@@ -705,7 +713,7 @@ export function AILoadingBar() {
         onClick={() => api.aiChat.stop()}
       >
         <PauseIcon className="size-4" />
-        Stop
+        {t("stop")}
         <kbd className="ml-1 rounded bg-border px-1 font-mono text-[10px] text-muted-foreground shadow-xs">
           Esc
         </kbd>

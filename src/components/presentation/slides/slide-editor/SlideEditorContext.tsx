@@ -1,7 +1,15 @@
 "use client";
 
+import { readCardSelection } from "@/components/presentation/agent/card-selection";
+import { useEditorRef } from "platejs/react";
 import type React from "react";
-import { createContext, useCallback, useContext, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 
 import { type LayoutType } from "@/components/notebook/presentation/utils/parser";
 import { type CardEditRequest } from "@/lib/presentation/card-edit-contract";
@@ -29,7 +37,6 @@ interface SlideEditorContextValue {
   // Callbacks
   onDuplicate?: () => void;
   onDelete?: () => void;
-  dragListeners?: React.HTMLAttributes<HTMLElement>;
 
   // Derived state
   currentSlide:
@@ -51,7 +58,7 @@ interface SlideEditorContextValue {
     operation?: CardEditRequest["operation"],
   ) => void;
   handleAiSubmit: () => void;
-  handleAiKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  captureSelection: () => void;
 }
 
 const SlideEditorContext = createContext<SlideEditorContextValue | null>(null);
@@ -68,7 +75,6 @@ export function useSlideEditorContext() {
 
 interface SlideEditorProviderProps {
   slideId: string;
-  dragListeners?: React.HTMLAttributes<HTMLElement>;
   onDuplicate?: () => void;
   onDelete?: () => void;
   children: React.ReactNode;
@@ -76,7 +82,6 @@ interface SlideEditorProviderProps {
 
 export function SlideEditorProvider({
   slideId,
-  dragListeners,
   onDuplicate,
   onDelete,
   children,
@@ -157,6 +162,12 @@ export function SlideEditorProvider({
     [updateSlide],
   );
 
+  const editor = useEditorRef(slideId);
+  const selection = useRef<CardEditRequest["selection"]>(null);
+  const captureSelection = () => {
+    selection.current = readCardSelection(editor);
+  };
+
   const handleMagicPrompt = useCallback(
     (prompt: string, operation: CardEditRequest["operation"] = "rewrite") => {
       const trimmedPrompt = prompt.trim();
@@ -168,6 +179,7 @@ export function SlideEditorProvider({
         slideId,
         prompt: trimmedPrompt,
         operation,
+        selection: selection.current,
       });
       setActiveRightPanel("agent");
     },
@@ -178,19 +190,9 @@ export function SlideEditorProvider({
     const trimmedInput = aiInput.trim();
     if (!trimmedInput) return;
 
-    handleMagicPrompt(trimmedInput);
+    handleMagicPrompt(trimmedInput, "conversation");
     setAiInput("");
   }, [aiInput, handleMagicPrompt]);
-
-  const handleAiKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleAiSubmit();
-      }
-    },
-    [handleAiSubmit],
-  );
 
   const value: SlideEditorContextValue = {
     slideId,
@@ -204,7 +206,6 @@ export function SlideEditorProvider({
     setSelectedLayout,
     onDuplicate,
     onDelete,
-    dragListeners,
     currentSlide: initialSlideData.currentSlide,
     currentTheme,
     currentThemeData,
@@ -217,7 +218,7 @@ export function SlideEditorProvider({
     handleLayoutChange,
     handleMagicPrompt,
     handleAiSubmit,
-    handleAiKeyDown,
+    captureSelection,
   };
 
   return (

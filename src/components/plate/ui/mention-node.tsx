@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { getMentionOnSelectItem } from "@platejs/mention";
 import {
   IS_APPLE,
@@ -80,6 +81,7 @@ const onSelectItem = getMentionOnSelectItem();
 export function MentionInputElement(
   props: PlateElementProps<TComboboxInputElement>,
 ) {
+  const t = useTranslations("format");
   const { editor, element } = props;
   const [search, setSearch] = React.useState("");
 
@@ -97,7 +99,7 @@ export function MentionInputElement(
         </span>
 
         <InlineComboboxContent className="my-1.5">
-          <InlineComboboxEmpty>No results</InlineComboboxEmpty>
+          <InlineComboboxEmpty>{t("noResults")}</InlineComboboxEmpty>
 
           <InlineComboboxGroup>
             {MENTIONABLES.map((item) => (

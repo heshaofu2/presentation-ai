@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ export function EditableHeader({
   onChartTypeChange,
   showChartTypePicker = false,
 }: EditableHeaderProps) {
+  const t = useTranslations("editor");
   const [localValue, setLocalValue] = useState(value);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -62,14 +64,14 @@ export function EditableHeader({
         <ChartTypePicker value={chartType} onChange={onChartTypeChange} />
       )}
       <input
-        aria-label="editable header control"
+        aria-label={t("editableHeaderControl")}
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         onBlur={commitHeaderRename}
         onFocus={() => setIsEditing(true)}
         onKeyDown={handleKeyDown}
         className={`h-6 min-w-0 flex-1 border-0 bg-transparent px-1 text-xs font-semibold outline-none ${isEditing ? "bg-background ring ring-primary" : ""} truncate focus:bg-background focus:ring focus:ring-primary`}
-        placeholder="Series"
+        placeholder={t("series")}
       />
       {canRemove && (
         <button

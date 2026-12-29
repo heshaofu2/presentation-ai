@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Edit3, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ export function InfographicEmbedPlaceholder({
   className,
   onEdit,
 }: InfographicEmbedPlaceholderProps) {
+  const t = useTranslations("editor");
   return (
     <div
       className={cn(
@@ -49,10 +51,10 @@ export function InfographicEmbedPlaceholder({
 
         <div className="space-y-1.5">
           <h3 className="text-base font-semibold text-foreground">
-            Create an infographic
+            {t("createAnInfographic")}
           </h3>
           <p className="max-w-xs text-sm text-muted-foreground">
-            Generate a visual infographic and place it in this embed.
+            {t("generateAVisualInfographicAndPlaceItIn")}
           </p>
         </div>
 
@@ -64,7 +66,7 @@ export function InfographicEmbedPlaceholder({
           data-infographic-edit="true"
         >
           <Edit3 className="size-4" />
-          Edit infographic
+          {t("editInfographic")}
         </Button>
       </div>
     </div>

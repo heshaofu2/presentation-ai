@@ -13,7 +13,7 @@ const one = async (sql, params) => (await db.query(sql, params)).rows[0];
 const manage = (action, id) =>
   execFileSync(process.execPath, ["scripts/account.mjs", action, id], { encoding: "utf8" });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const context = await browser.newContext({ baseURL: origin });
+const context = await browser.newContext({ baseURL: origin, locale: "zh-CN" });
 context.setDefaultTimeout(12000);
 const page = await context.newPage();
 page.on("pageerror", (error) => console.error("Browser:", error.message.slice(0, 150)));
@@ -77,9 +77,21 @@ try {
     assert.equal((await post("sms", { phone, purpose: "login" })).error, "policy");
     assert.equal((await send("13900009999")).error, "unavailable");
     await page.goto(origin + "/auth/signin?callbackUrl=/presentation/cli");
+    assert.equal(await page.title(), "幻灯片");
+    for (const path of ["/icon.svg", "/favicon.ico"]) {
+      const href = await page.locator(`link[rel="icon"][href^="${path}"]`).getAttribute("href");
+      const icon = await api.get(href, { maxRedirects: 0 });
+      assert.equal(icon.status(), 200);
+      assert.match(icon.headers()["content-type"], /^image\//);
+    }
+    await page.locator('img[src="/icon.svg"]').waitFor();
+    await page.getByRole("heading", { name: "登录 幻灯片" }).waitFor();
     await page.getByRole("button", { name: "English" }).click();
-    await page.getByText("Sign in to Slides").waitFor();
+    await page.getByText("Sign in to 幻灯片").waitFor();
+    await page.reload();
+    await page.getByText("Sign in to 幻灯片").waitFor();
     await page.getByRole("button", { name: "中文" }).click();
+    await page.getByRole("heading", { name: "登录 幻灯片" }).waitFor();
     if (process.env.ACCOUNT_PREVIEW) {
       await page.setViewportSize({ width: 390, height: 780 });
       await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/signin.png" });
@@ -107,7 +119,7 @@ try {
     assert(user.consentAt && user.phoneVerifiedAt);
     execFileSync(process.execPath, ["scripts/release-db.mjs", "migrate"]);
     assert.equal((await session()).user.aiEnabled, false);
-    const other = await browser.newContext({ baseURL: origin });
+    const other = await browser.newContext({ baseURL: origin, locale: "zh-CN" });
     assert.equal(await verify(phone, challenge.id, code, other.request), false);
     console.log("PASS SMS sign-up, consent, redirect, migration replay, code replay denied");
 
@@ -172,8 +184,8 @@ try {
       ).status(),
       403,
     );
-    await page.getByRole("button", { name: "Issue token" }).click();
-    const token = await page.getByLabel("Slides CLI token").inputValue();
+    await page.getByRole("button", { name: "生成密钥" }).click();
+    const token = await page.getByLabel("幻灯片 CLI 密钥").inputValue();
     const xml = "<PRESENTATION><SECTION><H1>Private</H1></SECTION></PRESENTATION>";
     const headers = { Authorization: "Bearer " + token, "Idempotency-Key": "own-test" };
     const validate = async () =>
@@ -202,6 +214,23 @@ try {
       ).status(),
       404,
     );
+    // Inspect the actual outline request without calling an AI provider.
+    await page.route("**/api/presentation/outline", (route) =>
+      route.fulfill({ status: 200, body: "" }),
+    );
+    await page.goto(origin + "/presentation");
+    const language = page.getByRole("button", { name: "中文", exact: true });
+    await language.click();
+    assert.equal(await page.getByRole("menuitemradio").count(), 12);
+    await page.getByRole("menuitemradio", { name: "英语", exact: true }).click();
+    await page.getByLabel("文稿主题或内容").fill("Language test");
+    const outline = page.waitForRequest("**/api/presentation/outline");
+    await page.getByRole("button", { name: "生成大纲" }).click();
+    assert.equal((await outline).postDataJSON().messages[0].metadata.language, "en-US");
+    await page.goto(origin + "/presentation");
+    await language.waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+    console.log("PASS 12 output languages, one-off override and reset on new presentation");
     manage("ai-off", first.id);
     assert.equal((await session()).user.aiEnabled, false);
     // Keep an unacknowledged edit in this browser across two different accounts.
@@ -210,6 +239,7 @@ try {
     await page.waitForFunction(
       () => document.querySelector("#presentation-title-input")?.value === "Imported",
     );
+    await page.locator("header").getByRole("img", { name: "幻灯片" }).waitFor();
     const save = "**/api/presentation/*/save";
     await page.route(save, (route) => route.abort());
     await title.fill("PRIVATE DRAFT");
@@ -219,6 +249,12 @@ try {
     );
     await page.goto(origin + "/presentation");
     await page.unroute(save);
+    await page.getByRole("heading", { name: "让信息呈现更简单" }).waitFor();
+    await page.locator("header").getByText("幻灯片", { exact: true }).waitFor();
+    if (process.env.ACCOUNT_PREVIEW) {
+      await page.getByRole("button", { name: "打开 Imported" }).waitFor();
+      await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/dashboard.png" });
+    }
     await page.getByRole("button", { name: "新建空白文稿" }).click();
     await page.waitForURL((url) => /^\/presentation\/[^/]+$/.test(url.pathname));
     await page.locator('[contenteditable="true"]').first().waitFor();
@@ -239,6 +275,12 @@ try {
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await page.waitForURL(origin + "/presentation");
     assert.equal((await session()).user.id, "legacy");
+    await page.getByRole("heading", { name: "让信息呈现更简单" }).waitFor();
+    await page.locator("header").getByText("幻灯片", { exact: true }).waitFor();
+    if (process.env.ACCOUNT_PREVIEW) {
+      await page.getByRole("button", { name: "打开 Legacy" }).waitFor();
+      await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/dashboard-ai.png" });
+    }
     await page.getByRole("button", { name: "个人账号" }).click();
     await page.getByText("账号设置", { exact: true }).click();
     assert.equal((await page.locator("body").innerText()).includes("PRIVATE DRAFT"), false);
@@ -248,6 +290,11 @@ try {
       ),
       false,
     );
+    await page.getByRole("button", { name: "English" }).click();
+    await page.getByRole("heading", { name: "Account settings" }).waitFor();
+    await page.reload();
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    await page.getByRole("button", { name: "中文" }).click();
     await page.getByRole("button", { name: "绑定手机号" }).click();
     if (process.env.ACCOUNT_PREVIEW)
       await page.screenshot({ path: process.env.ACCOUNT_PREVIEW + "/account.png" });

@@ -1,5 +1,8 @@
 "use client";
 
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useLocale, useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
 import { ChevronDown, GripVertical } from "lucide-react";
 import { useEditorRef } from "platejs/react";
@@ -35,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { usePresentationTheme } from "../../providers/PresentationThemeProvider";
 import {
-  diagramCategories,
+  getDiagramCategories,
   type DiagramCategory,
   type DiagramItem,
 } from "./diagrams";
@@ -49,9 +52,15 @@ const PREVIEW_LOOKBEHIND_PX = 1_000;
 const HEADER_ROW_HEIGHT = 37;
 const CARD_ROW_HEIGHT = 159;
 const ROW_GAP = 0;
-const ALL_DIAGRAM_ITEMS = diagramCategories.flatMap(
-  (category) => category.items,
-);
+function useDiagramCategories() {
+  const sample = useSampleLocale();
+  const locale = useLocale();
+  const label = useOptionLabel();
+  return useMemo(
+    () => getDiagramCategories(locale === "zh-CN" ? locale : "en", sample, label),
+    [locale, sample, label],
+  );
+}
 
 type DiagramPreviewCache = {
   failedKeys: Set<string>;
@@ -100,7 +109,7 @@ function getDiagramPreviewCacheKey(
   themeColors: InfographicPaletteThemeColors | null,
 ): string {
   return [
-    item.key,
+    item.syntax,
     isDark ? "dark" : "light",
     themeColors?.primary ?? "",
     themeColors?.accent ?? "",
@@ -262,7 +271,7 @@ function useDiagramPreviewCache(
   const currentFailedKeys = new Set<string>();
   const markupByKey = new Map<string, string>();
 
-  for (const item of ALL_DIAGRAM_ITEMS) {
+  for (const item of requestedPreviewItems) {
     const cacheKey = getDiagramPreviewCacheKey(item, isDark, themeColors);
     const markup = diagramPreviewMarkupCache.get(cacheKey);
 
@@ -496,8 +505,9 @@ function TrackedDiagramPanel({
     [editor, paletteDropTarget, setPaletteDropTarget, updateSlide],
   );
 
+  const categories = useDiagramCategories();
   const initialSelectedIndex = Math.max(
-    ALL_DIAGRAM_ITEMS.findIndex(
+    categories.flatMap((category) => category.items).findIndex(
       (item) => item.key === paletteDropTarget.itemKey,
     ),
     0,
@@ -521,6 +531,7 @@ function DiagramPanelContent({
   insertFocusedItem?: (item: DiagramItem) => void;
   replaceTrackedDrop?: (item: DiagramItem) => void;
 }) {
+  const t = useTranslations("editor");
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
   const [searchQuery, setSearchQuery] = useState("");
   const [collapsedCategoryKeys, setCollapsedCategoryKeys] = useState<
@@ -542,6 +553,7 @@ function DiagramPanelContent({
       })?.colors ?? null,
     [customThemeData, presentationTheme],
   );
+  const diagramCategories = useDiagramCategories();
   const filteredCategories = useMemo(
     () =>
       diagramCategories
@@ -558,7 +570,7 @@ function DiagramPanelContent({
           }),
         }))
         .filter((category) => category.items.length > 0),
-    [searchQuery],
+    [diagramCategories, searchQuery],
   );
   const visibleDiagramItems = useMemo(
     () => filteredCategories.flatMap((category) => category.items),
@@ -809,7 +821,7 @@ function DiagramPanelContent({
     <div className="flex h-full flex-col overflow-hidden">
       <PanelSearchFilter
         onQueryChange={setSearchQuery}
-        placeholder="Search diagrams..."
+        placeholder={t("searchDiagrams")}
         query={searchQuery}
       />
       <div className="relative min-h-0 flex-1">
@@ -846,7 +858,7 @@ function DiagramPanelContent({
           </>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No diagrams match your search.
+            {t("noDiagramsMatchYourSearch")}
           </div>
         )}
       </div>
@@ -960,6 +972,7 @@ function DiagramPreview({
   previewMarkup: string | undefined;
   hasPreviewError: boolean;
 }) {
+  const t = useTranslations("editor");
   const previewRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -978,7 +991,7 @@ function DiagramPreview({
     <div className="pointer-events-none relative aspect-video w-full overflow-hidden rounded-sm border bg-card select-none">
       {hasPreviewError && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-muted/10 p-2 text-center text-xs text-muted-foreground">
-          Preview unavailable
+          {t("previewUnavailable")}
         </div>
       )}
       <div

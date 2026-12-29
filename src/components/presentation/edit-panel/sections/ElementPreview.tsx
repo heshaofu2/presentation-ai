@@ -39,12 +39,12 @@ const STEPS_ARROW_ITEMS = [
 ] as const;
 
 const renderVerticalStat = (
-  value: number,
+  key: number | string,
   visual: ReactNode,
   className?: string,
 ) => (
   <div
-    key={value}
+    key={key}
     className={cn("flex min-w-0 flex-col items-start gap-1.5", className)}
   >
     <div className="flex h-8 w-full items-center">{visual}</div>
@@ -418,9 +418,9 @@ function StatsPreview({
   if (variant === "star") {
     return (
       <div className="grid size-full grid-cols-3 items-center gap-3 p-4">
-        {[4, 5, 4].map((value) =>
+        {["rating", "fit", "confidence"].map((id) =>
           renderVerticalStat(
-            value,
+            id,
             <Star className="size-4 fill-muted-foreground/35 text-muted-foreground/35" />,
           ),
         )}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 import { chromium } from "playwright-core";
+import { checkThumbnailFollow } from "./thumbnail-follow.mjs";
 const db = process.env.AUTOSAVE_TEST_DB;
 const origin = process.env.AUTOSAVE_TEST_ORIGIN;
 assert(
@@ -39,7 +40,7 @@ const until = async (check, msg) => {
   throw new Error(msg);
 };
 try {
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ locale: "en-US" });
   const login = await ctx.newPage();
   await login.goto(origin + "/auth/signin?lang=en&callbackUrl=/presentation/test-1");
   await login.getByLabel("Email").fill("test@example.test");
@@ -49,7 +50,7 @@ try {
     p.locator('[contenteditable="true"] .slate-p [data-slate-string]').first();
   await ed(login).waitFor({ timeout: 90000 });
   const open = async (n) => {
-    let p = await ctx.newPage();
+    const p = await ctx.newPage();
     await p.goto(origin + "/presentation/test-" + n);
     await ed(p).waitFor();
     return p;
@@ -90,9 +91,467 @@ try {
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
 
+  const follow = await open("follow");
+  await checkThumbnailFollow(follow);
+  await follow.close();
+
+  const quotes = await open(14);
+  const quoteFrame = quotes.locator('[data-slide-frame="a"]');
+  const authors = quoteFrame.getByRole("textbox", { name: "Quote author" });
+  const sideAuthor = authors.first();
+  const quoteIme = await ctx.newCDPSession(quotes);
+  await sideAuthor.click();
+  await quoteIme.send("Input.imeSetComposition", {
+    text: "zhang",
+    selectionStart: 5,
+    selectionEnd: 5,
+  });
+  await quoteIme.send("Input.insertText", { text: "张三" });
+  assert.equal(await sideAuthor.inputValue(), "张三");
+  await sideAuthor.press("Home");
+  await quotes.keyboard.type("Dr. ");
+  assert.equal(await sideAuthor.inputValue(), "Dr. 张三");
+  assert.equal(await authors.nth(1).inputValue(), "");
+  assert.equal(
+    await authors.nth(1).getAttribute("placeholder"),
+    "Add attribution (optional)",
+  );
+  assert.equal(await authors.last().inputValue(), "Original");
+  await authors.last().click();
+  await quotes.keyboard.press("ControlOrMeta+a");
+  await quotes.keyboard.press("Backspace");
+  const savedQuotes = () => JSON.parse(value("test-14")).slides[0].content;
+  await until(() => {
+    const saved = savedQuotes();
+    return saved[1].author === "Dr. 张三" && !saved[3].author;
+  }, "quote author edits saved");
+  await quotes.reload();
+  await sideAuthor.waitFor();
+  assert.equal(await sideAuthor.inputValue(), "Dr. 张三");
+  assert.equal(await authors.last().inputValue(), "");
+  assert.equal(await quoteFrame.locator('.slate-quote [data-decor="true"]').count(), 1);
+  await quotes.getByRole("button", { name: /^Present(?: Present)?$/ }).click();
+  await quoteFrame.getByText("- Dr. 张三", { exact: true }).waitFor();
+  assert.equal(await quoteFrame.locator(".slate-quote input").count(), 0);
+  assert.doesNotMatch(
+    await quoteFrame.innerText(),
+    /Original|Author name|Add attribution/,
+  );
+  await quotes.close();
+  console.log("PASS optional quote authors support IME, caret edits, clearing and presenting");
+
+  const hints = await open(13);
+  const hintEditors = hints.locator('[data-slide-frame] [contenteditable="true"]');
+  const hintEditor = hintEditors.first();
+  const boxes = hintEditor.locator(".slate-callout");
+  const addText = (box) =>
+    box.evaluate((node) => {
+      const body = node.querySelector("[data-placeholder]");
+      return !!body && getComputedStyle(body, "::before").content.includes("Add text");
+    });
+  const quickActions = (box) =>
+    box.getByText("Type / to add blocks or...", { exact: true });
+  assert.equal(await boxes.count(), 7);
+  for (const box of (await boxes.all()).slice(0, 6)) {
+    assert(await addText(box));
+    await box.locator("[data-placeholder]").click();
+    await quickActions(box).waitFor();
+    assert.equal(await addText(box), false, "callout hint overlaps paragraph actions");
+    await hintEditor.blur();
+    await quickActions(box).waitFor({ state: "hidden", timeout: 3000 });
+    assert(await addText(box));
+  }
+  assert.equal(await addText(boxes.last()), false, "empty list has its own marker");
+  const question = boxes.first();
+  await question.locator("[data-placeholder]").click();
+  await quickActions(question).waitFor();
+  await question.getByRole("button").last().click();
+  await hints.getByPlaceholder("Search blocks...").waitFor();
+  assert.equal(await addText(question), false);
+  await hints.keyboard.press("Escape");
+  await placeCaret(question.locator(".slate-p"));
+  const hintIme = await ctx.newCDPSession(hints);
+  await hintIme.send("Input.imeSetComposition", {
+    text: "ni",
+    selectionStart: 2,
+    selectionEnd: 2,
+  });
+  await quickActions(question).waitFor({ state: "hidden" });
+  assert.equal(await addText(question), false);
+  await hints.keyboard.insertText("你");
+  await question.getByText("你", { exact: true }).waitFor();
+  assert.equal(await addText(question), false);
+  await hints.keyboard.press("Backspace");
+  await quickActions(question).waitFor();
+  assert.equal(await addText(question), false);
+  await boxes.nth(1).locator("[data-placeholder]").click();
+  await quickActions(boxes.nth(1)).waitFor();
+  assert(await addText(question));
+  const blank = hintEditors.nth(1);
+  const defaultHint = blank.getByText("Type Something...", { exact: true });
+  await placeCaret(blank.locator(".slate-p"));
+  await quickActions(blank).waitFor();
+  assert.equal(await defaultHint.isVisible(), false);
+  await blank.blur();
+  await defaultHint.waitFor({ timeout: 3000 });
+  assert.equal(await quickActions(blank).isVisible(), false);
+  await hints.close();
+  console.log("PASS callout hints do not overlap actions, lists or IME text");
+
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  const contents = await open(12);
+  const table = contents
+    .locator('[data-slide-frame] [contenteditable="true"] table')
+    .first();
+  await table.hover();
+  const selectedCells = table.locator('[aria-selected="true"]');
+  const savedTable = () => JSON.parse(value("test-12")).slides[0].content[1];
+  const cells = table.locator("th, td[data-slate-node]");
+  const rows = table.locator("tr");
+  const moveRow = async (from, to, edge) => {
+    const source = rows.nth(from);
+    const rowText = await source.textContent();
+    const target = rows.nth(to);
+    await source.locator("td:first-child > button").hover();
+    const box = await target.boundingBox();
+    const y = edge === "top" ? box.y : box.y + box.height;
+    const inside = y + (edge === "top" ? 6 : -6);
+    await contents.mouse.down();
+    await contents.mouse.move(box.x + 60, inside, { steps: 12 });
+    // React DnD batches dragover events by animation frame.
+    await contents.evaluate(() => new Promise(requestAnimationFrame));
+    await contents.mouse.move(box.x + 65, inside);
+    const line = target.locator("td:first-child > div");
+    await until(async () => {
+      if (!(await line.isVisible())) return false;
+      const marker = await line.boundingBox();
+      return (
+        marker &&
+        marker.width > box.width * 0.95 &&
+        Math.abs(marker.y + marker.height / 2 - y) < 2
+      );
+    }, "insertion line spans the target row at the drop edge");
+    assert.notEqual(
+      await line.evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+      "row insertion line must be visible",
+    );
+    await contents.mouse.up();
+    await until(
+      async () => (await target.textContent()) === rowText,
+      "row moved to the indicated position",
+    );
+    assert.equal(await table.locator("td:first-child > div").count(), 0);
+  };
+  await moveRow(1, 2, "bottom");
+  await moveRow(2, 1, "top");
+  console.log("PASS show the row insertion line and reorder in both directions");
+  const columnHandle = (n) =>
+    table.getByRole("button", { name: `Select column ${n}`, exact: true });
+  const expectTableActions = async (row, column) => {
+    for (const [name, visible] of [
+      ["Insert row above", row],
+      ["Insert row below", row],
+      ["Delete row", row],
+      ["Insert column left", column],
+      ["Insert column right", column],
+      ["Delete column", column],
+    ]) {
+      const action = contents.getByRole("button", { name, exact: true });
+      await until(async () => (await action.isVisible()) === visible, name);
+    }
+  };
+  const rowHandle = (n) => rows.nth(n).locator("td:first-child > button");
+  await rowHandle(1).click();
+  await expectTableActions(true, false);
+  await until(async () => (await selectedCells.count()) === 3, "whole row selected");
+  assert.deepEqual(await selectedCells.allTextContents(), ["Alpha", "What", "03"]);
+  await rowHandle(2).click();
+  await contents.getByRole("button", { name: "Insert row above" }).click();
+  await until(async () => (await rows.count()) === 4, "insert above the new selection");
+  assert.equal(await cells.nth(3).textContent(), "Alpha");
+  assert.equal(await cells.nth(9).textContent(), "Beta");
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await rows.count()) === 3, "undo row insertion");
+  await columnHandle(2).click();
+  await expectTableActions(false, true);
+  await placeCaret(cells.nth(4));
+  await expectTableActions(true, true);
+  const start = await cells.nth(3).boundingBox();
+  const end = await cells.nth(4).boundingBox();
+  await contents.mouse.move(start.x + 20, start.y + 20);
+  await contents.mouse.down();
+  await contents.mouse.move(end.x + 20, end.y + 20, { steps: 12 });
+  await contents.mouse.up();
+  await until(async () => (await selectedCells.count()) === 2, "partial row selected");
+  await expectTableActions(true, true);
+  console.log("PASS table actions follow row, column and cell selections");
+
+  const extendSelection = { modifiers: ["Shift"] };
+  const tableAction = (name) => contents.getByRole("button", { name, exact: true });
+  const undoTableChange = async (count = 9) => {
+    await contents.keyboard.press(`${mod}+z`);
+    await until(async () => (await cells.count()) === count, "restore table");
+  };
+
+  await rowHandle(2).click();
+  await rowHandle(0).click(extendSelection);
+  await tableAction("Delete table").waitFor();
+  assert.equal(await selectedCells.count(), 9);
+  assert.equal(await tableAction("Delete row").isVisible(), false);
+  assert.equal(await tableAction("Delete column").isVisible(), false);
+  await rowHandle(1).click(extendSelection);
+  await expectTableActions(true, false);
+  assert.deepEqual(await selectedCells.allTextContents(), [
+    "Alpha", "What", "03", "Beta", "Why", "07",
+  ]);
+  await tableAction("Cell background").click();
+  await tableAction("orange").click();
+  await contents.keyboard.press("Escape");
+  const coloredCells = table.locator('[style*="--cellBackground: #FE9900" i]');
+  await until(async () => (await coloredCells.count()) === 6, "color both rows");
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await coloredCells.count()) === 0, "undo row color");
+
+  await rowHandle(1).click();
+  await rowHandle(2).click(extendSelection);
+  await until(async () => (await selectedCells.count()) === 6, "extend rows");
+  await expectTableActions(true, false);
+  await tableAction("Insert row above").click();
+  await until(async () => (await rows.count()) === 4, "insert above both rows");
+  assert.equal(await cells.nth(6).textContent(), "Alpha");
+  await undoTableChange();
+  await rowHandle(1).click();
+  await contents.keyboard.press("Shift+ArrowDown");
+  await until(async () => (await selectedCells.count()) === 6, "extend rows by keyboard");
+  await expectTableActions(true, false);
+  await tableAction("Delete row").click();
+  await until(async () => (await rows.count()) === 1, "delete both rows");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Question", "Page"]);
+  await undoTableChange();
+
+  await cells.first().click();
+  await cells.nth(3).click(extendSelection);
+  await tableAction("Merge selected cells").click();
+  await until(async () => (await cells.count()) === 8, "merge first two rows in column one");
+  await rowHandle(0).click();
+  await rowHandle(1).click(extendSelection);
+  await tableAction("Delete row").click();
+  await until(async () => (await rows.count()) === 1, "delete rows containing a merged cell");
+  assert.deepEqual(await cells.allTextContents(), ["Beta", "Why", "07"]);
+  await undoTableChange(8);
+  await undoTableChange();
+
+  await cells.nth(5).click();
+  await cells.nth(8).click(extendSelection);
+  await tableAction("Merge selected cells").click();
+  await until(async () => (await cells.count()) === 8, "merge last two cells in column three");
+  await columnHandle(2).click();
+  await columnHandle(3).click(extendSelection);
+  await tableAction("Delete column").click();
+  await until(async () => (await cells.count()) === 3, "delete columns ending in a merged cell");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await undoTableChange(8);
+  await undoTableChange();
+
+  await columnHandle(3).click();
+  await columnHandle(2).click(extendSelection);
+  await until(async () => (await selectedCells.count()) === 6, "extend columns");
+  await expectTableActions(false, true);
+  await tableAction("Cell borders").click();
+  await contents.getByText("No border", { exact: true }).click();
+  await until(
+    () => savedTable().children.every((row) =>
+      row.children.slice(1).every((cell) =>
+        cell.borders?.bottom?.size === 0 && cell.borders?.right?.size === 0,
+      ),
+    ),
+    "remove borders from both columns",
+  );
+  await contents.keyboard.press(`${mod}+z`);
+  await until(
+    () => savedTable().children.every((row) => row.children.every((cell) => !cell.borders)),
+    "undo column borders",
+  );
+  await columnHandle(3).click();
+  await columnHandle(2).click(extendSelection);
+  await tableAction("Delete column").click();
+  await until(async () => (await cells.count()) === 3, "delete both columns");
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await until(() => savedTable().colSizes.length === 1, "save both deleted columns");
+  assert.deepEqual(savedTable().colSizes, [880]);
+  await undoTableChange();
+  await until(() => savedTable().colSizes.length === 3, "save restored columns");
+  await contents.reload();
+  await table.hover();
+  assert.deepEqual(savedTable().colSizes, [280, 340, 260]);
+  assert.equal(await cells.count(), 9);
+  console.log("PASS table range selection, formatting, insertion, deletion, undo and reload");
+
+  await columnHandle(3).click();
+  await until(
+    async () => (await selectedCells.first().textContent()) === "Page",
+    "last column selected",
+  );
+  const tableHeading = contents.locator('[contenteditable="true"] .slate-h1').first();
+  await columnHandle(3).dragTo(tableHeading, { targetPosition: { x: 40, y: 24 } });
+  assert.equal(await cells.nth(2).textContent(), "Page");
+  await columnHandle(3).dragTo(table.locator("th").first(), {
+    targetPosition: { x: 8, y: 12 },
+  });
+  const pageFirst = async () => (await cells.first().textContent()) === "Page";
+  await until(pageFirst, "move last column to the left");
+  assert.deepEqual(await cells.allTextContents(), [
+    "Page", "Topic", "Question",
+    "03", "Alpha", "What",
+    "07", "Beta", "Why",
+  ]);
+  assert.deepEqual(await selectedCells.allTextContents(), ["Page", "03", "07"]);
+  await contents.keyboard.press(`${mod}+z`);
+  const pageLast = async () => (await cells.nth(2).textContent()) === "Page";
+  await until(pageLast, "undo column move");
+  await contents.keyboard.press(`${mod}+Shift+z`);
+  await until(pageFirst, "redo column move");
+  await until(() => savedTable().colSizes[0] === 260, "moved column saved");
+  assert.deepEqual(savedTable().colSizes, [260, 280, 340]);
+  const movedCell = savedTable().children[1].children[0];
+  assert.equal(movedCell.background, "#edffef");
+  assert.equal(movedCell.children[0].children[0].bold, true);
+  await contents.reload();
+  await table.hover();
+  assert(await pageFirst());
+  await columnHandle(1).dragTo(columnHandle(3));
+  await until(pageLast, "move first column to the right");
+  await until(() => savedTable().colSizes[2] === 260, "restored column order saved");
+  console.log("PASS move a table column in both directions, undo, redo and reload");
+  await columnHandle(2).click();
+  await until(
+    async () => (await selectedCells.first().textContent()) === "Question",
+    "whole column selected",
+  );
+  assert.deepEqual(await selectedCells.allTextContents(), ["Question", "What", "Why"]);
+  const deleteColumn = contents.getByRole("button", { name: "Delete column" });
+  const tableWidth = () => table.evaluate((node) => node.offsetWidth);
+  const originalWidth = await tableWidth();
+  await deleteColumn.click();
+  await until(async () => (await cells.count()) === 6, "middle column deleted");
+  assert.deepEqual(await cells.allTextContents(), [
+    "Topic",
+    "Page",
+    "Alpha",
+    "03",
+    "Beta",
+    "07",
+  ]);
+  await until(
+    () => savedTable().children[0].children.length === 2,
+    "middle column deletion saved",
+  );
+  assert.equal(await tableWidth(), originalWidth);
+  const [left, right] = savedTable().colSizes;
+  assert.equal(left + right, 880);
+  assert.ok(Math.abs(left / right - 280 / 260) < 0.0001);
+  await contents.keyboard.press(`${mod}+z`);
+  await until(async () => (await cells.count()) === 9, "undo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 3, "undo saved");
+  assert.deepEqual(savedTable().colSizes, [280, 340, 260]);
+  await contents.keyboard.press(`${mod}+Shift+z`);
+  await until(async () => (await cells.count()) === 6, "redo column deletion");
+  assert.equal(await tableWidth(), originalWidth);
+  await until(() => savedTable().colSizes.length === 2, "redo saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), originalWidth);
+  await placeCaret(table.getByText("03", { exact: true }));
+  await deleteColumn.click();
+  await until(
+    async () => (await cells.count()) === 3,
+    "delete from a nonempty cell",
+  );
+  assert.deepEqual(await cells.allTextContents(), ["Topic", "Alpha", "Beta"]);
+  await until(() => {
+    const rows = savedTable().children;
+    return rows.length === 3 && rows.every((row) => row.children.length === 1);
+  }, "column deletions saved");
+  assert.deepEqual(savedTable().colSizes, [880]);
+  assert.equal(await tableWidth(), originalWidth);
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  await until(async () => (await cells.count()) === 6, "auto-sized column added");
+  await until(() => savedTable().colSizes.length === 2, "new column saved");
+  await columnHandle(2).click();
+  const expandedWidth = await tableWidth();
+  await deleteColumn.click();
+  await until(async () => (await cells.count()) === 3, "auto-sized column deleted");
+  assert.equal(await tableWidth(), expandedWidth);
+  await until(() => savedTable().colSizes.length === 1, "new column deletion saved");
+  await contents.reload();
+  await table.hover();
+  assert.equal(await tableWidth(), expandedWidth);
+  console.log("PASS select and delete a table column, or delete from a cell");
+
+  await placeCaret(table.getByText("Alpha", { exact: true }));
+  await contents.getByRole("button", { name: "Add column", exact: true }).click();
+  const upper = rows.nth(1).locator("td[data-slate-node]").last();
+  const lower = rows.nth(2).locator("td[data-slate-node]").last();
+  const tableIme = await ctx.newCDPSession(contents);
+  const composeCell = (text) =>
+    tableIme.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await placeCaret(upper);
+  await upper.locator("[data-paragraph-actions]").waitFor();
+  // IMEs track a replacement range relative to the text preceding the caret.
+  const textBeforeParagraph = () =>
+    upper.evaluate((cell) => {
+      const range = document.createRange();
+      range.setStart(cell, 0);
+      range.setEndBefore(cell.querySelector(".slate-p"));
+      return range.toString();
+    });
+  const before = await textBeforeParagraph();
+  await composeCell("d");
+  assert.equal(await textBeforeParagraph(), before, "stable IME replacement range");
+  await upper.click();
+  await composeCell("dan");
+  assert.equal((await upper.innerText()).trim(), "dan");
+  await contents.keyboard.insertText("单机");
+  assert.equal(await upper.innerText(), "单机");
+
+  // Click away with a pending candidate, then edit and delete in the next cell.
+  await composeCell("版");
+  await lower.click();
+  await lower.locator("[data-paragraph-actions]").waitFor({ timeout: 3000 });
+  await composeCell("w");
+  await composeCell("wang");
+  assert.match(await lower.innerText(), /wang/);
+  assert.equal(await upper.innerText(), "单机版");
+  await contents.keyboard.press("Backspace");
+  assert.match(await lower.innerText(), /wan/);
+  await composeCell("");
+  await lower.locator("[data-paragraph-actions]").waitFor();
+  await composeCell("wang luo");
+  await contents.keyboard.insertText("网络");
+  await contents.keyboard.press("Backspace");
+  assert.equal(await lower.innerText(), "网");
+  assert.equal(await upper.innerText(), "单机版");
+  await tableIme.detach();
+  await until(() => {
+    const saved = savedTable().children;
+    const lastText = (row) => row.children.at(-1).children[0].children[0].text;
+    return lastText(saved[1]) === "单机版" && lastText(saved[2]) === "网";
+  }, "independent cell edits saved");
+  await contents.reload();
+  await upper.getByText("单机版", { exact: true }).waitFor();
+  assert.equal(await lower.innerText(), "网");
+  console.log("PASS table IME input, cell switch, cancellation, deletion and reload");
+  await contents.close();
+
   const source = await open(9);
   const destination = await open(10);
-  const mod = process.platform === "darwin" ? "Meta" : "Control";
   await source.bringToFront();
   await source.locator('[data-slide-thumbnail="source"]').click();
   await source.keyboard.press(`${mod}+c`);
@@ -150,12 +609,177 @@ try {
   );
   assert.equal(await destination.locator(".slide-wrapper").count(), 3);
   console.log("PASS whole-card clipboard and regular text clipboard");
+
+  const thumbs = destination.locator("[data-slide-thumbnail]");
+  const selected = destination.locator(
+    '[data-slide-thumbnail][aria-pressed="true"]',
+  );
+  const headings = () =>
+    destination.locator(".slide-wrapper .slate-h1").allTextContents();
+  const originals = ["Heading", "Source card", "Heading"];
+  await thumbs.nth(1).click();
+  await thumbs.first().click({ modifiers: [mod] });
+  assert.equal(await selected.count(), 2);
+  await destination.keyboard.press(`${mod}+c`);
+  await source.bringToFront();
+  await ed(source).click();
+  await source.keyboard.press(`${mod}+v`);
+  await source.locator(".slide-wrapper").nth(2).waitFor();
+  assert.deepEqual(
+    await source.locator(".slide-wrapper .slate-h1").allTextContents(),
+    ["Source card", "Heading", "Source card"],
+  );
+
+  await destination.bringToFront();
+  await thumbs.first().hover();
+  await destination.getByRole("button", { name: "Card 1 actions" }).click();
+  await destination.getByRole("menuitem", { name: "Duplicate 2 cards" }).click();
+  await thumbs.nth(4).waitFor();
+  await destination.getByRole("menu").waitFor({ state: "hidden" });
+  assert.deepEqual(await headings(), ["Heading", "Source card", ...originals]);
+  assert.equal(await selected.count(), 2);
+  await until(
+    () => thumbs.nth(2).evaluate((node) => node === document.activeElement),
+    "first duplicate has focus",
+  );
+  await thumbs.last().click({ button: "right" });
+  await destination.getByRole("menuitem", { name: "Delete card" }).click();
+  const dialog = destination.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await thumbs.count(), 5);
+
+  await thumbs.nth(2).click();
+  await thumbs.nth(3).click({ modifiers: ["Shift"] });
+  assert.equal(await selected.count(), 2);
+  await destination.keyboard.press("Backspace");
+  await dialog.getByText("Delete these 2 cards?").waitFor();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await headings(), originals);
+  assert.equal(
+    await thumbs.last().evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await until(
+    () => JSON.parse(value("test-10")).slides.length === 3,
+    "batch deletion saved",
+  );
+  await destination.keyboard.press(`${mod}+z`);
+  await thumbs.nth(4).waitFor();
+  await until(
+    () => JSON.parse(value("test-10")).slides.length === 5,
+    "batch undo saved",
+  );
+  await thumbs.nth(3).click();
+  await thumbs.first().click({ modifiers: [mod] });
+  await destination.keyboard.press(`${mod}+c`);
+  await thumbs.last().click();
+  await destination.keyboard.press(`${mod}+v`);
+  await thumbs.nth(6).waitFor();
+  assert.deepEqual((await headings()).slice(-2), ["Heading", "Source card"]);
+  await destination.keyboard.press(`${mod}+a`);
+  assert.equal(await selected.count(), 7);
+  await destination.keyboard.press("Delete");
+  await dialog.getByText("A new blank card will remain after deletion.").waitFor();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await until(() => {
+    const { slides } = JSON.parse(value("test-10"));
+    return slides.length === 1 && slides[0].content[0].children[0].text === "";
+  }, "deleting all cards persists a blank slide");
+  console.log(
+    "PASS sidebar selection, batch clipboard, duplicate, delete and undo",
+  );
+  // The remaining single card still has a menu even though it cannot move.
+  await destination
+    .locator("[data-slide-frame]")
+    .getByRole("button", { name: "Card menu" })
+    .click();
+  await destination.getByRole("menuitem", { name: "Duplicate card" }).click();
+  await thumbs.nth(1).waitFor();
   await source.close();
   await destination.close();
 
   const drag = await open(11);
   await drag.setViewportSize({ width: 1400, height: 1100 });
   const slide = (id) => drag.locator(`[data-slide-frame="${id}"]`);
+  const grip = (id) =>
+    slide(id).getByRole("button", { name: "Card menu" });
+  const frames = drag.locator("[data-slide-frame]");
+  const order = () =>
+    frames.evaluateAll((nodes) => nodes.map((node) => node.dataset.slideFrame));
+  const line = drag.locator("[data-slide-drop]");
+  const menu = drag.getByRole("menu");
+  await grip("a").hover();
+  await drag.mouse.down();
+  assert.equal(await menu.isVisible(), false);
+  await drag.mouse.up();
+  await menu.getByRole("menuitem", { name: "Duplicate card" }).waitFor();
+  await menu.getByRole("menuitem", { name: "Delete" }).click();
+  await drag
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Cancel" })
+    .click();
+  assert.deepEqual(await order(), ["a", "b"]);
+
+  await grip("a").press("Enter");
+  await menu.waitFor();
+  await drag.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  // The keyboard sensor attaches its arrow-key listener on the next task.
+  await grip("a").press("Space", { delay: 50 });
+  await drag.keyboard.press("ArrowDown");
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  assert.equal(await menu.isVisible(), false);
+  await drag.keyboard.press("Escape");
+  await line.waitFor({ state: "detached" });
+
+  const moveCard = async (handle, target, fraction) => {
+    await handle.hover();
+    await drag.mouse.down();
+    const box = await target.boundingBox();
+    await drag.mouse.move(box.x + box.width / 2, box.y + box.height * fraction, {
+      steps: 12,
+    });
+  };
+  await moveCard(grip("a"), slide("b"), 0.8);
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  assert.deepEqual(await order(), ["a", "b"]);
+  await drag.keyboard.press("Escape");
+  await line.waitFor({ state: "detached" });
+  // Releasing back over the same handle after cancellation must not open it.
+  await grip("a").hover();
+  await drag.mouse.up();
+  assert.equal(await menu.isVisible(), false);
+  assert.deepEqual(await order(), ["a", "b"]);
+
+  await moveCard(grip("a"), slide("b"), 0.8);
+  await slide("b").locator('[data-slide-drop="after"]').waitFor();
+  await drag.mouse.up();
+  await line.waitFor({ state: "detached" });
+  assert.equal(await menu.isVisible(), false);
+  assert.deepEqual(await order(), ["b", "a"]);
+  await until(
+    () => JSON.parse(value("test-11")).slides[0].id === "b",
+    "card reorder saved",
+  );
+  await drag.reload();
+  await grip("b").waitFor();
+  assert.deepEqual(await order(), ["b", "a"]);
+  const thumbnails = drag.locator("[data-slide-thumbnail]");
+  await moveCard(thumbnails.last(), thumbnails.first(), 0.2);
+  await drag.locator('[data-slide-sidebar] [data-slide-drop="before"]').waitFor();
+  await drag.mouse.up();
+  await line.waitFor({ state: "detached" });
+  assert.equal(await menu.isVisible(), false);
+  assert.deepEqual(await order(), ["a", "b"]);
+  await until(
+    () => JSON.parse(value("test-11")).slides[0].id === "a",
+    "sidebar reorder saved",
+  );
+  console.log(
+    "PASS shared card menu and drag handle, drop markers, cancel, reload and sidebar reorder",
+  );
   const dragBlock = async (from, to, targetText) => {
     const block = slide(from)
       .locator("[data-dnd-wrapper]")
@@ -208,13 +832,13 @@ try {
   await edit(a, "-confirmed");
   await until(() => value("test-2").includes("-confirmed"), "first save");
   await edit(b, "-conflict");
-  await b.getByRole("button", { name: "刷新获取最新版" }).waitFor();
+  await b.getByRole("button", { name: "Refresh to load the latest version" }).waitFor();
   assert(!value("test-2").includes("-conflict"));
-  await b.getByRole("button", { name: "刷新获取最新版" }).click();
+  await b.getByRole("button", { name: "Refresh to load the latest version" }).click();
   await ed(b).waitFor();
   assert((await ed(b).innerText()).includes("-confirmed"));
-  await b.getByText("查看上次本地修改").click();
-  assert((await b.getByLabel("本地草稿").inputValue()).includes("-conflict"));
+  await b.getByText("View previous local changes").click();
+  assert((await b.getByLabel("Local draft").inputValue()).includes("-conflict"));
   console.log("PASS stale tab rejected and draft retained after refresh");
   const q = await open(3);
   await edit(q, "-quick");
@@ -231,10 +855,10 @@ try {
       : r.continue(),
   );
   await edit(f, "-reject");
-  await f.getByRole("button", { name: "重试", exact: true }).waitFor();
+  await f.getByRole("button", { name: "Retry", exact: true }).waitFor();
   assert(!value("test-4").includes("-reject"));
   blocked = false;
-  await f.getByRole("button", { name: "重试", exact: true }).click();
+  await f.getByRole("button", { name: "Retry", exact: true }).click();
   await until(() => value("test-4").includes("-reject"), "permission retry");
   console.log("PASS rejected save");
   const n = await open(5);
@@ -258,7 +882,7 @@ try {
   const off = await open(6);
   await off.route("**/save", (r) => r.abort());
   await edit(off, "-offline");
-  await off.getByText("未保存", { exact: false }).first().waitFor();
+  await off.getByText("Not saved", { exact: false }).first().waitFor();
   await off.unroute("**/save");
   await off.evaluate(() => window.dispatchEvent(new Event("online")));
   await until(() => value("test-6").includes("-offline"), "reconnect");
@@ -285,10 +909,10 @@ try {
       }),
     );
   });
-  await img.getByText("图片未上传", { exact: true }).waitFor();
+  await img.getByText("Image not uploaded", { exact: true }).waitFor();
   assert(!value("test-7").includes("blob:"));
   await img.unroute("**/api/slides/images");
-  await img.getByRole("button", { name: "重试", exact: true }).click();
+  await img.getByRole("button", { name: "Retry", exact: true }).click();
   await until(
     () => value("test-7").includes("/api/slides/images/"),
     "image save",
@@ -348,11 +972,11 @@ try {
   const closed = await open(8);
   await closed.route("**/save", (r) => r.abort());
   await edit(closed, "-closed-tab");
-  await closed.getByRole("button", { name: "重试", exact: true }).waitFor();
+  await closed.getByRole("button", { name: "Retry", exact: true }).waitFor();
   await closed.close();
   const reopened = await open(8);
-  await reopened.getByText("查看上次本地修改").click();
-  await reopened.getByRole("button", { name: "恢复草稿并继续编辑" }).click();
+  await reopened.getByText("View previous local changes").click();
+  await reopened.getByRole("button", { name: "Restore draft and continue editing" }).click();
   await until(
     () => value("test-8").includes("-closed-tab"),
     "closed tab recovery",
@@ -363,7 +987,7 @@ try {
   await dashboard.goto(origin + "/presentation/cli");
   const issue = async () => {
     await dashboard.getByRole("button", { name: "Issue token" }).click();
-    const token = await dashboard.getByLabel("Slides CLI token").inputValue();
+    const token = await dashboard.getByLabel("幻灯片 CLI token").inputValue();
     return { Authorization: "Bearer " + token };
   };
   const cliUrl = origin + "/api/slides/test-2";
@@ -378,7 +1002,7 @@ try {
     403,
   );
   await dashboard
-    .getByRole("checkbox", { name: /allow reading and editing/ })
+    .getByRole("checkbox", { name: /allow reading and editing.*moving them to Trash/ })
     .check();
   const headers = await issue();
   assert.equal(
@@ -467,12 +1091,12 @@ try {
   await openTest.hover();
   await openTest
     .locator("..")
-    .getByRole("button", { name: "Open presentation actions" })
+    .getByRole("button", { name: "Presentation actions" })
     .click();
-  await dashboard.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await dashboard.getByRole("menuitem", { name: "Move to trash" }).click();
   await dashboard
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Move to Trash" })
+    .getByRole("button", { name: "Move to trash" })
     .click();
   await dashboard.getByRole("alertdialog").waitFor({ state: "hidden" });
   await openTest.waitFor({ state: "hidden" });
@@ -587,7 +1211,7 @@ try {
   );
 
   await dashboard.goto(origin + "/presentation");
-  await dashboard.getByRole("button", { name: "新建空白文稿" }).click();
+  await dashboard.getByRole("button", { name: "New blank presentation" }).click();
   const blankEditor = dashboard
     .locator('[data-slide-frame] [contenteditable="true"]')
     .first();
@@ -617,10 +1241,25 @@ try {
   const blankHeading = blankEditor.locator(".slate-h1");
   await placeCaret(blankHeading);
   await headingHint.waitFor();
-  await compose("zhen");
+  await compose("x");
   await headingHint.waitFor({ state: "hidden", timeout: 3000 });
-  assert.match(await blankHeading.innerText(), /zhen/);
+  assert.equal(
+    await blankHeading.evaluate((node) =>
+      node.contains(getSelection()?.anchorNode),
+    ),
+    true,
+    "the first composing letter must not move the caret into the template menu",
+  );
+  await compose("xi");
+  assert.equal((await blankHeading.innerText()).trim(), "xi");
   await compose("");
+  await headingHint.waitFor();
+
+  await compose("x");
+  await compose("xin");
+  await dashboard.keyboard.insertText("新");
+  assert.equal(await blankHeading.innerText(), "新");
+  await dashboard.keyboard.press("Backspace");
   await headingHint.waitFor();
 
   await dashboard.keyboard.press("Enter");

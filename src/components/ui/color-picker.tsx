@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -465,6 +466,7 @@ function ColorPicker({
   disabled?: boolean;
   children?: React.ReactNode;
 }) {
+  const t = useTranslations("editor");
   const [_, setCustomColor] = React.useState(value);
   const [localColor, setLocalColor] = React.useState(value);
 
@@ -508,7 +510,7 @@ function ColorPicker({
               style={{ backgroundColor: localColor }}
               disabled={disabled}
             >
-              <span className="sr-only">Pick a color</span>
+              <span className="sr-only">{t("pickAColor")}</span>
             </Button>
           )}
         </DropdownMenuTrigger>
@@ -554,7 +556,7 @@ function ColorPicker({
                   </Popover>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <div className="font-medium">Custom color</div>
+                  <div className="font-medium">{t("customColor")}</div>
                 </TooltipContent>
               </Tooltip>
 

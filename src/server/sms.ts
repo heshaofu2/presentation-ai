@@ -183,7 +183,6 @@ export async function loginWithSms(input: Partial<Record<string, unknown>>) {
       phoneVerifiedAt: now,
       consentVersion: policyVersion,
       consentAt: now,
-      locale: input.locale === "en" ? "en" : "zh-CN",
       hasAccess: true,
       role: "USER",
       aiEnabled: false,

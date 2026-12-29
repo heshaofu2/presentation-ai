@@ -1,5 +1,8 @@
 "use client";
 
+import { LANGUAGE_OPTIONS, useLanguageLabel } from "@/i18n/languages";
+import { useLocale, useTranslations } from "next-intl";
+import { generationLanguage } from "@/i18n/locale";
 import { openSaveSession, renameFromList } from "@/lib/presentation/save-client";
 import {
   fetchPresentations,
@@ -10,10 +13,7 @@ import { createEmptyPresentation, deletePresentation, duplicatePresentation } fr
 import { PresentationTrash } from "./PresentationTrash";
 import { ModelPicker } from "@/components/notebook/presentation/components/ModelPicker";
 import { useBlankPresentationCreator } from "@/hooks/presentation/useBlankPresentationCreator";
-import {
-  getPresentationGenerationAspectRatioLabel,
-  type PresentationGenerationAspectRatio,
-} from "@/lib/presentation/aspect-ratio";
+import { type PresentationGenerationAspectRatio } from "@/lib/presentation/aspect-ratio";
 import { buildPresentationCustomization } from "@/lib/presentation/customization";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
@@ -24,6 +24,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
+import { zhCN } from "date-fns/locale/zh-CN";
 import {
   Archive,
   ArrowRight,
@@ -153,25 +154,7 @@ type LibraryTab = "all" | "recent" | "favorites" | "trash";
 type ViewMode = "grid" | "list";
 type SortBy = "date-desc" | "date-asc" | "name-asc" | "name-desc";
 
-const LANGUAGE_OPTIONS = [
-  { label: "English", value: "en-US" },
-  { label: "Portuguese", value: "pt" },
-  { label: "Spanish", value: "es" },
-  { label: "French", value: "fr" },
-  { label: "German", value: "de" },
-  { label: "Italian", value: "it" },
-  { label: "Japanese", value: "ja" },
-  { label: "Korean", value: "ko" },
-  { label: "Chinese", value: "zh" },
-  { label: "Russian", value: "ru" },
-  { label: "Hindi", value: "hi" },
-  { label: "Arabic", value: "ar" },
-] as const;
-
-const SLIDE_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
-  label: `${index + 1} slide${index === 0 ? "" : "s"}`,
-  value: String(index + 1),
-}));
+const SLIDE_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 function getPresentationRoute(item: {
   hasContent: boolean;
@@ -197,10 +180,11 @@ function NotebookPageLayout({ children }: { children: ReactNode }) {
 }
 
 function GreetingSection() {
+  const common = useTranslations("common");
   return (
     <section className="mb-5 flex flex-col items-center text-center sm:mb-6">
       <h1 className="max-w-4xl text-2xl font-semibold tracking-normal text-foreground sm:text-3xl">
-        What presentation would you like to create today?
+        {common("tagline")}
       </h1>
     </section>
   );
@@ -255,6 +239,7 @@ function NotebookInputBox({
   children: ReactNode;
   topRightContent?: ReactNode;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <div className="relative mb-4 min-w-0 rounded-xl border border-border bg-background p-2.5 shadow sm:p-4">
       {topRightContent ? (
@@ -263,7 +248,7 @@ function NotebookInputBox({
         </div>
       ) : null}
       <textarea
-        aria-label="Presentation prompt"
+        aria-label={t("presentationTopicOrContent")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -283,6 +268,7 @@ function NotebookInputBox({
         <button
           type="button"
           onClick={onSubmit}
+          aria-label={t("generateOutline")}
           disabled={submitDisabled}
           aria-busy={isSubmitting}
           className={cn(
@@ -310,16 +296,17 @@ function PresentationFavoriteButton({
   file: PresentationFileItem;
   className?: string;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <button
       type="button"
       aria-label={
         file.isFavorited
-          ? `Remove ${file.name} from favorites`
-          : `Add ${file.name} to favorites`
+          ? t("unfavoriteFile", { name: file.name })
+          : t("favoriteFile", { name: file.name })
       }
       aria-pressed={file.isFavorited}
-      title={file.isFavorited ? "Remove from favorites" : "Add to favorites"}
+      title={file.isFavorited ? t("removeFromFavorites") : t("addToFavorites")}
       disabled={file.isFavoritePending}
       onClick={(event) => {
         event.stopPropagation();
@@ -354,6 +341,7 @@ function PresentationFileActionsMenu({
   onRenameRequest: (file: PresentationFileItem) => void;
   onDeleteRequest: (file: PresentationFileItem) => void;
 }) {
+  const t = useTranslations("dashboard");
   return (
     <div
       onClick={(event) => event.stopPropagation()}
@@ -368,7 +356,7 @@ function PresentationFileActionsMenu({
             className="size-8 rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur hover:bg-background hover:text-foreground"
           >
             <MoreVertical className="size-4" />
-            <span className="sr-only">Open presentation actions</span>
+            <span className="sr-only">{t("presentationActions")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -381,7 +369,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Pencil className="mr-2 size-4" />
             )}
-            Rename
+            {t("rename")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={file.isDuplicatePending}
@@ -392,7 +380,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Copy className="mr-2 size-4" />
             )}
-            Duplicate
+            {t("makeACopy")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={file.isFavoritePending}
@@ -408,7 +396,7 @@ function PresentationFileActionsMenu({
                 )}
               />
             )}
-            {file.isFavorited ? "Remove from favorites" : "Add to favorites"}
+            {file.isFavorited ? t("removeFromFavorites") : t("addToFavorites")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -421,7 +409,7 @@ function PresentationFileActionsMenu({
             ) : (
               <Trash2 className="mr-2 size-4" />
             )}
-            Move to Trash
+            {t("moveToTrash")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -452,6 +440,7 @@ function PresentationProjectFilesSection({
   showFavoritesOnly: boolean;
   onShowFavoritesOnlyChange: (showFavoritesOnly: boolean) => void;
 }) {
+  const t = useTranslations("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [sortBy, setSortBy] = useState<SortBy>("date-desc");
@@ -464,16 +453,16 @@ function PresentationProjectFilesSection({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const tabs: { id: LibraryTab; label: string; icon: LucideIcon }[] = [
-    { id: "all", label: "All", icon: Archive },
-    { id: "recent", label: "Recently viewed", icon: Clock3 },
-    { id: "favorites", label: "Favorites", icon: Star },
-    { id: "trash", label: "Trash", icon: Trash2 },
+    { id: "all", label: t("all"), icon: Archive },
+    { id: "recent", label: t("recent"), icon: Clock3 },
+    { id: "favorites", label: t("favorites"), icon: Star },
+    { id: "trash", label: t("trash"), icon: Trash2 },
   ];
   const sortOptions: { id: SortBy; label: string; icon: LucideIcon }[] = [
-    { id: "date-desc", label: "Newest first", icon: Clock3 },
-    { id: "date-asc", label: "Oldest first", icon: Clock3 },
-    { id: "name-asc", label: "Name A-Z", icon: Grid2X2 },
-    { id: "name-desc", label: "Name Z-A", icon: Grid2X2 },
+    { id: "date-desc", label: t("newestFirst"), icon: Clock3 },
+    { id: "date-asc", label: t("oldestFirst"), icon: Clock3 },
+    { id: "name-asc", label: t("nameAZ"), icon: Grid2X2 },
+    { id: "name-desc", label: t("nameZA"), icon: Grid2X2 },
   ];
   const shouldShowSearchInput = Boolean(searchQuery) || isSearchOpen;
   const activeFiltersCount =
@@ -593,7 +582,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <Search className="size-4" />
-                    <span className="sr-only">Search files</span>
+                    <span className="sr-only">{t("searchPresentations")}</span>
                   </Button>
                   <div
                     className={cn(
@@ -607,15 +596,15 @@ function PresentationProjectFilesSection({
                     <input
                       ref={searchInputRef}
                       type="text"
-                      aria-label="Search files"
-                      placeholder="Search"
+                      aria-label={t("searchPresentations")}
+                      placeholder={t("searchPresentations")}
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
                       className="h-8.5 w-full min-w-0 rounded-lg border border-border bg-background py-1.5 pr-8 pl-9 text-sm text-foreground outline-none focus:border-primary"
                     />
                     <button
                       type="button"
-                      aria-label="Close search"
+                      aria-label={t("closeSearch")}
                       onClick={() => {
                         setSearchQuery("");
                         setIsSearchOpen(false);
@@ -636,7 +625,7 @@ function PresentationProjectFilesSection({
                   className="h-8.5 gap-1.5 rounded-lg px-3"
                 >
                   <Plus className="size-4" />
-                  <span>Create new</span>
+                  <span>{t("newPresentation")}</span>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -647,7 +636,7 @@ function PresentationProjectFilesSection({
                       className="relative size-8.5 p-0"
                     >
                       <SlidersHorizontal className="size-4" />
-                      <span className="sr-only">Sort and filter files</span>
+                      <span className="sr-only">{t("sortAndFilterPresentations")}</span>
                       {activeFiltersCount > 0 ? (
                         <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground sm:static sm:h-5 sm:min-w-5 sm:rounded-full">
                           {activeFiltersCount}
@@ -656,7 +645,7 @@ function PresentationProjectFilesSection({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t("sort")}</DropdownMenuLabel>
                     {sortOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
@@ -673,7 +662,7 @@ function PresentationProjectFilesSection({
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Filter</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t("filter")}</DropdownMenuLabel>
                     <DropdownMenuItem
                       onClick={() =>
                         onShowFavoritesOnlyChange(!showFavoritesOnly)
@@ -688,12 +677,12 @@ function PresentationProjectFilesSection({
                               "fill-yellow-400 text-yellow-400",
                           )}
                         />
-                        Favorites only
+                        {t("favoritesOnly")}
                       </span>
                       {showFavoritesOnly ? <Check className="size-4" /> : null}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Type</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t("type")}</DropdownMenuLabel>
                     {filterOptions.map((option) => (
                       <DropdownMenuItem
                         key={option.id}
@@ -720,7 +709,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <Grid2X2 className="size-3.5" />
-                    <span className="hidden sm:inline">Grid</span>
+                    <span className="hidden sm:inline">{t("grid")}</span>
                   </button>
                   <button
                     type="button"
@@ -733,7 +722,7 @@ function PresentationProjectFilesSection({
                     )}
                   >
                     <List className="size-3.5" />
-                    <span className="hidden sm:inline">List</span>
+                    <span className="hidden sm:inline">{t("list")}</span>
                   </button>
                 </div>
               </div>
@@ -787,10 +776,14 @@ function PresentationProjectFilesSection({
                 <Folder className="size-8 text-muted-foreground" />
               </div>
               <p className="mb-2 text-sm font-medium text-foreground">
-                No presentations yet
+                {t("noPresentationsYet")}
               </p>
               <p className="mb-6 text-sm text-muted-foreground">
-                Create your first presentation to get started
+                {activeTab === "favorites" || showFavoritesOnly
+                  ? t("clickTheStarOnAPresentationToAdd")
+                  : searchQuery.trim()
+                    ? t("tryADifferentSearch")
+                    : t("clickNewPresentationToCreateYourFirstDeck")}
               </p>
             </div>
           ) : viewMode === "grid" ? (
@@ -802,7 +795,7 @@ function PresentationProjectFilesSection({
                 >
                   <button
                     type="button"
-                    aria-label={`Open ${file.name}`}
+                    aria-label={t("openFile", { name: file.name })}
                     onClick={file.onClick}
                     className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-none"
                   />
@@ -862,7 +855,7 @@ function PresentationProjectFilesSection({
                 >
                   <button
                     type="button"
-                    aria-label={`Open ${file.name}`}
+                    aria-label={t("openFile", { name: file.name })}
                     onClick={file.onClick}
                     className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none"
                   />
@@ -911,15 +904,15 @@ function PresentationProjectFilesSection({
       >
         <CredenzaContent className="sm:max-w-md">
           <CredenzaHeader>
-            <CredenzaTitle>Rename presentation</CredenzaTitle>
+            <CredenzaTitle>{t("renamePresentation")}</CredenzaTitle>
             <CredenzaDescription>
-              Choose a new name for this presentation.
+              {t("chooseANewNameForThisPresentation")}
             </CredenzaDescription>
           </CredenzaHeader>
           <Input
             value={renameValue}
             onChange={(event) => setRenameValue(event.target.value)}
-            placeholder="Enter a new presentation name"
+            placeholder={t("presentationName")}
             autoFocus
           />
           <CredenzaFooter>
@@ -929,7 +922,7 @@ function PresentationProjectFilesSection({
               onClick={closeRenameDialog}
               disabled={isRenamePending}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="button"
@@ -960,7 +953,7 @@ function PresentationProjectFilesSection({
               {isRenamePending ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
-              Rename
+              {t("rename")}
             </Button>
           </CredenzaFooter>
         </CredenzaContent>
@@ -976,15 +969,14 @@ function PresentationProjectFilesSection({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Move to Trash?</AlertDialogTitle>
+            <AlertDialogTitle>{t("moveToTrash2")}</AlertDialogTitle>
             <AlertDialogDescription className="break-words">
-              Sharing will stop immediately. You can restore “{deleteTarget?.name}”
-              as a private presentation for 30 days.
+              {t("trashConfirm", { name: deleteTarget?.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeletePending}>
-              Cancel
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -1005,7 +997,7 @@ function PresentationProjectFilesSection({
               {isDeletePending ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
-              Move to Trash
+              {t("moveToTrash")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1015,6 +1007,8 @@ function PresentationProjectFilesSection({
 }
 
 export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: boolean }) {
+  const t = useTranslations("dashboard");
+  const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -1023,6 +1017,9 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     useState<PresentationDocumentTypeFilterValue>(
       ALL_PRESENTATION_DOCUMENT_TYPES,
     );
+  const [selection, setSelection] = useState<string>();
+  const language = generationLanguage(locale, selection);
+  const common = useTranslations("common");
   const [libraryTab, setLibraryTab] = useState<LibraryTab>("recent");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const { createBlank: handleCreateBlank, isCreating: isCreatingBlank } =
@@ -1031,7 +1028,6 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     presentationInput,
     setPresentationInput,
     isGeneratingOutline,
-    language,
     setLanguage,
     numSlides,
     setNumSlides,
@@ -1157,7 +1153,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await togglePresentationFavorite(documentId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to update favorite");
+        throw new Error(t("couldNotUpdateFavorites"));
       }
 
       return result;
@@ -1185,7 +1181,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to update favorite",
+          : t("couldNotUpdateFavorites"),
       );
     },
     onSuccess: (result, variables) => {
@@ -1216,7 +1212,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await renameFromList(documentId, title, editedAt, userId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to rename presentation");
+        throw new Error(t("couldNotRenamePresentation"));
       }
 
       return result;
@@ -1241,11 +1237,11 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to rename presentation",
+          : t("couldNotRenamePresentation"),
       );
     },
     onSuccess: () => {
-      toast.success("Presentation renamed");
+      toast.success(t("presentationRenamed"));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: PRESENTATIONS_QUERY_KEY });
@@ -1257,7 +1253,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await deletePresentation(documentId);
 
       if (!result.success) {
-        throw new Error(result.message || "Failed to move presentation to Trash");
+        throw new Error(t("couldNotMovePresentationToTrash"));
       }
 
       return result;
@@ -1282,11 +1278,11 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to move presentation to Trash",
+          : t("couldNotMovePresentationToTrash"),
       );
     },
     onSuccess: () => {
-      toast.success("Moved to Trash");
+      toast.success(t("movedToTrash"));
       void queryClient.invalidateQueries({ queryKey: ["presentation-trash"] });
     },
     onSettled: () => {
@@ -1299,21 +1295,21 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       const result = await duplicatePresentation(documentId);
 
       if (!result.success || !result.presentation) {
-        throw new Error(result.message || "Failed to duplicate presentation");
+        throw new Error(t("couldNotMakeACopy"));
       }
 
       return result.presentation;
     },
     onSuccess: (presentation) => {
       queryClient.invalidateQueries({ queryKey: PRESENTATIONS_QUERY_KEY });
-      toast.success("Presentation duplicated");
+      toast.success(t("copyCreated"));
       router.push(`/presentation/${presentation.id}`);
     },
     onError: (error) => {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to duplicate presentation",
+          : t("couldNotMakeACopy"),
       );
     },
   });
@@ -1338,11 +1334,12 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
   const allPresentations = data?.pages.flatMap((page) => page.items) ?? [];
   const fileItems: PresentationFileItem[] = allPresentations.map((item) => ({
     id: item.id,
-    name: item.title || "Untitled",
+    name: item.title || t("untitledPresentation"),
     thumbnailUrl: item.thumbnailUrl,
     storedThumbnailUrl: item.storedThumbnailUrl,
     modified: formatDistanceToNow(new Date(item.updatedAt), {
       addSuffix: true,
+      locale: locale === "zh-CN" ? zhCN : undefined,
     }),
     modifiedAt: new Date(item.updatedAt),
     isFavorited: item.favorites.length > 0,
@@ -1386,20 +1383,17 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     onDuplicate: () => duplicateMutation.mutate({ documentId: item.id }),
   }));
 
-  const selectedLanguageLabel =
-    LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ??
-    "English";
-  const slidesLabel =
-    SLIDE_OPTIONS.find((option) => option.value === String(numSlides))?.label ??
-    `${numSlides} slides`;
+  const languageLabel = useLanguageLabel();
+  const selectedLanguageLabel = languageLabel(language);
+  const slidesLabel = common("slides", { count: numSlides });
   const outputFormatLabel =
-    getPresentationGenerationAspectRatioLabel(generationAspectRatio);
+    generationAspectRatio === "dynamic" ? t("auto") : generationAspectRatio;
   const filterOptions = useMemo(
     () => [
-      { id: ALL_PRESENTATION_DOCUMENT_TYPES, label: "All" },
-      { id: "PRESENTATION", label: "Presentations" },
+      { id: ALL_PRESENTATION_DOCUMENT_TYPES, label: t("all") },
+      { id: "PRESENTATION", label: t("presentation") },
     ],
-    [],
+    [t],
   );
 
   const handleGenerate = async () => {
@@ -1410,7 +1404,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
     }
 
     const initialTheme = resolvedTheme === "dark" ? "ebony" : "mystique";
-    const title = prompt.substring(0, 50) || "Untitled Presentation";
+    const title = prompt.substring(0, 50) || t("untitledPresentation");
 
     setOutputFormat("flow");
     setIsGeneratingOutline(true);
@@ -1444,18 +1438,19 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
 
       if (!result.success || !result.presentation) {
         setIsGeneratingOutline(false);
-        toast.error(result.message || "Failed to create presentation");
+        toast.error(t("couldNotCreatePresentation"));
         return;
       }
 
       openSaveSession(result.presentation);
       setCurrentPresentation(result.presentation.id, result.presentation.title);
+      setLanguage(language);
       startOutlineGeneration();
       router.push(`/presentation/generate/${result.presentation.id}`);
     } catch (error) {
       setIsGeneratingOutline(false);
       console.error("Error creating presentation:", error);
-      toast.error("Failed to create presentation");
+      toast.error(t("couldNotCreatePresentation"));
     }
   };
 
@@ -1465,7 +1460,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       <GreetingSection />
 
       <NotebookInputBox
-        placeholder="Describe your topic or paste your content here. Our AI will structure it into a compelling presentation."
+        placeholder={t("enterATopicOrPasteContentToGenerate")}
         value={presentationInput}
         onChange={setPresentationInput}
         onSubmit={handleGenerate}
@@ -1474,21 +1469,21 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <SettingPill icon={PanelsTopLeft} label={slidesLabel}>
-            <DropdownMenuLabel>Slides</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("slides")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={String(numSlides)}
               onValueChange={(value) => setNumSlides(Number(value))}
             >
               {SLIDE_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value}>
-                  {option.label}
+                <DropdownMenuRadioItem key={String(option)} value={String(option)}>
+                  {common("slides", { count: option })}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </SettingPill>
 
           <SettingPill icon={LayoutTemplate} label={outputFormatLabel}>
-            <DropdownMenuLabel>Format</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("aspectRatio")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={generationAspectRatio}
               onValueChange={(value) =>
@@ -1498,18 +1493,18 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
               }
             >
               <DropdownMenuRadioItem value="dynamic">
-                Dynamic
+                {t("auto")}
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="16:9">16:9</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </SettingPill>
 
           <SettingPill icon={Languages} label={selectedLanguageLabel}>
-            <DropdownMenuLabel>Language</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={language} onValueChange={setLanguage}>
+            <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={language} onValueChange={setSelection}>
               {LANGUAGE_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value}>
-                  {option.label}
+                <DropdownMenuRadioItem key={option} value={option}>
+                  {languageLabel(option)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -1522,7 +1517,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
                 className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent sm:h-9 sm:px-3.5 sm:text-sm"
               >
                 <WandSparkles className="size-3.5 sm:size-4" />
-                More
+                {t("more")}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56">
@@ -1531,14 +1526,14 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
                 onCheckedChange={setWebSearchEnabled}
               >
                 <Globe className="size-4" />
-                Web Search
+                {t("webSearch")}
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={autoThemeEnabled}
                 onCheckedChange={setAutoThemeEnabled}
               >
                 <WandSparkles className="size-4" />
-                Auto Theme
+                {t("chooseThemeAutomatically")}
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1549,10 +1544,10 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
       </NotebookInputBox>
       </> : <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6">
         <div>
-          <h1 className="text-xl font-semibold">我的文稿</h1>
-          <p className="mt-1 text-sm text-muted-foreground">创建空白文稿，或通过 <a className="underline" href="/presentation/cli">Skill 导入</a> 已有内容。</p>
+          <h1 className="text-xl font-semibold">{common("tagline")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("startWithABlankPresentationOrUse")} <a className="underline" href="/presentation/cli">{t("aSkillToImportExistingContent")}</a></p>
         </div>
-        <Button disabled={isCreatingBlank} onClick={() => void handleCreateBlank()}>新建空白文稿</Button>
+        <Button disabled={isCreatingBlank} onClick={() => void handleCreateBlank()}>{t("newBlankPresentation")}</Button>
       </div>}
 
       <PresentationProjectFilesSection

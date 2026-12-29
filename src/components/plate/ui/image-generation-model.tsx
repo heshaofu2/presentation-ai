@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ImagePlugin } from "@platejs/media/react";
 import { useEditorRef } from "platejs/react";
 import { useState } from "react";
@@ -51,6 +52,7 @@ function GenerateImageDialogContent({
   isGenerating: boolean;
   setIsGenerating: (value: boolean) => void;
 }) {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [prompt, setPrompt] = useState("");
   const [selectedModel, setSelectedModel] = useState<ImageModelList>(
@@ -59,7 +61,7 @@ function GenerateImageDialogContent({
 
   const generateImage = async () => {
     if (!prompt.trim()) {
-      toast.error("Please enter a prompt");
+      toast.error(t("pleaseEnterAPrompt"));
       return;
     }
 
@@ -80,7 +82,7 @@ function GenerateImageDialogContent({
       });
 
       setOpen(false);
-      toast.success("Image generated successfully!");
+      toast.success(t("imageGeneratedSuccessfully"));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to generate image",
@@ -93,15 +95,15 @@ function GenerateImageDialogContent({
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>Generate Image with AI</AlertDialogTitle>
+        <AlertDialogTitle>{t("generateImageWithAI")}</AlertDialogTitle>
         <AlertDialogDescription>
-          Enter a detailed description of the image you want to generate
+          {t("enterADetailedDescriptionOfTheImageYou")}
         </AlertDialogDescription>
       </AlertDialogHeader>
 
       <div className="space-y-4">
         <div className="relative w-full">
-          <Label htmlFor="prompt">Prompt</Label>
+          <Label htmlFor="prompt">{t("prompt")}</Label>
           <Input
             id="prompt"
             className="w-full"
@@ -120,7 +122,7 @@ function GenerateImageDialogContent({
           <div className="mt-4 space-y-3">
             <div className="h-64 w-full animate-pulse rounded-lg bg-gray-200 dark:bg-gray-800" />
             <div className="text-center text-sm text-gray-500">
-              Generating your image…
+              {t("generatingYourImage")}
             </div>
           </div>
         )}
@@ -133,7 +135,7 @@ function GenerateImageDialogContent({
           disabled={isGenerating}
         >
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select a model" />
+            <SelectValue placeholder={t("selectAModel")} />
           </SelectTrigger>
           <SelectContent>
             {MODEL_OPTIONS.map((option) => (
@@ -144,7 +146,7 @@ function GenerateImageDialogContent({
           </SelectContent>
         </Select>
         <div className="flex gap-2">
-          <AlertDialogCancel disabled={isGenerating}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isGenerating}>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
@@ -152,7 +154,7 @@ function GenerateImageDialogContent({
             }}
             disabled={isGenerating}
           >
-            {isGenerating ? "Generating..." : "Generate"}
+            {isGenerating ? t("generating") : t("generate")}
           </AlertDialogAction>
         </div>
       </AlertDialogFooter>

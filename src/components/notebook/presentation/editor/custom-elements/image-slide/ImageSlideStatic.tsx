@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -16,6 +17,7 @@ export default function ImageSlideStatic({
   image,
   slideId,
 }: ImageSlideStaticProps) {
+  const t = useTranslations("media");
   const rootImageGeneration = usePresentationState(
     (s) => s.rootImageGeneration,
   );
@@ -45,10 +47,10 @@ export default function ImageSlideStatic({
           <Spinner className="size-8" />
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
-              Generating image
+              {t("generatingImage")}
             </p>
             <p className="text-xs text-muted-foreground">
-              This can take a moment.
+              {t("thisCanTakeAMoment")}
             </p>
           </div>
         </div>
@@ -70,7 +72,7 @@ export default function ImageSlideStatic({
       ) : (
         <div className="flex items-center justify-center text-muted-foreground">
           <span>
-            {computedGen?.status === "error" ? "Image not found" : "No image"}
+            {computedGen?.status === "error" ? t("imageNotFound") : t("noImage")}
           </span>
         </div>
       )}

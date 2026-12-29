@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import {
   fetchPresentationTrash,
   restorePresentation,
@@ -11,6 +12,8 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 
 export function PresentationTrash() {
+  const locale = useLocale();
+  const t = useTranslations("dashboard");
   const { data: session } = useSession();
   const client = useQueryClient();
   const queryKey = ["presentation-trash", session?.user.id];
@@ -22,11 +25,11 @@ export function PresentationTrash() {
   const restore = useMutation({
     mutationFn: restorePresentation,
     onSuccess: (restored) => {
-      if (restored) toast.success("Restored as a private presentation");
-      else toast.error("This presentation is no longer in Trash.");
+      if (restored) toast.success(t("restoredAsAPrivatePresentation"));
+      else toast.error(t("thisPresentationIsNoLongerInTheTrash"));
     },
     onError: () =>
-      toast.error("Could not restore presentation. Please try again."),
+      toast.error(t("couldNotRestoreTryAgain")),
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey }),
@@ -37,20 +40,20 @@ export function PresentationTrash() {
   if (trash.isPending) {
     return (
       <p role="status" className="p-8 text-center text-sm">
-        Loading Trash…
+        {t("loadingTrash")}
       </p>
     );
   }
   if (trash.isError) {
     return (
       <div className="flex items-center justify-center gap-3 p-8 text-sm">
-        Could not load Trash.
+        {t("couldNotLoadTrash")}
         <Button
           variant="outline"
           size="sm"
           onClick={() => void trash.refetch()}
         >
-          Retry
+          {t("retry")}
         </Button>
       </div>
     );
@@ -59,24 +62,23 @@ export function PresentationTrash() {
   return (
     <div className="divide-y divide-border text-sm">
       <p className="bg-muted/30 px-4 py-3 text-muted-foreground">
-        Presentations are permanently deleted after 30 days. Restoring keeps
-        sharing off.
+        {t("presentationsArePermanentlyDeletedAfter30DaysSharing")}
       </p>
       {!trash.data.length && (
         <div className="flex flex-col items-center gap-3 py-16">
           <Trash2 className="size-7 text-muted-foreground" />
-          <p className="font-medium">Trash is empty</p>
+          <p className="font-medium">{t("trashIsEmpty")}</p>
         </div>
       )}
       {trash.data.map(({ id, title, trashExpiresAt }) => (
         <div key={id} className="flex items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium" title={title}>
-              {title || "Untitled"}
+              {title || t("untitledPresentation")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Restore before{" "}
-              {trashExpiresAt?.toLocaleString(undefined, {
+              {t("restoreBy")}{" "}
+              {trashExpiresAt?.toLocaleString(locale, {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}
@@ -85,7 +87,7 @@ export function PresentationTrash() {
           <Button
             size="sm"
             variant="outline"
-            aria-label={`Restore ${title || "Untitled"}`}
+            aria-label={`${t("restore")} ${title || t("untitledPresentation")}`}
             disabled={restore.isPending}
             onClick={() => restore.mutate(id)}
           >
@@ -94,7 +96,7 @@ export function PresentationTrash() {
             ) : (
               <RotateCcw className="mr-2 size-4" />
             )}
-            Restore
+            {t("restore")}
           </Button>
         </div>
       ))}

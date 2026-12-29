@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useDraggable } from "@platejs/dnd";
 import { Image, ImagePlugin, useMediaState } from "@platejs/media/react";
 import { ResizableProvider, useResizableValue } from "@platejs/resizable";
@@ -15,6 +16,7 @@ import { mediaResizeHandleVariants } from "./resize-handle";
 export const ImageElement = withHOC(
   ResizableProvider,
   function ImageElement(props: PlateElementProps<TImageElement>) {
+  const t = useTranslations("format");
     const { align = "center", focused, readOnly, selected } = useMediaState();
     const width = useResizableValue("width");
 
@@ -62,7 +64,7 @@ export const ImageElement = withHOC(
                 onFocus={(e) => {
                   e.preventDefault();
                 }}
-                placeholder="Write a caption..."
+                placeholder={t("writeACaption")}
               />
             </Caption>
           </figure>

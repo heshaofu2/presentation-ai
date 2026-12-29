@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   ChartNoAxesColumnIncreasing,
   Loader2,
@@ -52,6 +54,8 @@ type InfographicGenerationResponse = {
 };
 
 export function InfographicGenerationPanel() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("generation");
   const { data: session } = useSession();
   const isAdmin = session?.user?.isAdmin === true;
   const availableImageModels = useMemo(
@@ -139,17 +143,17 @@ export function InfographicGenerationPanel() {
       });
 
       if (!result.success || !result.image) {
-        throw new Error(result.error ?? "Failed to generate infographic");
+        throw new Error(result.error ?? t("failedToGenerateInfographic"));
       }
 
       setGeneratedImage(result.image);
       applyGeneratedImage(result.image.url, trimmedPrompt);
-      toast.success("Infographic added to slide");
+      toast.success(t("infographicAddedToSlide"));
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to generate infographic",
+          : t("failedToGenerateInfographic"),
       );
     } finally {
       setIsGenerating(false);
@@ -161,7 +165,7 @@ export function InfographicGenerationPanel() {
       <div className="flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-2">
           <ChartNoAxesColumnIncreasing className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold">AI Infographics</h2>
+          <h2 className="text-sm font-semibold">{t("aIInfographics")}</h2>
         </div>
         <Button
           variant="ghost"
@@ -183,14 +187,14 @@ export function InfographicGenerationPanel() {
                 {/** biome-ignore lint/performance/noImgElement: Generated infographic preview — URL is already persisted externally */}
                 <img
                   src={previewUrl}
-                  alt="Infographic preview"
+                  alt={t("infographicPreview")}
                   className="aspect-video w-full object-cover"
                   loading="lazy"
                   decoding="async"
                 />
                 <div className="absolute inset-0 flex items-end justify-end bg-linear-to-t from-black/40 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                   <span className="rounded-full bg-background/80 px-2.5 py-1 text-xs font-medium backdrop-blur-sm">
-                    Preview
+                    {t("preview")}
                   </span>
                 </div>
               </div>
@@ -205,11 +209,10 @@ export function InfographicGenerationPanel() {
                   />
                   <div className="space-y-1">
                     <h3 className="text-xl font-semibold">
-                      Create an infographic
+                      {t("createAnInfographic")}
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Describe the content and layout you want for your
-                      infographic
+                      {t("describeTheContentAndLayoutYouWantFor")}
                     </p>
                   </div>
                 </div>
@@ -218,13 +221,13 @@ export function InfographicGenerationPanel() {
           })()}
 
           <div className="space-y-2">
-            <Label htmlFor="infographic-prompt">Prompt</Label>
+            <Label htmlFor="infographic-prompt">{t("prompt")}</Label>
             <div className="rounded-md border border-primary/70 focus-within:ring-2 focus-within:ring-primary/20">
               <Textarea
                 id="infographic-prompt"
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="Describe the process, timeline, or comparison you'd like to visualize (e.g., The 5 stages of business growth)..."
+                placeholder={t("describeTheProcessTimelineOrComparisonYouD")}
                 className="min-h-26 resize-none border-0 text-base shadow-none focus-visible:ring-0"
               />
               <div className="flex justify-end px-3 pb-3">
@@ -242,7 +245,7 @@ export function InfographicGenerationPanel() {
                   }
                   disabled={!prompt.trim() || isGenerating}
                 >
-                  Enhance prompt
+                  {t("enhancePrompt")}
                   <WandSparkles className="size-4" />
                 </Button>
               </div>
@@ -250,7 +253,7 @@ export function InfographicGenerationPanel() {
           </div>
 
           <div className="space-y-2">
-            <Label>Layout</Label>
+            <Label>{t("layout")}</Label>
             <Select
               value={layout}
               onValueChange={(value) =>
@@ -262,8 +265,8 @@ export function InfographicGenerationPanel() {
               </SelectTrigger>
               <SelectContent>
                 {LAYOUTS.map((item) => (
-                  <SelectItem key={item} value={item}>
-                    {item}
+                  <SelectItem key={item} value={optionLabel(item)}>
+                    {optionLabel(item)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -271,7 +274,7 @@ export function InfographicGenerationPanel() {
           </div>
 
           <div className="space-y-2">
-            <Label>Model</Label>
+            <Label>{t("model")}</Label>
             <Select
               value={selectedModel}
               onValueChange={(value) => setImageModel(value as ImageModelList)}
@@ -289,7 +292,7 @@ export function InfographicGenerationPanel() {
             </Select>
           </div>
 
-          {!session?.user.aiEnabled && <p className="text-sm">此账号暂未开通 AI 生图。</p>}
+          {!session?.user.aiEnabled && <p className="text-sm">{t("aIImageGenerationIsUnavailableForThisAccount")}</p>}
           <Button
             className="h-12 w-full rounded-full text-base font-semibold"
             onClick={handleGenerate}
@@ -303,12 +306,12 @@ export function InfographicGenerationPanel() {
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />
-                Generating
+                {t("generating")}
               </>
             ) : (
               <>
                 <Sparkles className="mr-2 size-4" />
-                Generate
+                {t("generate")}
               </>
             )}
           </Button>

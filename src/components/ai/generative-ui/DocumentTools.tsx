@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   BookOpen,
   ChevronsUpDownIcon,
@@ -103,6 +104,7 @@ function getPageRangeLabel({
 }
 
 export function DocumentSearchLoading({ query }: { query?: string }) {
+  const t = useTranslations("generation");
   return (
     <div
       className="mb-2 w-full rounded-lg border border-primary/20 bg-background"
@@ -114,7 +116,7 @@ export function DocumentSearchLoading({ query }: { query?: string }) {
         <Loader2 className="size-5 animate-spin" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">
-            Searching attached documents...
+            {t("searchingAttachedDocuments")}
           </p>
         </div>
       </div>
@@ -131,6 +133,7 @@ export function DocumentSearchResultCard({
   query?: string;
   results?: DocumentSearchResult[];
 }) {
+  const t = useTranslations("generation");
   return (
     <Collapsible
       className="mb-2 w-full rounded-lg border border-primary/20 bg-background"
@@ -142,10 +145,10 @@ export function DocumentSearchResultCard({
             <FileSearch className="size-5 shrink-0" />
             <div className="flex min-w-0 flex-col items-start overflow-hidden">
               <span className="w-full truncate text-sm font-medium">
-                Document searched
+                {t("documentSearched")}
               </span>
               <span className="text-xs text-muted-foreground">
-                {results.length} result{results.length === 1 ? "" : "s"} found
+                {results.length} {t("result")}{results.length === 1 ? "" : "s"} {t("found")}
               </span>
             </div>
           </div>
@@ -170,7 +173,7 @@ export function DocumentSearchResultCard({
                   {getDocumentSearchResultTitle(result, index)}
                 </h4>
                 <p className="line-clamp-2 text-xs text-muted-foreground">
-                  {content || "No excerpt was returned."}
+                  {content || t("noExcerptWasReturned")}
                 </p>
               </div>
             </div>
@@ -190,8 +193,9 @@ export function DocumentPageLoading({
   page?: number;
   startPage?: number;
 }) {
+  const t = useTranslations("generation");
   const pageLabel =
-    getPageRangeLabel({ endPage, page, startPage }) ?? "document page";
+    getPageRangeLabel({ endPage, page, startPage }) ?? t("documentPage");
 
   return (
     <div className="mb-2 w-full rounded-lg border border-primary/20 bg-background">
@@ -199,7 +203,7 @@ export function DocumentPageLoading({
         <Loader2 className="size-5 animate-spin" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">
-            Loading {pageLabel.toLowerCase()}
+            {t("loading")} {pageLabel.toLowerCase()}
           </p>
         </div>
       </div>
@@ -228,6 +232,7 @@ export function DocumentPageResultCard({
   pageCount?: number | null;
   startPage?: number;
 }) {
+  const t = useTranslations("generation");
   const pageLabel = getPageRangeLabel({
     endPage,
     page,
@@ -253,7 +258,7 @@ export function DocumentPageResultCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium text-foreground">
-              {fileName ?? "Document page"}
+              {fileName ?? t("documentPage2")}
             </p>
             {pageLabel ? <Badge variant="secondary">{pageLabel}</Badge> : null}
           </div>
@@ -275,7 +280,7 @@ export function DocumentPageResultCard({
                     className="rounded-lg border border-border/60 bg-background/70 p-3"
                   >
                     <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">Page {loadedPage.page}</Badge>
+                      <Badge variant="outline">{t("page")} {loadedPage.page}</Badge>
                       {Array.isArray(loadedPage.chunkIds) &&
                       loadedPage.chunkIds.length > 0 ? (
                         <Badge variant="outline">
@@ -299,7 +304,7 @@ export function DocumentPageResultCard({
           ) : null}
           {!content?.trim() && !message ? (
             <p className="mt-3 text-xs text-muted-foreground">
-              No page content was returned.
+              {t("noPageContentWasReturned")}
             </p>
           ) : null}
         </div>

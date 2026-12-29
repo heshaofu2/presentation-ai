@@ -527,7 +527,6 @@ const createQuoteContent = (
     type: QUOTE_ELEMENT,
     id: nanoid(),
     variant,
-    author: "Author Name",
     children: [
       {
         text: "This is an inspiring quote that captures the essence of your message.",

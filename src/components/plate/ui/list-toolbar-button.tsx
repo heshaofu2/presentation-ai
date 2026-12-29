@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ListStyleType, someList, toggleList } from "@platejs/list";
 import {
   useIndentTodoToolBarButton,
@@ -24,6 +25,7 @@ import {
 } from "./toolbar";
 
 export function BulletedListToolbarButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
@@ -46,7 +48,7 @@ export function BulletedListToolbarButton() {
             listStyleType: ListStyleType.Disc,
           });
         }}
-        data-state={pressed ? "on" : "off"}
+        data-state={pressed ? t("on") : "off"}
       >
         <List className="size-4" />
       </ToolbarSplitButtonPrimary>
@@ -71,7 +73,7 @@ export function BulletedListToolbarButton() {
             >
               <div className="flex items-center gap-2">
                 <div className="size-2 rounded-full border border-current bg-current" />
-                Default
+                {t("default")}
               </div>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -83,7 +85,7 @@ export function BulletedListToolbarButton() {
             >
               <div className="flex items-center gap-2">
                 <div className="size-2 rounded-full border border-current" />
-                Circle
+                {t("circle")}
               </div>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -95,7 +97,7 @@ export function BulletedListToolbarButton() {
             >
               <div className="flex items-center gap-2">
                 <div className="size-2 border border-current bg-current" />
-                Square
+                {t("square")}
               </div>
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -106,6 +108,7 @@ export function BulletedListToolbarButton() {
 }
 
 export function NumberedListToolbarButton() {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const [open, setOpen] = React.useState(false);
 
@@ -130,7 +133,7 @@ export function NumberedListToolbarButton() {
             listStyleType: ListStyleType.Decimal,
           })
         }
-        data-state={pressed ? "on" : "off"}
+        data-state={pressed ? t("on") : "off"}
       >
         <ListOrdered className="size-4" />
       </ToolbarSplitButtonPrimary>
@@ -153,7 +156,7 @@ export function NumberedListToolbarButton() {
                 })
               }
             >
-              Decimal (1, 2, 3)
+              {t("decimal123")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -162,7 +165,7 @@ export function NumberedListToolbarButton() {
                 })
               }
             >
-              Lower Alpha (a, b, c)
+              {t("lowerAlphaABC")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -171,7 +174,7 @@ export function NumberedListToolbarButton() {
                 })
               }
             >
-              Upper Alpha (A, B, C)
+              {t("upperAlphaABC")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -180,7 +183,7 @@ export function NumberedListToolbarButton() {
                 })
               }
             >
-              Lower Roman (i, ii, iii)
+              {t("lowerRomanIIiIii")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -189,7 +192,7 @@ export function NumberedListToolbarButton() {
                 })
               }
             >
-              Upper Roman (I, II, III)
+              {t("upperRomanIIIIII")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
@@ -201,11 +204,12 @@ export function NumberedListToolbarButton() {
 export function TodoListToolbarButton(
   props: React.ComponentProps<typeof ToolbarButton>,
 ) {
+  const t = useTranslations("format");
   const state = useIndentTodoToolBarButtonState({ nodeType: "todo" });
   const { props: buttonProps } = useIndentTodoToolBarButton(state);
 
   return (
-    <ToolbarButton {...props} {...buttonProps} tooltip="Todo">
+    <ToolbarButton {...props} {...buttonProps} tooltip={t("todo")}>
       <ListTodoIcon />
     </ToolbarButton>
   );

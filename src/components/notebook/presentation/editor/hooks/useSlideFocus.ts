@@ -18,7 +18,7 @@ export function useSlideFocus(
       // Preserve focus on the slide frame, thumbnail, caret, or selected blocks.
       if (
         focused &&
-        (focused.closest("[data-slide-sidebar]") ||
+        (focused.closest("[data-slide-sidebar], [data-card-copilot]") ||
           focused.getAttribute("data-slide-frame") === slideId ||
           focused === blockInput?.current ||
           editor.api.toDOMNode(editor)?.contains(focused))

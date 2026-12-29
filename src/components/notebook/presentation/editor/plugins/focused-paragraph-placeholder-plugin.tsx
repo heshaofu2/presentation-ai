@@ -1,5 +1,10 @@
 "use client";
 
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import { localizeTemplate } from "@/i18n/template";
+import { type Locale } from "@/i18n/locale";
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   CheckSquareIcon,
   Code2Icon,
@@ -24,6 +29,7 @@ import { KEYS, nanoid, PathApi, type TElement } from "platejs";
 import {
   useEditorComposing,
   useEditorSelector,
+  useFocused,
   type PlateEditor,
   type PlateElementProps,
 } from "platejs/react";
@@ -259,7 +265,7 @@ function getBlockProps(option: BlockOption): Partial<TElement> | undefined {
   return Object.keys(props).length > 0 ? props : undefined;
 }
 
-function insertPlaceholderBlock(editor: PlateEditor, option: InsertOption) {
+function insertPlaceholderBlock(editor: PlateEditor, option: InsertOption, locale: Locale) {
   const customBlock = createPresentationBlock(option);
 
   if (!customBlock) {
@@ -273,7 +279,7 @@ function insertPlaceholderBlock(editor: PlateEditor, option: InsertOption) {
   editor.tf.withoutNormalizing(() => {
     const [block, blockPath] = activeBlock;
 
-    editor.tf.insertNodes(customBlock, {
+    editor.tf.insertNodes(localizeTemplate(customBlock, locale), {
       at: PathApi.next(blockPath),
       select: true,
     });
@@ -400,6 +406,9 @@ function MoreBlocksPopover({
   onOpenChange: (open: boolean) => void;
   showLabels: boolean;
 }) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("editor");
+  const locale = useSampleLocale();
   const visibleOptionGroups = React.useMemo(
     () =>
       hideTable
@@ -415,10 +424,10 @@ function MoreBlocksPopover({
 
   const handleSelect = React.useCallback(
     (option: InsertOption) => {
-      insertPlaceholderBlock(editor, option);
+      insertPlaceholderBlock(editor, option, locale);
       onOpenChange(false);
     },
-    [editor, onOpenChange],
+    [editor, onOpenChange, locale],
   );
 
   return (
@@ -426,7 +435,7 @@ function MoreBlocksPopover({
       <PopoverTrigger asChild>
         <PlaceholderActionButton>
           <LayoutGridIcon className="size-4" />
-          {showLabels ? <span>Add more blocks</span> : null}
+          {showLabels ? <span>{t("addMoreBlocks")}</span> : null}
         </PlaceholderActionButton>
       </PopoverTrigger>
       <PopoverContent
@@ -437,18 +446,18 @@ function MoreBlocksPopover({
         onPointerDown={(event) => event.stopPropagation()}
       >
         <Command>
-          <CommandInput placeholder="Search blocks..." />
+          <CommandInput placeholder={t("searchBlocks")} />
           <CommandList className="max-h-80">
-            <CommandEmpty>No blocks found</CommandEmpty>
+            <CommandEmpty>{t("noBlocksFound")}</CommandEmpty>
             {visibleOptionGroups.map(({ label, options }) => {
               const categoryIcon = getCategoryIcon(label);
 
               return (
-                <CommandGroup key={label} heading={label}>
+                <CommandGroup key={label} heading={optionLabel(label)}>
                   {options.map((option) => (
                     <CommandItem
                       key={option.id}
-                      value={`${label} ${option.label} ${option.type} ${(
+                      value={`${label} ${optionLabel(option.label)} ${option.type} ${(
                         option.keywords ?? []
                       ).join(" ")}`}
                       onSelect={() => handleSelect(option)}
@@ -456,7 +465,7 @@ function MoreBlocksPopover({
                       <span className="text-muted-foreground">
                         {option.icon}
                       </span>
-                      <span className="flex-1">{option.label}</span>
+                      <span className="flex-1">{optionLabel(option.label)}</span>
                       {categoryIcon ? (
                         <span className="text-muted-foreground">
                           {categoryIcon}
@@ -475,9 +484,11 @@ function MoreBlocksPopover({
 }
 
 export function FocusedParagraphPlaceholder(props: PlateElementProps) {
+  const t = useTranslations("editor");
   const { editor, element, path } = props;
   const [moreBlocksOpen, setMoreBlocksOpen] = React.useState(false);
   const isComposing = useEditorComposing();
+  const focused = useFocused();
   const isRootLevel = path.length === 1;
   const isCurrentElementEmpty = isEmptyTextBlock(element);
   const isFocusedInside = useEditorSelector((editor) => {
@@ -499,7 +510,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
   const showPlaceholder =
     isCurrentElementEmpty &&
     !isComposing &&
-    (isFocusedInside || moreBlocksOpen);
+    ((focused && isFocusedInside) || moreBlocksOpen);
 
   const handleInsertImage = React.useCallback(() => {
     insertBlock(editor, KEYS.img);
@@ -520,8 +531,11 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           "min-w-[min(6rem,100cqw)]",
       )}
     >
+      {/* Removing actions before the caret would shift the IME replacement range. */}
+      {props.children}
       {showPlaceholder ? (
         <div
+          data-paragraph-actions
           contentEditable={false}
           className={cn(
             "pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap",
@@ -532,7 +546,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           )}
         >
           <span className="inline-flex min-h-7 shrink-0 items-center text-[13px] leading-none font-normal opacity-80">
-            Type / to add blocks or...
+            {t("typeToAddBlocksOr")}
           </span>
           <PlaceholderActionButton
             onClick={(event) => {
@@ -542,7 +556,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
             }}
           >
             <ImageIcon className="size-4" />
-            {isRootLevel ? <span>Add image</span> : null}
+            {isRootLevel ? <span>{t("addImage")}</span> : null}
           </PlaceholderActionButton>
           {!isInsideTableCell ? (
             <PlaceholderActionButton
@@ -553,7 +567,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
               }}
             >
               <TableIcon className="size-4" />
-              {isRootLevel ? <span>Add table</span> : null}
+              {isRootLevel ? <span>{t("addTable")}</span> : null}
             </PlaceholderActionButton>
           ) : null}
           <MoreBlocksPopover
@@ -566,7 +580,7 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           {moreBlocksOpen ? (
             <button
               type="button"
-              aria-label="Close block search"
+              aria-label={t("closeBlockSearch")}
               contentEditable={false}
               className="pointer-events-auto inline-flex size-8 items-center justify-center rounded-full text-(--presentation-muted-foreground) transition-colors hover:bg-(--presentation-muted-foreground)/15 hover:text-(--presentation-text)"
               onClick={(event) => {
@@ -584,7 +598,6 @@ export function FocusedParagraphPlaceholder(props: PlateElementProps) {
           ) : null}
         </div>
       ) : null}
-      {props.children}
     </div>
   );
 }

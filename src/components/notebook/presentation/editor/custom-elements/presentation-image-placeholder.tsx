@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ImageIcon, Loader2, Search, Sparkles, Upload } from "lucide-react";
 import { type TImageElement } from "platejs";
 import { useEditorReadOnly, useEditorRef } from "platejs/react";
@@ -36,6 +37,7 @@ export function PresentationImagePlaceholder({
   imageNotFound = false,
   onOpenEditor,
 }: PresentationImagePlaceholderProps) {
+  const t = useTranslations("editor");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editor = useEditorRef();
   const readOnly = useEditorReadOnly();
@@ -54,7 +56,7 @@ export function PresentationImagePlaceholder({
       );
     },
     onUploadError: (error) => {
-      toast.error("Failed to upload image");
+      toast.error(t("failedToUploadImage"));
       console.error(error);
     },
   });
@@ -104,7 +106,7 @@ export function PresentationImagePlaceholder({
       >
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <ImageIcon className="size-8" />
-          <span className="text-sm">No image</span>
+          <span className="text-sm">{t("noImage")}</span>
         </div>
       </div>
     );
@@ -123,12 +125,12 @@ export function PresentationImagePlaceholder({
             <ImageIcon />
           </EmptyMedia>
           <EmptyTitle className="text-primary">
-            {imageNotFound ? "Image not found" : "No image yet"}
+            {imageNotFound ? t("imageNotFound") : t("noImageYet")}
           </EmptyTitle>
           <EmptyDescription>
             {imageNotFound
-              ? "Try uploading, generating, or searching for another image"
-              : "Upload or generate an image"}
+              ? t("tryUploadingGeneratingOrSearchingForAnotherImage")
+              : t("uploadOrGenerateAnImage")}
           </EmptyDescription>
         </EmptyHeader>
 
@@ -147,7 +149,7 @@ export function PresentationImagePlaceholder({
             ) : (
               <>
                 <Upload className="size-4" />
-                Upload
+                {t("upload")}
               </>
             )}
           </Button>
@@ -158,7 +160,7 @@ export function PresentationImagePlaceholder({
             className="gap-2"
           >
             <Sparkles className="size-4" />
-            AI Image
+            {t("aIImage")}
           </Button>
 
           <Button
@@ -167,14 +169,14 @@ export function PresentationImagePlaceholder({
             className="gap-2"
           >
             <Search className="size-4" />
-            Search
+            {t("search")}
           </Button>
         </EmptyContent>
       </Empty>
 
       {/* Hidden file input */}
       <input
-        aria-label="presentation image placeholder control"
+        aria-label={t("presentationImagePlaceholderControl")}
         ref={fileInputRef}
         type="file"
         accept="image/*"

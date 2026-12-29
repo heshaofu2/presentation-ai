@@ -1,13 +1,17 @@
 "use client";
 
 import { cva } from "class-variance-authority";
+import { useTranslations } from "next-intl";
 import {
   PlateElement,
+  useEditorRef,
   useReadOnly,
   type PlateElementProps,
 } from "platejs/react";
+import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { getQuoteAuthor } from "../../utils/quote-author";
 import { type TQuoteElement } from "../plugins/quote-plugin";
 
 const quoteVariants = cva("relative my-3 w-full max-w-full overflow-hidden", {
@@ -60,7 +64,6 @@ interface QuoteAuthorProps {
   isReadOnly: boolean;
   prefix?: string;
   onChange: (author: string) => void;
-  onFocus: () => void;
 }
 
 function QuoteAuthor({
@@ -69,31 +72,51 @@ function QuoteAuthor({
   isReadOnly,
   prefix = "",
   onChange,
-  onFocus,
 }: QuoteAuthorProps) {
-  if (isReadOnly) {
-    if (!author) return null;
-
-    return <p className={className}>{`${prefix}${author}`}</p>;
-  }
+  const t = useTranslations("editor");
+  const editor = useEditorRef();
+  // Plate updates arrive after the native input event. Keep the caret and IME
+  // composition in the input until the editor has received the committed text.
+  const [draft, setDraft] = useState<string>();
+  const value = draft ?? getQuoteAuthor(author);
+  const hasAuthor = Boolean(value.trim());
+  if (isReadOnly && !hasAuthor) return null;
 
   return (
-    <input
-      type="text"
-      value={author}
-      placeholder="Author name"
-      onFocus={onFocus}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-      }}
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={(e) => onChange(e.target.value)}
-      className={cn(
-        "border-none bg-transparent outline-none placeholder:text-(--presentation-muted-foreground)/60",
-        className,
+    <div
+      contentEditable={false}
+      data-decor={hasAuthor || undefined}
+      data-empty-quote-author={!hasAuthor || undefined}
+      data-slate-void="true"
+    >
+      {isReadOnly ? (
+        <p className={className}>{`${prefix}${value}`}</p>
+      ) : (
+        <input
+          type="text"
+          value={value}
+          placeholder={t("authorName")}
+          onFocus={() => editor.tf.blur()}
+          onKeyDown={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (!(e.nativeEvent as InputEvent).isComposing) {
+              onChange(e.target.value);
+            }
+          }}
+          onCompositionEnd={(e) => onChange(e.currentTarget.value)}
+          onBlur={(e) => {
+            if (draft !== undefined) onChange(e.target.value.trim());
+            setDraft(undefined);
+          }}
+          className={cn(
+            "border-none bg-transparent outline-none placeholder:font-normal placeholder:text-current/50 focus:underline focus:decoration-dotted focus:underline-offset-4",
+            className,
+          )}
+          aria-label={t("quoteAuthor")}
+        />
       )}
-      aria-label="Quote author"
-    />
+    </div>
   );
 }
 
@@ -108,16 +131,12 @@ export function QuoteElement({
   const { variant = "large", author = "" } = element;
 
   const handleAuthorChange = (newAuthor: string) => {
-    if (readOnly) return;
+    if (readOnly || newAuthor === author) return;
 
     const quotePath = props.editor.api.findPath(element);
     if (!quotePath) return;
 
     props.editor.tf.setNodes({ author: newAuthor }, { at: quotePath });
-  };
-
-  const blurEditor = () => {
-    props.editor.tf.blur();
   };
 
   if (variant === "large") {
@@ -136,20 +155,13 @@ export function QuoteElement({
               {children}
             </blockquote>
 
-            <div
-              contentEditable={false}
-              data-decor="true"
-              data-slate-void="true"
-            >
-              <QuoteAuthor
-                author={author}
-                className="mt-4 w-full text-center text-sm font-medium text-(--presentation-muted-foreground)"
-                isReadOnly={readOnly}
-                prefix="- "
-                onChange={handleAuthorChange}
-                onFocus={blurEditor}
-              />
-            </div>
+            <QuoteAuthor
+              author={author}
+              className="mt-4 w-full text-center text-sm font-medium text-(--presentation-muted-foreground)"
+              isReadOnly={readOnly}
+              prefix="- "
+              onChange={handleAuthorChange}
+            />
           </div>
 
           <QuoteMark className="absolute top-0 right-0 size-8" flip />
@@ -172,15 +184,12 @@ export function QuoteElement({
           {children}
         </blockquote>
 
-        <div contentEditable={false} data-decor="true" data-slate-void="true">
-          <QuoteAuthor
-            author={author}
-            className="mt-3 w-full text-sm font-semibold text-(--presentation-foreground)"
-            isReadOnly={readOnly}
-            onChange={handleAuthorChange}
-            onFocus={blurEditor}
-          />
-        </div>
+        <QuoteAuthor
+          author={author}
+          className="mt-3 w-full text-sm font-semibold text-(--presentation-foreground)"
+          isReadOnly={readOnly}
+          onChange={handleAuthorChange}
+        />
       </PlateElement>
     );
   }
@@ -196,16 +205,13 @@ export function QuoteElement({
         {children}
       </blockquote>
 
-      <div contentEditable={false} data-decor="true" data-slate-void="true">
-        <QuoteAuthor
-          author={author}
-          className="mt-2 w-full text-sm text-(--presentation-muted-foreground)"
-          isReadOnly={readOnly}
-          prefix="- "
-          onChange={handleAuthorChange}
-          onFocus={blurEditor}
-        />
-      </div>
+      <QuoteAuthor
+        author={author}
+        className="mt-2 w-full text-sm text-(--presentation-muted-foreground)"
+        isReadOnly={readOnly}
+        prefix="- "
+        onChange={handleAuthorChange}
+      />
     </PlateElement>
   );
 }

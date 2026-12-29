@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RiFontSize } from "react-icons/ri";
 
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { useCommonValues } from "../hooks/useCommonValues";
 import { useUpdateAllSlides } from "../hooks/useUpdateAllSlides";
 
 export function TypographySizeSection() {
+  const t = useTranslations("editor");
   const { currentFontSize } = useCommonValues();
   const updateAllSlides = useUpdateAllSlides();
 
@@ -19,7 +21,7 @@ export function TypographySizeSection() {
         className="flex items-center gap-2 text-sm font-semibold text-foreground"
       >
         <RiFontSize className="size-4 text-muted-foreground" />
-        Font Size
+        {t("fontSize2")}
       </Label>
 
       <ToggleGroup

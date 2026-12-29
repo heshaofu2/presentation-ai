@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   closestCenter,
   DndContext,
@@ -49,6 +50,7 @@ function SortableItemRow({
   onRemove,
   onUpdate,
 }: SortableItemRowProps) {
+  const t = useTranslations("editor");
   const {
     attributes,
     listeners,
@@ -77,7 +79,7 @@ function SortableItemRow({
       <button
         type="button"
         className="mt-1 flex size-7 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-50 transition-all hover:bg-muted hover:opacity-100 active:cursor-grabbing group-hover:opacity-100"
-        aria-label="Reorder item"
+        aria-label={t("reorderItem")}
         {...attributes}
         {...listeners}
       >
@@ -89,7 +91,7 @@ function SortableItemRow({
           <Input
             value={item.label ?? ""}
             onChange={(event) => onUpdate({ label: event.target.value })}
-            placeholder={mode === "values" ? "Word or label" : "Title"}
+            placeholder={mode === "values" ? t("wordOrLabel") : t("title")}
             className="bg-transparent font-medium shadow-none focus-visible:bg-background"
           />
           {showValue ? (
@@ -98,7 +100,7 @@ function SortableItemRow({
               onChange={(event) =>
                 onUpdate({ value: normalizeEditableValue(event.target.value) })
               }
-              placeholder="Value"
+              placeholder={t("value")}
               className="bg-transparent shadow-none focus-visible:bg-background"
             />
           ) : null}
@@ -109,7 +111,7 @@ function SortableItemRow({
             <Input
               value={item.id ?? ""}
               onChange={(event) => onUpdate({ id: event.target.value })}
-              placeholder="Node id"
+              placeholder={t("nodeId")}
               className="bg-transparent shadow-none focus-visible:bg-background font-mono text-sm"
             />
           </div>
@@ -119,7 +121,7 @@ function SortableItemRow({
           <Textarea
             value={item.desc ?? ""}
             onChange={(event) => onUpdate({ desc: event.target.value })}
-            placeholder="Description"
+            placeholder={t("description")}
             className="min-h-18 resize-none bg-transparent shadow-none focus-visible:bg-background leading-relaxed"
           />
         ) : null}
@@ -133,7 +135,7 @@ function SortableItemRow({
             onClick={onInsertAfter}
           >
             <Plus className="size-3.5" />
-            Insert item below
+            {t("insertItemBelow")}
           </Button>
         </div>
       </div>
@@ -144,7 +146,7 @@ function SortableItemRow({
         size="icon"
         className="mt-1 size-8 text-muted-foreground opacity-50 transition-opacity hover:text-destructive group-hover:opacity-100"
         onClick={onRemove}
-        aria-label="Remove item"
+        aria-label={t("removeItem")}
       >
         <Trash2 className="size-4" />
       </Button>
@@ -157,6 +159,7 @@ export function InfographicItemList({
   mode,
   onChange,
 }: InfographicItemListProps) {
+  const t = useTranslations("editor");
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -197,10 +200,10 @@ export function InfographicItemList({
       <div className="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
         <div>
           <p className="text-sm font-semibold tracking-tight text-foreground">
-            Items
+            {t("items")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            {items.length} item{items.length === 1 ? "" : "s"}
+            {items.length} {t("item")}{items.length === 1 ? "" : "s"}
           </p>
         </div>
         <Button
@@ -211,7 +214,7 @@ export function InfographicItemList({
           onClick={() => insertItem(items.length)}
         >
           <Plus className="size-3.5" />
-          Add Item
+          {t("addItem")}
         </Button>
       </div>
 
@@ -234,7 +237,7 @@ export function InfographicItemList({
                 onClick={() => insertItem(0)}
               >
                 <Plus className="size-3.5 mr-1.5" />
-                Insert item at start
+                {t("insertItemAtStart")}
               </Button>
             ) : null}
             {items.map((item, index) => (
@@ -253,9 +256,9 @@ export function InfographicItemList({
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 p-8 text-center">
-          <p className="text-sm font-medium text-foreground">No items yet</p>
+          <p className="text-sm font-medium text-foreground">{t("noItemsYet")}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Add an item to populate the infographic.
+            {t("addAnItemToPopulateTheInfographic")}
           </p>
         </div>
       ) : null}

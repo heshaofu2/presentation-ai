@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type TElement } from "platejs";
 import {
   PlateElement,
@@ -26,6 +27,7 @@ function BlockquoteAuthor({
   onChange,
   onFocus,
 }: BlockquoteAuthorProps) {
+  const t = useTranslations("format");
   if (isReadOnly) {
     if (!author) return null;
 
@@ -38,7 +40,7 @@ function BlockquoteAuthor({
     <input
       type="text"
       value={author}
-      placeholder="Author name"
+      placeholder={t("authorName")}
       onFocus={onFocus}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -49,7 +51,7 @@ function BlockquoteAuthor({
         "mt-2 w-full border-none bg-transparent text-sm text-muted-foreground outline-none",
         "placeholder:text-muted-foreground/60",
       )}
-      aria-label="Block quote author"
+      aria-label={t("blockQuoteAuthor")}
     />
   );
 }

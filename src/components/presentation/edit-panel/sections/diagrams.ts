@@ -1,5 +1,7 @@
 "use client";
 
+import zh from "@/i18n/messages/diagrams-zh-CN.json";
+import { type Locale } from "@/i18n/locale";
 import { type TElement } from "platejs";
 
 import { ANTV_INFOGRAPHIC } from "@/components/notebook/presentation/editor/lib";
@@ -31,7 +33,13 @@ const DEFAULT_THEME = `theme
     - #8b5cf6
     - #22c55e`;
 
-function titleCaseTemplate(templateId: string): string {
+const words: Record<string, string> = zh.words;
+const content: Record<string, string> = zh.content;
+
+function diagramTitle(templateId: string, locale: Locale): string {
+  if (locale === "zh-CN") {
+    return templateId.split("-").map((part) => words[part] ?? part).join(" · ");
+  }
   return templateId
     .split("-")
     .filter(Boolean)
@@ -177,8 +185,8 @@ function createWordCloudData(title: string): string {
       value 48`;
 }
 
-function createSyntax(templateId: string, categoryKey: string): string {
-  const title = titleCaseTemplate(templateId);
+function createSyntax(templateId: string, categoryKey: string, locale: Locale): string {
+  const title = diagramTitle(templateId, locale);
   const data =
     categoryKey === "compare"
       ? createCompareData(title)
@@ -190,26 +198,35 @@ function createSyntax(templateId: string, categoryKey: string): string {
             ? createWordCloudData(title)
             : createItemsData(title);
 
+  // Localize the example text only. The template ID, icons and graph IDs are syntax.
+  const example = locale === "zh-CN"
+    ? data.replace(/^(\s*(?:- )?(?:label|desc) )(.+)$/gm,
+        (_, prefix, text) => prefix + (content[text] ?? text))
+    : data;
   return `infographic ${templateId}
 ${DEFAULT_THEME}
-${data}`;
+${example}`;
 }
 
-export const diagramCategories: DiagramCategory[] = INFOGRAPHIC_CATEGORIES.map(
-  (category) => ({
+export function getDiagramCategories(
+  locale: Locale,
+  sample: Locale,
+  label: (value: string) => string,
+): DiagramCategory[] {
+  return INFOGRAPHIC_CATEGORIES.map((category) => ({
     key: category.key,
-    name: category.name,
+    name: label(category.name),
     items: category.templates.map((templateId) => {
-      const syntax = createSyntax(templateId, category.key);
+      const syntax = createSyntax(templateId, category.key, sample);
       return {
         key: templateId,
-        label: titleCaseTemplate(templateId),
+        label: diagramTitle(templateId, locale),
         categoryKey: category.key,
-        categoryName: category.name,
+        categoryName: label(category.name),
         templateId,
         syntax,
         node: createInfographicNode(syntax),
       };
     }),
-  }),
-);
+  }));
+}

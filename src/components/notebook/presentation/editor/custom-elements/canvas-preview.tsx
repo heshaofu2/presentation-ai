@@ -1,12 +1,14 @@
+import { useTranslations } from "next-intl";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 
 import type { CanvasNode } from "@/lib/presentation/canvas-scene";
 
 export function CanvasPreview({ url }: { url?: string }) {
+  const t = useTranslations("editor");
   return url ? (
     <img
       src={url}
-      alt="自由画布"
+      alt={t("freehandCanvas")}
       draggable={false}
       className="mx-auto block h-auto max-h-[30em] max-w-full object-contain"
     />

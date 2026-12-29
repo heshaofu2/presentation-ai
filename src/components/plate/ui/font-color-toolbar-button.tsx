@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   type DropdownMenuItemProps,
   type DropdownMenuProps,
@@ -141,9 +142,10 @@ function PureColorPicker({
   updateCustomColor: (color: string) => void;
   color?: string;
 }) {
+  const t = useTranslations("format");
   return (
     <div className={cn("flex flex-col", className)} {...props}>
-      <ToolbarMenuGroup label="Custom Colors">
+      <ToolbarMenuGroup label={t("customColors")}>
         <ColorCustom
           color={color}
           className="px-2"
@@ -153,7 +155,7 @@ function PureColorPicker({
           updateCustomColor={updateCustomColor}
         />
       </ToolbarMenuGroup>
-      <ToolbarMenuGroup label="Default Colors">
+      <ToolbarMenuGroup label={t("defaultColors")}>
         <ColorDropdownMenuItems
           color={color}
           className="px-2"
@@ -165,7 +167,7 @@ function PureColorPicker({
         <ToolbarMenuGroup>
           <DropdownMenuItem className="p-2" onClick={clearColor}>
             <EraserIcon />
-            <span>Clear</span>
+            <span>{t("clear")}</span>
           </DropdownMenuItem>
         </ToolbarMenuGroup>
       )}
@@ -196,6 +198,7 @@ function ColorCustom({
   updateCustomColor: (color: string) => void;
   color?: string;
 } & React.ComponentPropsWithoutRef<"div">) {
+  const t = useTranslations("format");
   const [customColor, setCustomColor] = React.useState<string>();
   const [value, setValue] = React.useState<string>(color || "#000000");
 
@@ -263,7 +266,7 @@ function ColorCustom({
               e.preventDefault();
             }}
           >
-            <span className="sr-only">Custom</span>
+            <span className="sr-only">{t("custom")}</span>
             <PlusIcon />
           </DropdownMenuItem>
         </ColorInput>

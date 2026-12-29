@@ -1,8 +1,10 @@
+import { useTranslations } from "next-intl";
 import { SlateLeaf, type SlateLeafProps } from "platejs/static";
 
 import { usePresentationState } from "@/states/presentation-state";
 
 export function GeneratingLeafStatic(props: SlateLeafProps) {
+  const t = useTranslations("generation");
   const isGeneratingPresentation = usePresentationState(
     (state) => state.isGeneratingPresentation,
   );
@@ -23,7 +25,7 @@ export function GeneratingLeafStatic(props: SlateLeafProps) {
         >
           <span className="animate-blink inline-block h-[1.6em] w-0.5 translate-y-[0.45em] bg-purple-600" />
           <sup className="text-[0.85em] font-semibold leading-none text-purple-600">
-            Generating
+            {t("generating")}
           </sup>
         </span>
       )}

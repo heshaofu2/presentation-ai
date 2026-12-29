@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 
 import {
@@ -70,6 +72,8 @@ const TAB_OPTIONS: {
 ];
 
 export function ImageEditorPanel() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("media");
   const aiEnabled = useSession().data?.user.aiEnabled;
   const { saveImmediately } = useDebouncedSave();
 
@@ -246,9 +250,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Generate Image</h3>
+              <h3 className="leading-none font-medium">{t("generateImage")}</h3>
               <p className="text-sm text-muted-foreground">
-                Create unique images using AI.
+                {t("createUniqueImagesUsingAI")}
               </p>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
@@ -266,9 +270,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Uploaded Images</h3>
+              <h3 className="leading-none font-medium">{t("uploadedImages")}</h3>
               <p className="text-sm text-muted-foreground">
-                Select from your uploaded images.
+                {t("selectFromYourUploadedImages")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -284,9 +288,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Generated Images</h3>
+              <h3 className="leading-none font-medium">{t("generatedImages")}</h3>
               <p className="text-sm text-muted-foreground">
-                Select from your AI-generated images.
+                {t("selectFromYourAIGeneratedImages")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -302,9 +306,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Search Images</h3>
+              <h3 className="leading-none font-medium">{t("searchImages")}</h3>
               <p className="text-sm text-muted-foreground">
-                Find images from Unsplash, Pixabay, or live web results.
+                {t("findImagesFromUnsplashPixabayOrLiveWeb")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -322,9 +326,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Search GIFs</h3>
+              <h3 className="leading-none font-medium">{t("searchGIFs")}</h3>
               <p className="text-sm text-muted-foreground">
-                Find animated GIFs from Giphy.
+                {t("findAnimatedGIFsFromGiphy")}
               </p>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-6">
@@ -341,9 +345,9 @@ export function ImageEditorPanel() {
           <ScrollArea className="h-full">
             <div className="space-y-6 p-6">
               <div className="space-y-1">
-                <h3 className="leading-none font-medium">Embed Content</h3>
+                <h3 className="leading-none font-medium">{t("embedContent")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Embed videos, tweets, or other content.
+                  {t("embedVideosTweetsOrOtherContent")}
                 </p>
               </div>
               <EmbedControls
@@ -373,9 +377,9 @@ export function ImageEditorPanel() {
         return (
           <div className="flex h-full flex-col">
             <div className="flex-none space-y-1 px-6 py-4">
-              <h3 className="leading-none font-medium">Edit Chart</h3>
+              <h3 className="leading-none font-medium">{t("editChart")}</h3>
               <p className="text-sm text-muted-foreground">
-                Customize your chart data and appearance.
+                {t("customizeYourChartDataAndAppearance")}
               </p>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
@@ -392,7 +396,7 @@ export function ImageEditorPanel() {
     <div className="flex size-full flex-col border-l bg-background">
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-2">
-        <h2 className="text-sm font-semibold">Image Studio</h2>
+        <h2 className="text-sm font-semibold">{t("imageStudio")}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -411,7 +415,7 @@ export function ImageEditorPanel() {
               {currentTab && (
                 <div className="flex items-center gap-2">
                   {currentTab.icon}
-                  <span>{currentTab.label}</span>
+                  <span>{optionLabel(currentTab.label)}</span>
                 </div>
               )}
             </SelectValue>
@@ -425,7 +429,7 @@ export function ImageEditorPanel() {
               >
                 <div className="flex items-center gap-2">
                   {tab.icon}
-                  <span>{tab.label}</span>
+                  <span>{optionLabel(tab.label)}</span>
                 </div>
               </SelectItem>
             ))}

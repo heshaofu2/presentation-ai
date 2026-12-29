@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import "platejs";
 
 import {
@@ -65,6 +66,7 @@ const DOC_TABS: DocTab[] = ["Home", "Insert", "Format", "View"];
  * **Row 2**: Context-dependent icon row based on the selected tab.
  */
 export function DocFixedToolbar() {
+  const t = useTranslations("format");
   const readOnly = useEditorReadOnly();
   const isGenerating = useNotesState((state) => state.isGenerating);
   const [activeTab, setActiveTab] = useState<DocTab>("Home");
@@ -124,28 +126,28 @@ export function DocFixedToolbar() {
 
               {/* Text marks */}
               <ToolbarGroup className="gap-0">
-                <MarkToolbarButton nodeType={KEYS.bold} tooltip="Bold (⌘+B)">
+                <MarkToolbarButton nodeType={KEYS.bold} tooltip={t("boldB")}>
                   <BoldIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.italic}
-                  tooltip="Italic (⌘+I)"
+                  tooltip={t("italicI")}
                 >
                   <ItalicIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.underline}
-                  tooltip="Underline (⌘+U)"
+                  tooltip={t("underlineU")}
                 >
                   <UnderlineIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.strikethrough}
-                  tooltip="Strikethrough (⌘+⇧+M)"
+                  tooltip={t("strikethroughM")}
                 >
                   <StrikethroughIcon />
                 </MarkToolbarButton>
-                <MarkToolbarButton nodeType={KEYS.code} tooltip="Code (⌘+E)">
+                <MarkToolbarButton nodeType={KEYS.code} tooltip={t("codeE")}>
                   <Code2Icon />
                 </MarkToolbarButton>
                 <LinkToolbarButton />
@@ -157,13 +159,13 @@ export function DocFixedToolbar() {
               <ToolbarGroup className="gap-0">
                 <FontColorToolbarButton
                   nodeType={KEYS.color}
-                  tooltip="Text color"
+                  tooltip={t("textColor")}
                 >
                   <BaselineIcon />
                 </FontColorToolbarButton>
                 <FontColorToolbarButton
                   nodeType={KEYS.backgroundColor}
-                  tooltip="Background color"
+                  tooltip={t("backgroundColor")}
                 >
                   <PaintBucketIcon />
                 </FontColorToolbarButton>
@@ -245,28 +247,28 @@ export function DocFixedToolbar() {
           {activeTab === "Format" && (
             <>
               <ToolbarGroup className="gap-0">
-                <MarkToolbarButton nodeType={KEYS.bold} tooltip="Bold (⌘+B)">
+                <MarkToolbarButton nodeType={KEYS.bold} tooltip={t("boldB")}>
                   <BoldIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.italic}
-                  tooltip="Italic (⌘+I)"
+                  tooltip={t("italicI")}
                 >
                   <ItalicIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.underline}
-                  tooltip="Underline (⌘+U)"
+                  tooltip={t("underlineU")}
                 >
                   <UnderlineIcon />
                 </MarkToolbarButton>
                 <MarkToolbarButton
                   nodeType={KEYS.strikethrough}
-                  tooltip="Strikethrough (⌘+⇧+M)"
+                  tooltip={t("strikethroughM")}
                 >
                   <StrikethroughIcon />
                 </MarkToolbarButton>
-                <MarkToolbarButton nodeType={KEYS.code} tooltip="Code (⌘+E)">
+                <MarkToolbarButton nodeType={KEYS.code} tooltip={t("codeE")}>
                   <Code2Icon />
                 </MarkToolbarButton>
               </ToolbarGroup>
@@ -276,13 +278,13 @@ export function DocFixedToolbar() {
               <ToolbarGroup className="gap-0">
                 <FontColorToolbarButton
                   nodeType={KEYS.color}
-                  tooltip="Text color"
+                  tooltip={t("textColor")}
                 >
                   <BaselineIcon />
                 </FontColorToolbarButton>
                 <FontColorToolbarButton
                   nodeType={KEYS.backgroundColor}
-                  tooltip="Background color"
+                  tooltip={t("backgroundColor")}
                 >
                   <PaintBucketIcon />
                 </FontColorToolbarButton>
@@ -327,7 +329,7 @@ export function DocFixedToolbar() {
           )}
 
           <ToolbarGroup className="gap-0">
-            <AIToolbarButton tooltip="AI commands">
+            <AIToolbarButton tooltip={t("aICommands")}>
               <WandSparklesIcon />
             </AIToolbarButton>
             <TextToDiagramToolbarButton />

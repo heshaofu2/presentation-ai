@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { Shapes } from "lucide-react";
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form";
 
@@ -57,6 +59,8 @@ interface DesignStepProps {
 }
 
 export function DesignStep({ setValue, control }: DesignStepProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("theme");
   // Use useWatch instead of watch() to properly subscribe to form changes
   const currentCardRadius = useWatch({ control, name: "borderRadius.card" });
   const currentCardShadow = useWatch({ control, name: "shadows.card" });
@@ -153,7 +157,7 @@ export function DesignStep({ setValue, control }: DesignStepProps) {
         <div className="text-center">
           <Shapes className="mx-auto mb-4 size-12 text-blue-600" />
           <h3 className="mb-2 text-xl font-semibold text-foreground">
-            Choose a style for your content
+            {t("chooseAStyleForYourContent")}
           </h3>
         </div>
       </div>
@@ -188,10 +192,10 @@ export function DesignStep({ setValue, control }: DesignStepProps) {
                 {/* Style info */}
                 <div className="flex-1">
                   <h4 className="mb-1 text-lg font-semibold text-foreground">
-                    {style.name}
+                    {optionLabel(style.name)}
                   </h4>
                   <p className="text-sm text-muted-foreground">
-                    {style.description}
+                    {optionLabel(style.description)}
                   </p>
                 </div>
               </div>

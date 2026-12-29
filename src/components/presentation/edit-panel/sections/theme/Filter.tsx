@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Loader2, SlidersHorizontal, Type, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ function handleCustomizeClick() {
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 
 export function ThemeFilter() {
+  const t = useTranslations("theme");
   const {
     setShowFont,
     showFont,
@@ -37,8 +39,8 @@ export function ThemeFilter() {
       if (!file) return;
 
       if (file.size > MAX_FILE_SIZE) {
-        toast.error("File is too large", {
-          description: "Maximum file size is 50MB.",
+        toast.error(t("fileIsTooLarge"), {
+          description: t("maximumFileSizeIs50MB"),
         });
         return;
       }
@@ -50,9 +52,9 @@ export function ThemeFilter() {
         setOpenCreateThemeModal(true);
       } catch {
         try {
-          toast.error("Failed to extract theme", {
+          toast.error(t("failedToExtractTheme"), {
             description:
-              "The file could not be read. Please ensure it is a valid .pptx file.",
+              t("theFileCouldNotBeReadPleaseEnsure"),
           });
         } catch (reactDoctorCatchError) {
           setIsImporting(false);
@@ -73,7 +75,7 @@ export function ThemeFilter() {
         type="button"
       >
         <SlidersHorizontal className="size-4 shrink-0 text-foreground" />
-        <span className="text-foreground">Customize</span>
+        <span className="text-foreground">{t("customize")}</span>
       </button>
 
       {/* Font Button */}
@@ -86,7 +88,7 @@ export function ThemeFilter() {
         type="button"
       >
         <Type className="size-4 shrink-0 text-foreground" />
-        <span className="text-foreground">Font</span>
+        <span className="text-foreground">{t("font")}</span>
       </button>
 
       {/* Import Button */}
@@ -97,7 +99,7 @@ export function ThemeFilter() {
           "flex shrink-0 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm whitespace-nowrap transition-colors hover:bg-muted",
           isImporting && "cursor-not-allowed opacity-60",
         )}
-        title="Import Theme from PPTX"
+        title={t("importThemeFromPPTX")}
         type="button"
       >
         {isImporting ? (
@@ -106,7 +108,7 @@ export function ThemeFilter() {
           <Upload className="size-4 shrink-0 text-foreground" />
         )}
         <span className="text-foreground">
-          {isImporting ? "Importing..." : "Import"}
+          {isImporting ? "Importing..." : t("import")}
         </span>
       </button>
     </div>

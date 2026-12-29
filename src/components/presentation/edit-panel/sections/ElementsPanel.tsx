@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { DRAG_ITEM_BLOCK } from "@platejs/dnd";
 import {
   Brackets,
@@ -52,7 +53,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { ElementPreview } from "./ElementPreview";
-import { visiblePaletteItems, type PaletteItem } from "./elements";
+import { visiblePaletteItems, usePaletteItems, type PaletteItem } from "./elements";
 import { PanelSearchFilter } from "./PanelSearchFilter";
 import { matchesPanelSearch } from "./PanelSearchFilter";
 
@@ -152,12 +153,13 @@ function getElementFilterValue(item: PaletteItem): string {
 }
 
 export function ElementsPanel({ isLoaded }: { isLoaded: boolean }) {
+  const t = useTranslations("editor");
   return (
     <PaletteItemsPanel
-      emptyMessage="No elements match your search."
+      emptyMessage={t("noElementsMatchYourSearch")}
       isLoaded={isLoaded}
-      paletteItems={visiblePaletteItems}
-      searchPlaceholder="Search elements..."
+      paletteItems={usePaletteItems(visiblePaletteItems)}
+      searchPlaceholder={t("searchElements")}
       source="elements"
       getFilterValue={getElementFilterValue}
     />

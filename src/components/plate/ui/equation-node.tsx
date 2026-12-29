@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEquationElement, useEquationInput } from "@platejs/math/react";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { CornerDownLeftIcon, RadicalIcon } from "lucide-react";
@@ -28,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export function EquationElement(props: PlateElementProps<TEquationElement>) {
+  const t = useTranslations("format");
   const selected = useSelected();
   const [open, setOpen] = React.useState(selected);
   const katexRef = React.useRef<HTMLDivElement | null>(null);
@@ -68,7 +70,7 @@ export function EquationElement(props: PlateElementProps<TEquationElement>) {
             ) : (
               <div className="flex h-7 w-full items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
                 <RadicalIcon className="size-6 text-muted-foreground/80" />
-                <div>Add a Tex equation</div>
+                <div>{t("addATexEquation")}</div>
               </div>
             )}
           </button>
@@ -90,6 +92,7 @@ export function EquationElement(props: PlateElementProps<TEquationElement>) {
 export function InlineEquationElement(
   props: PlateElementProps<TEquationElement>,
 ) {
+  const t = useTranslations("format");
   const element = props.element;
   const katexRef = React.useRef<HTMLDivElement | null>(null);
   const selected = useSelected();
@@ -151,7 +154,7 @@ export function InlineEquationElement(
             {element.texExpression.length === 0 && (
               <span>
                 <RadicalIcon className="mr-1 inline-block h-4.75 w-4 py-[1.5px] align-text-bottom" />
-                New equation
+                {t("newEquation")}
               </span>
             )}
           </div>
@@ -186,6 +189,7 @@ const EquationPopoverContent = ({
   open: boolean;
   setOpen: (open: boolean) => void;
 } & TextareaAutosizeProps) => {
+  const t = useTranslations("format");
   const editor = useEditorRef();
   const readOnly = useReadOnly();
   const element = useElement<TEquationElement>();
@@ -226,7 +230,7 @@ const EquationPopoverContent = ({
       />
 
       <Button variant="secondary" className="px-3" onClick={onClose}>
-        Done <CornerDownLeftIcon className="size-3.5" />
+        {t("done")} <CornerDownLeftIcon className="size-3.5" />
       </Button>
     </PopoverContent>
   );

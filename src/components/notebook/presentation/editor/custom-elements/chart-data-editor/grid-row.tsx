@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import type React from "react";
 
@@ -30,6 +31,7 @@ export function GridRow({
   onFocus,
   registerCell,
 }: GridRowProps) {
+  const t = useTranslations("editor");
   return (
     <tr
       className={cn(
@@ -76,7 +78,7 @@ export function GridRow({
           type="button"
         >
           <Trash2 className="size-3.5" />
-          <span className="sr-only">Remove row</span>
+          <span className="sr-only">{t("removeRow")}</span>
         </button>
       </td>
     </tr>

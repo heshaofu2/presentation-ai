@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 
 import { ToolbarButton, ToolbarGroup } from "@/components/plate/ui/toolbar";
 import { useToolbarContext } from "./ToolbarContext";
 
 export function AlignmentControl() {
+  const t = useTranslations("editor");
   const {
     supportsAlignmentControl,
     currentAlignment,
@@ -29,7 +31,7 @@ export function AlignmentControl() {
               handleNodePropertyUpdate("alignment", "left");
             }}
             pressed={currentAlignment === "left"}
-            tooltip="Align Left"
+            tooltip={t("alignLeft")}
             size="sm"
           >
             <AlignLeft className="size-4" />
@@ -41,7 +43,7 @@ export function AlignmentControl() {
               handleNodePropertyUpdate("alignment", "center");
             }}
             pressed={currentAlignment === "center"}
-            tooltip="Align Center"
+            tooltip={t("alignCenter2")}
             size="sm"
           >
             <AlignCenter className="size-4" />
@@ -53,7 +55,7 @@ export function AlignmentControl() {
               handleNodePropertyUpdate("alignment", "right");
             }}
             pressed={currentAlignment === "right"}
-            tooltip="Align Right"
+            tooltip={t("alignRight")}
             size="sm"
           >
             <AlignRight className="size-4" />
@@ -71,7 +73,7 @@ export function AlignmentControl() {
           handleNodePropertyUpdate("alignment", "left");
         }}
         pressed={currentAlignment === "left"}
-        tooltip="Align Left"
+        tooltip={t("alignLeft")}
         size="sm"
       >
         <AlignLeft className="size-4" />
@@ -81,7 +83,7 @@ export function AlignmentControl() {
           handleNodePropertyUpdate("alignment", "center");
         }}
         pressed={currentAlignment === "center"}
-        tooltip="Align Center"
+        tooltip={t("alignCenter2")}
         size="sm"
       >
         <AlignCenter className="size-4" />
@@ -91,7 +93,7 @@ export function AlignmentControl() {
           handleNodePropertyUpdate("alignment", "right");
         }}
         pressed={currentAlignment === "right"}
-        tooltip="Align Right"
+        tooltip={t("alignRight")}
         size="sm"
       >
         <AlignRight className="size-4" />

@@ -1,10 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { PlateLeaf, type PlateLeafProps } from "platejs/react";
 
 import { usePresentationState } from "@/states/presentation-state";
 
 export const GeneratingLeaf = ({ children, ref, ...props }: PlateLeafProps) => {
+  const t = useTranslations("generation");
   const { leaf } = props;
   const { isGeneratingPresentation } = usePresentationState();
   const isGenerating = isGeneratingPresentation && (leaf.generating as boolean);
@@ -19,7 +21,7 @@ export const GeneratingLeaf = ({ children, ref, ...props }: PlateLeafProps) => {
         >
           <span className="animate-blink inline-block h-[1.6em] w-0.5 translate-y-[0.45em] bg-purple-600" />
           <sup className="text-[0.85em] font-semibold leading-none text-purple-600">
-            Generating
+            {t("generating")}
           </sup>
         </span>
       )}

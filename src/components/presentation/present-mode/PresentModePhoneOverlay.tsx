@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 
@@ -58,6 +59,7 @@ export function PresentModePhoneOverlay({
   slideIds,
   canExit = true,
 }: PresentModePhoneOverlayProps) {
+  const t = useTranslations("sharing");
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const currentSlide = usePresentationState((s) =>
     s.slides.find((slide) => slide.id === s.currentSlideId),
@@ -159,7 +161,7 @@ export function PresentModePhoneOverlay({
         type="button"
         className="pointer-events-auto fixed inset-x-0 top-0 z-999 h-20"
         onClick={() => setShouldShowExitHeader(true)}
-        aria-label={canExit ? "Show presentation exit controls" : "Show presentation title"}
+        aria-label={canExit ? t("showPresentationExitControls") : t("showPresentationTitle")}
       />
       {/* Navigator area */}
       <div className="pointer-events-none fixed inset-x-0 bottom-2 top-20 z-1000">
@@ -171,7 +173,7 @@ export function PresentModePhoneOverlay({
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
-          aria-label="Phone presentation navigation overlay"
+          aria-label={t("phonePresentationNavigationOverlay")}
           role="application"
         >
           <div className="absolute inset-y-0 left-0 w-1/2" />

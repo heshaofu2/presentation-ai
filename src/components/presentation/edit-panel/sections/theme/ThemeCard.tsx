@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Settings2, Star } from "lucide-react";
 import type React from "react";
@@ -9,6 +10,7 @@ import { toggleFavoriteTheme } from "@/app/_actions/presentation/theme-favorite-
 import { toggleLikeTheme } from "@/app/_actions/presentation/theme-like-actions";
 import { isBuiltInPresentationTheme } from "@/lib/presentation/theme-resolution";
 import { type ThemeProperties } from "@/lib/presentation/themes";
+import { productName } from "@/config/brand";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import { openThemeCustomizer } from "./customize-theme";
@@ -63,6 +65,7 @@ export function ThemeCard({
   onKeyDown,
   onKeyUp,
 }: ThemeCardProps) {
+  const t = useTranslations("theme");
   const {
     openEditMenu,
     setOpenEditMenu,
@@ -70,6 +73,11 @@ export function ThemeCard({
     setOpenCreateThemeModal,
     setIsCustomizing,
   } = useThemePanelState();
+  const themeName =
+    (themeId === "allweoneLight" || themeId === "allweoneDark") &&
+    theme.name === "Allweone"
+      ? productName
+      : theme.name;
   const identifier = themeId;
   const showEditMenu = openEditMenu === identifier;
   const [isPendingFavorite, startFavoriteTransition] = useTransition();
@@ -203,7 +211,7 @@ export function ThemeCard({
     if (isOwner && !isAdminTheme) {
       setEditingTheme({
         id: themeId,
-        name: theme.name,
+        name: themeName,
         description: theme.description ?? null,
         themeData: theme,
         isPublic,
@@ -252,7 +260,7 @@ export function ThemeCard({
         {showEllipsis && canEdit && (
           <div className="relative">
             <button
-              aria-label="theme card control"
+              aria-label={t("themeCardControl")}
               type="button"
               onClick={handleEditMenuToggle}
               className="rounded-full bg-background/80 p-1 transition-colors hover:bg-background"
@@ -279,7 +287,7 @@ export function ThemeCard({
                     e.stopPropagation();
                     setEditingTheme({
                       id: themeId,
-                      name: theme.name,
+                      name: themeName,
                       description: theme.description ?? null,
                       themeData: theme,
                       isPublic: isPublic,
@@ -292,7 +300,7 @@ export function ThemeCard({
                   }}
                   className="w-full px-3 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
                 >
-                  Edit Theme
+                  {t("editTheme")}
                 </button>
                 {canDelete && (
                   <button
@@ -302,7 +310,7 @@ export function ThemeCard({
                     }}
                     className="w-full px-3 py-1.5 text-left text-xs text-red-600 transition-colors hover:bg-muted"
                   >
-                    Delete
+                    {t("delete")}
                   </button>
                 )}
               </div>
@@ -388,26 +396,26 @@ export function ThemeCard({
                 className="mb-1 text-center text-sm font-bold sm:text-base"
                 style={{ color: theme.colors.heading }}
               >
-                Title
+                {t("title")}
               </h3>
               {/* Body text with text color */}
               <p
                 className="mb-2 text-center text-[11px] sm:text-xs"
                 style={{ color: theme.colors.text }}
               >
-                Body text{" "}
+                {t("bodyText")}{" "}
                 <span
                   className="underline"
                   style={{ color: theme.colors.accent }}
                 >
-                  Link
+                  {t("link")}
                 </span>
               </p>
               {/* Smart layout color bar */}
               <div
                 className="h-1.5 w-12 rounded-full"
                 style={{ backgroundColor: theme.colors.smartLayout }}
-                title="Smart Layout"
+                title={t("smartLayout")}
               />
             </div>
             {shouldShowPersonalizeButton && (
@@ -428,7 +436,7 @@ export function ThemeCard({
           <div className="mt-2 flex items-center justify-between gap-2 px-2 pb-2">
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <span className="text-left text-xs font-medium text-foreground">
-                {theme.name}
+                {themeName}
               </span>
               <span className="line-clamp-1 text-left text-xs text-muted-foreground">
                 {fontPairing.trim()}

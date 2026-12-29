@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { hydrateForEditing, activateSaveSession, updatePresentation } from "@/lib/presentation/save-client";
 import { getPresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { updatePresentationThumbnailUrl } from "@/app/_actions/presentation/presentation-thumbnail-actions";
@@ -27,6 +28,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 
 export function usePresentationData(id: string, forcedReadOnly = false) {
+  const t = useTranslations("editor");
   const { resolvedTheme } = usePresentationTheme();
   const setCurrentPresentation = usePresentationState(
     (s) => s.setCurrentPresentation,
@@ -105,7 +107,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
     queryFn: async () => {
       const result = await getPresentation(id);
       if (!result.success) {
-        toast.error(result.message ?? "Failed to load presentation");
+        toast.error(t("failedToLoadPresentation"));
         router.push("/404");
         return null;
       }

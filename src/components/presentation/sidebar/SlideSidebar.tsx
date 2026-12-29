@@ -1,7 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
-  closestCenter,
   DndContext,
   KeyboardSensor,
   MouseSensor,
@@ -13,39 +13,49 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
+  type KeyboardEvent,
   type MouseEvent,
 } from "react";
 
 import { Resizable } from "@/components/ui/resizable";
-import { usePresentationSlides } from "@/hooks/presentation/usePresentationSlides";
+import {
+  slideCollision,
+  usePresentationSlides,
+} from "@/hooks/presentation/usePresentationSlides";
 import { useSlideOperations } from "@/hooks/presentation/useSlideOperations";
 import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 import StaticPresentationEditor from "../../notebook/presentation/editor/presentation-editor-static";
 import {
-  copyPresentationSlide,
-  readPresentationSlide,
+  copyPresentationSlides,
+  duplicatePresentationSlide,
+  readPresentationSlides,
 } from "../../notebook/presentation/editor/utils/presentation-clipboard";
+import { type PlateSlide } from "../../notebook/presentation/utils/parser";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
+import { DeleteConfirmDialog } from "../slides/slide-editor/DeleteConfirmDialog";
+import { SlideDropLine } from "../slides/SlideDropLine";
 import { SlideThumbnail } from "./SlideThumbnail";
+import { SlideThumbnailMenu } from "./SlideThumbnailMenu";
+import { useThumbnailFollow } from "./useThumbnailFollow";
 
 const SIDEBAR_WIDTH_STORAGE_KEY = "presentation-sidebar-width";
 const DEFAULT_SIDEBAR_WIDTH = 150;
 
 interface SlideSidebarProps {
+  viewport: HTMLElement | null;
   onSlideClick?: (slideId: string) => void;
   currentSlideId?: string;
   showSidebar?: boolean;
@@ -55,6 +65,7 @@ interface SlideSidebarProps {
 }
 
 function SlideSidebarBase({
+  viewport,
   onSlideClick,
   currentSlideId: currentSlideIdProp,
   showSidebar = true,
@@ -62,6 +73,7 @@ function SlideSidebarBase({
   variant = "docked",
   className,
 }: SlideSidebarProps) {
+  const t = useTranslations("editor");
   const { slideIds, handleDragEnd, scrollToSlide } = usePresentationSlides();
   const slidesCount = slideIds.length;
   const stateCurrentSlideId = usePresentationState((s) => s.currentSlideId);
@@ -81,10 +93,25 @@ function SlideSidebarBase({
 
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const slideListRef = useRef<HTMLDivElement>(null);
-  const pastedSlideIdRef = useRef<string | null>(null);
-  const { addSlide, addFirstSlide } = useSlideOperations();
-  const canPaste = !readOnly && !isGeneratingPresentation;
-  const canReorder = canPaste && slidesCount > 1;
+  const { activeId, pause, navigate } = useThumbnailFollow(
+    slideListRef,
+    showSidebar && !isSidebarCollapsed && !isGeneratingPresentation ? viewport : null,
+    effectiveCurrentSlideId,
+  );
+  const focusId = useRef<string | null>(null);
+  const anchorId = useRef<string | null>(null);
+  const [selection, setSelection] = useState<string[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<string[]>([]);
+  const { insertSlides, deleteSlides } = useSlideOperations();
+  const canEdit = showSidebar && !readOnly && !isGeneratingPresentation;
+  const canReorder = canEdit && slidesCount > 1;
+  const selected = new Set(
+    canEdit && activeId && selection.includes(activeId)
+      ? selection
+      : [activeId],
+  );
+  const selectedIds = slideIds.filter((id) => selected.has(id));
+  const targets = (id: string) => selected.has(id) ? selectedIds : [id];
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, {
@@ -115,60 +142,130 @@ function SlideSidebarBase({
     }
   }, [isSheetVariant]);
 
-  const handleSlideClick = useCallback(
-    (slideId: string) => {
-      setCurrentSlideId(slideId);
-      scrollToSlide(slideId);
-      onSlideClick?.(slideId);
-    },
-    [onSlideClick, scrollToSlide, setCurrentSlideId],
-  );
+  const handleSlideClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>(
+      "[data-slide-thumbnail]",
+    );
+    const id = button?.dataset.slideThumbnail;
+    if (!button || !id) return;
+    button.focus({ preventScroll: true });
 
-  useLayoutEffect(() => {
-    const slideId = pastedSlideIdRef.current;
-    if (!slideId) return;
+    let next = [id];
+    const anchor = anchorId.current ?? activeId;
+    if (canEdit && event.shiftKey && anchor && slideIds.includes(anchor)) {
+      const from = slideIds.indexOf(anchor);
+      const to = slideIds.indexOf(id);
+      next = slideIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+      anchorId.current = anchor;
+    } else if (canEdit && (event.metaKey || event.ctrlKey)) {
+      if (!selected.has(id)) next = [...selectedIds, id];
+      else if (selectedIds.length > 1)
+        next = selectedIds.filter((item) => item !== id);
+    }
 
-    pastedSlideIdRef.current = null;
+    const current = next.includes(id) ? id : next[next.length - 1]!;
+    if (!event.shiftKey) anchorId.current = current;
+    setSelection(next);
+    navigate(current);
+    setCurrentSlideId(current);
+    if (id === current) scrollToSlide(current);
+    else focusId.current = current;
+    onSlideClick?.(current);
+  };
+
+  useEffect(() => {
+    const id = focusId.current;
+    if (!id) return;
+    focusId.current = null;
     slideListRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-slide-thumbnail="${slideId}"]`)
-      ?.focus();
-    scrollToSlide(slideId);
-  }, [slideIds, scrollToSlide]);
+      ?.querySelector<HTMLButtonElement>(
+        `[data-slide-thumbnail="${window.CSS.escape(id)}"]`,
+      )
+      ?.focus({ preventScroll: id === effectiveCurrentSlideId });
+    scrollToSlide(id);
+  }, [selection, pendingDelete, scrollToSlide]);
+
+  const insert = (after: string | undefined, additions: PlateSlide[]) => {
+    if (!canEdit || !additions[0]) return;
+    insertSlides("after", after, additions);
+    focusId.current = additions[0].id;
+    anchorId.current = additions[0].id;
+    setSelection(additions.map((slide) => slide.id));
+  };
+
+  const slidesFor = (ids: string[]) => {
+    const included = new Set(ids);
+    return usePresentationState
+      .getState()
+      .slides.filter((slide) => included.has(slide.id));
+  };
+
+  const duplicate = (ids: string[]) => {
+    insert(ids.at(-1), slidesFor(ids).map(duplicatePresentationSlide));
+  };
+
+  const confirmDelete = () => {
+    if (!canEdit) return;
+    const next = deleteSlides(pendingDelete);
+    if (!next) return;
+    focusId.current = next;
+    anchorId.current = next;
+    setSelection([]);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!canEdit || !(event.target instanceof HTMLButtonElement)) return;
+    const id = event.target.dataset.slideThumbnail;
+    if (!id || event.nativeEvent.isComposing || event.target.dataset.dragging)
+      return;
+
+    const mod = event.metaKey || event.ctrlKey;
+    if (mod && event.key.toLowerCase() === "a") {
+      setSelection(slideIds);
+      setCurrentSlideId(id);
+    } else if (mod && event.key.toLowerCase() === "d") {
+      if (!event.repeat) duplicate(targets(id));
+    } else if (event.key === "Delete" || event.key === "Backspace") {
+      if (!event.repeat) setPendingDelete(targets(id));
+    } else if (event.key === "Escape" && selectedIds.length > 1) {
+      setSelection([]);
+      anchorId.current = id;
+      setCurrentSlideId(id);
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
     if (!(event.target instanceof HTMLButtonElement)) return;
-    const { slideThumbnail } = event.target.dataset;
-    const { slides } = usePresentationState.getState();
-    const slide = slides.find(({ id }) => id === slideThumbnail);
-    if (!slide) return;
-
-    copyPresentationSlide(slide, event.clipboardData);
+    const id = event.target.dataset.slideThumbnail;
+    if (!id) return;
+    copyPresentationSlides(slidesFor(targets(id)), event.clipboardData);
     event.preventDefault();
     event.stopPropagation();
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
-    if (!canPaste) return;
-    const { slides } = usePresentationState.getState();
-    const anchorId =
+    if (!canEdit) return;
+    const id =
       event.target instanceof HTMLButtonElement
         ? event.target.dataset.slideThumbnail
         : undefined;
-    const isEmptyList =
-      slides.length === 0 && document.activeElement === event.currentTarget;
-    if (!isEmptyList && !slides.some(({ id }) => id === anchorId)) return;
+    if (
+      !id &&
+      (slidesCount > 0 || document.activeElement !== event.currentTarget)
+    )
+      return;
 
-    const slide = readPresentationSlide(event.clipboardData);
-    if (!slide) return;
+    const additions = readPresentationSlides(event.clipboardData);
+    if (!additions) return;
 
     event.preventDefault();
     event.stopPropagation();
-    pastedSlideIdRef.current = slide.id;
-    if (anchorId) {
-      addSlide("after", anchorId, slide);
-    } else {
-      addFirstSlide(slide);
-    }
+    insert(id ? targets(id).at(-1) : undefined, additions);
   };
 
   const handleResize = useCallback(
@@ -186,21 +283,32 @@ function SlideSidebarBase({
     <div
       ref={slideListRef}
       data-slide-sidebar=""
-      tabIndex={slidesCount === 0 && canPaste ? 0 : undefined}
-      aria-label="Slides"
+      tabIndex={slidesCount === 0 && canEdit ? 0 : undefined}
+      aria-label={t("slides")}
+      onPointerDownCapture={pause}
+      onWheelCapture={pause}
+      onKeyDownCapture={pause}
+      onClick={handleSlideClick}
+      onKeyDown={handleKeyDown}
+      onBlur={(event) => {
+        if (event.relatedTarget instanceof Element && event.relatedTarget.closest(".presentation-slides")) {
+          setSelection([]);
+          anchorId.current = null;
+        }
+      }}
       onCopy={handleCopy}
       onPaste={handlePaste}
       className={
         isSheetVariant
-          ? "scrollbar-thin h-full overflow-auto pr-1 scrollbar-thumb-muted scrollbar-track-transparent"
-          : "scrollbar-thin h-max max-h-[80dvh] overflow-auto scrollbar-thumb-muted scrollbar-track-transparent"
+          ? "scrollbar-thin h-full overflow-auto overscroll-contain pr-1 scrollbar-thumb-muted scrollbar-track-transparent"
+          : "scrollbar-thin h-max max-h-[80dvh] overflow-auto overscroll-contain scrollbar-thumb-muted scrollbar-track-transparent"
       }
     >
       <div className="flex flex-col space-y-4 p-4">
         {!isSheetVariant && (
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">
-              Slides
+              {selectedIds.length > 1 ? t("slidesSelected", { count: selectedIds.length }) : t("slides")}
             </h2>
 
             <Button
@@ -221,28 +329,55 @@ function SlideSidebarBase({
           <DndContext
             id="slide-sidebar"
             sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={canReorder ? handleDragEnd : undefined}
+            collisionDetection={slideCollision}
+            onDragStart={pause}
+            onDragEnd={(event) => {
+              if (!canReorder) return;
+              setSelection([]);
+              anchorId.current = null;
+              handleDragEnd(event);
+            }}
           >
-            <SortableContext
-              items={slideIds}
-              strategy={verticalListSortingStrategy}
-            >
-              {slideIds.map((slideId, index) => (
-                <MemoPreviewItem
-                  key={slideId}
-                  index={index}
-                  isActive={effectiveCurrentSlideId === slideId}
-                  onClick={handleSlideClick}
-                  slideId={slideId}
-                  containerWidth={
-                    isSheetVariant ? undefined : sidebarWidth - 32
-                  }
-                  canReorder={canReorder}
-                />
-              ))}
+            <SortableContext items={slideIds}>
+              {slideIds.map((slideId, index) => {
+                const preview = (
+                  <MemoPreviewItem
+                    key={slideId}
+                    index={index}
+                    isActive={activeId === slideId}
+                    isSelected={selected.has(slideId)}
+                    slideId={slideId}
+                    containerWidth={isSheetVariant ? undefined : sidebarWidth - 32}
+                    canReorder={canReorder}
+                  />
+                );
+                if (!canEdit) return preview;
+                const ids = targets(slideId);
+                return (
+                  <SlideThumbnailMenu
+                    key={slideId}
+                    index={index}
+                    count={ids.length}
+                    onDuplicate={() => duplicate(ids)}
+                    onDelete={() => setPendingDelete(ids)}
+                  >
+                    {preview}
+                  </SlideThumbnailMenu>
+                );
+              })}
             </SortableContext>
           </DndContext>
+          <DeleteConfirmDialog
+            open={canEdit && pendingDelete.length > 0}
+            count={pendingDelete.length}
+            onOpenChange={(open) => {
+              if (!open) {
+                focusId.current ??= effectiveCurrentSlideId;
+                setPendingDelete([]);
+              }
+            }}
+            onConfirm={confirmDelete}
+          />
         </div>
       </div>
     </div>
@@ -271,7 +406,7 @@ function SlideSidebarBase({
             <button
               onClick={() => setIsSidebarCollapsed(false)}
               className="rounded-2xl border border-border/70 bg-background/95 px-3 py-4 shadow-lg backdrop-blur"
-              aria-label="Open slides sidebar"
+              aria-label={t("openSlidesSidebar")}
             >
               <PanelLeftOpen className="size-5 text-primary" />
             </button>
@@ -286,7 +421,7 @@ function SlideSidebarBase({
           >
             <div className="flex items-center justify-between border-b border-border/60 px-3 py-2.5">
               <h2 className="text-sm font-semibold">
-                Slides
+                {t("slides")}
               </h2>
               <Button
                 onClick={() => setIsSidebarCollapsed(true)}
@@ -389,38 +524,25 @@ const MemoPreviewItem = React.memo(
   function PreviewItem({
     index,
     isActive,
-    onClick,
+    isSelected,
     slideId,
     containerWidth,
     canReorder,
   }: {
     index: number;
     isActive: boolean;
-    onClick: (slideId: string) => void;
+    isSelected: boolean;
     slideId: string;
     containerWidth?: number;
     canReorder: boolean;
   }) {
+    const t = useTranslations("editor");
     // Each item fetches its own slide - stable reference unless THIS slide changes
     const slide = usePresentationState((s) =>
       s.slides.find((slide) => slide.id === slideId),
     );
-    const {
-      attributes,
-      listeners,
-      setNodeRef,
-      transform,
-      transition,
-      isDragging,
-    } = useSortable({ id: slideId, disabled: !canReorder });
-
-    const handleClick = useCallback(
-      (event: MouseEvent<HTMLButtonElement>) => {
-        event.currentTarget.focus({ preventScroll: true });
-        onClick(slideId);
-      },
-      [onClick, slideId],
-    );
+    const sortable = useSortable({ id: slideId, disabled: !canReorder });
+    const { attributes, listeners, setNodeRef, isDragging } = sortable;
 
     if (!slide) return null;
 
@@ -430,23 +552,21 @@ const MemoPreviewItem = React.memo(
           ((slide.formatCategory ?? "presentation") === "social" ? 8 : 0)
         : undefined;
 
-    return (
+    const thumbnail = (
       <SlideThumbnail
         {...(canReorder ? attributes : undefined)}
         {...listeners}
         ref={setNodeRef}
         className={cn(
           canReorder && "cursor-grab",
-          isDragging && "z-20 cursor-grabbing",
+          isDragging && "cursor-grabbing opacity-40",
         )}
-        style={{
-          transform: CSS.Translate.toString(transform && { ...transform, x: 0 }),
-          transition,
-        }}
         index={index} // For showing the slide number
         slideId={slideId}
         isActive={isActive}
-        onClick={handleClick}
+        data-dragging={isDragging || undefined}
+        aria-pressed={isSelected}
+        title={canReorder ? t("multiSelectHint") : undefined}
         widthSize={(slide.width ?? "M") as "S" | "M" | "L"}
         formatCategory={slide.formatCategory ?? "presentation"}
         aspectRatio={
@@ -461,16 +581,12 @@ const MemoPreviewItem = React.memo(
         />
       </SlideThumbnail>
     );
-  },
-  (prev, next) => {
-    if (prev.index !== next.index) return false;
-    if (prev.isActive !== next.isActive) return false;
-    if (prev.slideId !== next.slideId) return false;
-    if (prev.containerWidth !== next.containerWidth) return false;
-    if (prev.canReorder !== next.canReorder) return false;
-    // Note: We don't need to compare slide anymore since each item fetches its own
-    // and React will re-render when the selector returns a new reference
-    return true;
+    return (
+      <>
+        {thumbnail}
+        {canReorder && <SlideDropLine sortable={sortable} />}
+      </>
+    );
   },
 );
 

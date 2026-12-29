@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -435,6 +436,7 @@ function getActiveCategory(
 }
 
 export function InfographicEditorControls() {
+  const t = useTranslations("editor");
   const { resolvedTheme } = usePresentationTheme();
   const isDark = resolvedTheme === "dark";
   const presentationTheme = usePresentationState((state) => state.theme);
@@ -621,7 +623,7 @@ export function InfographicEditorControls() {
     return (
       <div className="flex h-full flex-col items-center justify-center p-6 text-center">
         <p className="text-sm text-muted-foreground">
-          Select an infographic element to edit it.
+          {t("selectAnInfographicElementToEditIt")}
         </p>
       </div>
     );
@@ -659,7 +661,7 @@ export function InfographicEditorControls() {
     <div className="relative flex h-full flex-col">
       <PanelSearchFilter
         onQueryChange={setSearchQuery}
-        placeholder="Search templates..."
+        placeholder={t("searchTemplates")}
         query={searchQuery}
       />
       <div className="relative min-h-0 flex-1">
@@ -668,7 +670,7 @@ export function InfographicEditorControls() {
             {isConverting ? (
               <div className="absolute top-0 right-0 left-0 z-30 flex h-9 items-center justify-center gap-2 border-b bg-background/95 text-sm text-muted-foreground backdrop-blur">
                 <Loader2 className="size-4 animate-spin" />
-                <span>Converting&hellip;</span>
+                <span>{t("converting")}</span>
               </div>
             ) : shouldShowStickyCategory ? (
               <div className="absolute top-0 right-0 left-0 z-20 border-b bg-background/95 backdrop-blur">
@@ -701,7 +703,7 @@ export function InfographicEditorControls() {
           </>
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No infographic templates match your search.
+            {t("noInfographicTemplatesMatchYourSearch")}
           </div>
         )}
       </div>
@@ -789,6 +791,7 @@ function InfographicPreview({
   previewMarkup: string | undefined;
   hasPreviewError: boolean;
 }) {
+  const t = useTranslations("editor");
   const previewRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -812,7 +815,7 @@ function InfographicPreview({
       )}
       {hasPreviewError && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-muted/10 p-2 text-center text-xs text-muted-foreground">
-          Preview unavailable
+          {t("previewUnavailable")}
         </div>
       )}
       <div

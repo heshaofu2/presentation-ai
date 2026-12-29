@@ -3,6 +3,8 @@ import { auth } from "@/server/auth";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/icon.svg") return NextResponse.next();
+
   if (isPublicPresentationPath(request.nextUrl.pathname)) {
     return NextResponse.next({
       headers: {

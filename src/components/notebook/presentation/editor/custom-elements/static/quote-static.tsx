@@ -2,6 +2,7 @@ import { cva } from "class-variance-authority";
 import { SlateElement, type SlateElementProps } from "platejs/static";
 
 import { cn } from "@/lib/utils";
+import { getQuoteAuthor } from "../../../utils/quote-author";
 
 // Quote variant styles (matching editor component)
 const quoteVariants = cva("relative my-3 w-full max-w-full overflow-hidden", {
@@ -51,10 +52,12 @@ const QuoteIcon = ({ className }: { className?: string }) => (
 );
 
 export function QuoteStatic(props: SlateElementProps) {
-  const { variant = "large", author } = props.element as {
+  const { variant = "large", author: rawAuthor } = props.element as {
     variant?: "large" | "sidequote-icon" | "sidequote";
     author?: string;
   };
+
+  const author = getQuoteAuthor(rawAuthor);
 
   if (variant === "large") {
     return (
@@ -75,7 +78,7 @@ export function QuoteStatic(props: SlateElementProps) {
             {/* Author */}
             {author && (
               <p className="mt-4 text-sm font-medium text-(--presentation-muted-foreground)">
-                Ã¢â‚¬â€ {author}
+                - {author}
               </p>
             )}
           </div>
@@ -125,7 +128,7 @@ export function QuoteStatic(props: SlateElementProps) {
       {/* Author */}
       {author && (
         <p className="mt-2 text-sm text-(--presentation-muted-foreground)">
-          Ã¢â‚¬â€ {author}
+          - {author}
         </p>
       )}
     </SlateElement>

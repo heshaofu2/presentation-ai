@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,6 +38,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   top,
   left,
 }) => {
+  const t = useTranslations("editor");
   if (!isVisible) return null;
 
   const { marks, nodes } = view.state.schema;
@@ -124,17 +126,17 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   const iconClass = "h-4 w-4";
 
   const headingLevels: HeadingLevel[] = [
-    { level: 1, label: "Heading 1" },
-    { level: 2, label: "Heading 2" },
-    { level: 3, label: "Heading 3" },
-    { level: 4, label: "Heading 4" },
-    { level: 5, label: "Heading 5" },
-    { level: 6, label: "Heading 6" },
+    { level: 1, label: t("heading1") },
+    { level: 2, label: t("heading2") },
+    { level: 3, label: t("heading3") },
+    { level: 4, label: t("heading4") },
+    { level: 5, label: t("heading5") },
+    { level: 6, label: t("heading6") },
   ];
 
   const listTypes: ListType[] = [
-    { type: "bullet", label: "Bullet List", node: bulletListNode },
-    { type: "ordered", label: "Numbered List", node: orderedListNode },
+    { type: "bullet", label: t("bulletList"), node: bulletListNode },
+    { type: "ordered", label: t("numberedList"), node: orderedListNode },
   ];
 
   const handleMouseDown = (e: React.MouseEvent): void => {
@@ -167,7 +169,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           className={buttonVariants}
           onMouseDown={handleMouseDown}
           onClick={() => execCommand(toggleMark(strongMark))}
-          title="Bold (Ctrl+B)"
+          title={t("boldCtrlB")}
         >
           <Bold className={iconClass} />
         </Button>
@@ -183,7 +185,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           className={buttonVariants}
           onMouseDown={handleMouseDown}
           onClick={() => execCommand(toggleMark(emMark))}
-          title="Italic (Ctrl+I)"
+          title={t("italicCtrlI")}
         >
           <Italic className={iconClass} />
         </Button>
@@ -199,7 +201,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           className={buttonVariants}
           onMouseDown={handleMouseDown}
           onClick={() => execCommand(toggleMark(codeMark))}
-          title="Code"
+          title={t("code")}
         >
           <Code className={iconClass} />
         </Button>
@@ -217,7 +219,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               size="icon"
               className={buttonVariants}
               onMouseDown={handleMouseDown}
-              title="Lists"
+              title={t("lists")}
             >
               <List className={iconClass} />
               <ChevronDown className="ml-1 h-3 w-3" />
@@ -251,7 +253,7 @@ const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               size="icon"
               className={buttonVariants}
               onMouseDown={handleMouseDown}
-              title="Headings"
+              title={t("headings")}
             >
               <Heading className={iconClass} />
               <ChevronDown className="ml-1 h-3 w-3" />

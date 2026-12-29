@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ThemePanel } from "@/components/presentation/edit-panel/sections/ThemePanel";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FontsSection } from "./FontsSection";
 
 export function ThemeSection() {
+  const t = useTranslations("theme");
   return (
     <div className="-mx-4 flex h-full flex-col">
       <Tabs defaultValue="fonts" className="flex h-full flex-col">
@@ -14,13 +16,13 @@ export function ThemeSection() {
             value="themes"
             className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
           >
-            Themes
+            {t("themes")}
           </TabsTrigger>
           <TabsTrigger
             value="fonts"
             className="flex-1 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent"
           >
-            Fonts
+            {t("fonts")}
           </TabsTrigger>
         </TabsList>
 

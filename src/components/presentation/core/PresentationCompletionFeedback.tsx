@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Frown, Meh, Plus, RotateCcw, Smile } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -55,6 +56,7 @@ export function PresentationCompletionFeedback({
   presentationTitle,
   onHide,
 }: PresentationCompletionFeedbackProps) {
+  const t = useTranslations("editor");
   const router = useRouter();
   const { push } = router;
   const { data: session } = useSession();
@@ -162,10 +164,10 @@ export function PresentationCompletionFeedback({
         <div className="relative z-2 flex w-full flex-col items-center">
           <div className="w-full max-w-xs rounded-xl border border-border/40 bg-muted/20 p-4 text-center">
             <p className="mb-3 text-xs text-muted-foreground/50">
-              Help us to improve
+              {t("helpUsToImprove")}
             </p>
             <p className="mb-4 text-sm font-medium text-foreground">
-              What is your satisfaction level with this presentation ?
+              {t("whatIsYourSatisfactionLevelWithThisPresentation")}
             </p>
             <div className="flex items-center justify-center gap-3">
               <button
@@ -214,7 +216,7 @@ export function PresentationCompletionFeedback({
               onClick={() => push("/presentation/create")}
             >
               <Plus className="size-4" />
-              Create a new doc
+              {t("createANewDoc")}
             </Button>
             <Button
               size="lg"
@@ -223,7 +225,7 @@ export function PresentationCompletionFeedback({
               onClick={() => push(`/presentation/generate/${presentationId}`)}
             >
               <RotateCcw className="size-4" />
-              Back to prompt
+              {t("backToPrompt")}
             </Button>
           </div>
 
@@ -233,7 +235,7 @@ export function PresentationCompletionFeedback({
             className="mt-3 w-full max-w-xs rounded-full"
             onClick={onHide}
           >
-            Hide
+            {t("hide")}
           </Button>
         </div>
       </div>
@@ -247,22 +249,21 @@ export function PresentationCompletionFeedback({
             }}
           >
             <DialogHeader>
-              <DialogTitle>Tell us what you did not like</DialogTitle>
+              <DialogTitle>{t("tellUsWhatYouDidNotLike")}</DialogTitle>
               <DialogDescription>
-                This is optional. You can skip it and we will still record your
-                dislike.
+                {t("thisIsOptionalYouCanSkipItAnd")}
               </DialogDescription>
             </DialogHeader>
 
             <Textarea
               value={dislikeDetails}
               onChange={(event) => setDislikeDetails(event.target.value)}
-              placeholder="Share what felt wrong, missing, or low quality about this presentation generation."
+              placeholder={t("shareWhatFeltWrongMissingOrLowQuality")}
               className="min-h-32 resize-none"
             />
 
             <Button type="submit" disabled={isPending} className="w-full">
-              Send feedback
+              {t("sendFeedback")}
             </Button>
           </form>
         </DialogContent>

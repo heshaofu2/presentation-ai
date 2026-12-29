@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
 import { Grid } from "./grid";
@@ -28,6 +29,7 @@ export function ChartDataEditor({
   seriesChartTypes: initialSeriesChartTypes,
   onSeriesChartTypesChange,
 }: ChartDataEditorProps) {
+  const t = useTranslations("editor");
   const {
     data,
     seriesNames,
@@ -99,17 +101,17 @@ export function ChartDataEditor({
 
       {Array.isArray(data) && data.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-          <p className="text-sm">No data points yet</p>
+          <p className="text-sm">{t("noDataPointsYet")}</p>
           <p className="mt-1 text-xs">
-            Click{" "}
+            {t("click")}{" "}
             <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-              Add Row
+              {t("addRow")}
             </kbd>{" "}
-            or press{" "}
+            {t("orPress")}{" "}
             <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
               Enter
             </kbd>{" "}
-            to get started
+            {t("toGetStarted")}
           </p>
         </div>
       )}

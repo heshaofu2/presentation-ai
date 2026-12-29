@@ -1,14 +1,13 @@
 "use client";
 
 import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
-import { nanoid } from "nanoid";
 import React, { useEffect, useMemo } from "react";
 
 import {
-  copyPresentationSlide,
-  readPresentationSlide,
+  copyPresentationSlides,
+  duplicatePresentationSlide,
+  readPresentationSlides,
 } from "@/components/notebook/presentation/editor/utils/presentation-clipboard";
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import {
   getPresentModeOverlayClasses,
   getPresentModeSlideClasses,
 } from "../present-mode/present-mode-styles";
+import { SlideDropLine } from "./SlideDropLine";
 import { SlideEditor } from "./SlideEditor";
 
 interface SlideWrapperProps {
@@ -39,7 +39,9 @@ export function SlideWrapper({
   className,
   isReadOnly = false,
   slideWidth,
+  slidesCount = 0,
 }: SlideWrapperProps) {
+  const isGenerating = usePresentationState((s) => s.isGeneratingPresentation);
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const isReorderingSlides = usePresentationState((s) => s.isReorderingSlides);
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
@@ -110,17 +112,10 @@ export function SlideWrapper({
   );
 
   const { contentRef, scaledHeight } = scalingConfig;
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id,
-    disabled: isPresenting || isReadOnly,
-  });
+  const canReorder =
+    !isPresenting && !isReadOnly && !isGenerating && slidesCount > 1;
+  const sortable = useSortable({ id, disabled: !canReorder });
+  const { setNodeRef, isDragging } = sortable;
 
   const presentModeTranslateY =
     presentModeSlideOffset === 0
@@ -131,13 +126,12 @@ export function SlideWrapper({
   const style = {
     transform: isPresenting
       ? `translate3d(0, ${presentModeTranslateY}, 0)`
-      : CSS.Transform.toString(transform),
+      : undefined,
     transition: isPresenting
       ? "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)"
-      : transition,
+      : undefined,
   };
 
-  const [dragTransparent, setDragTransparent] = React.useState(false);
   const [areSlideControlsActive, setAreSlideControlsActive] =
     React.useState(false);
   const slideControlsHideTimeoutRef = React.useRef<number | null>(null);
@@ -161,22 +155,6 @@ export function SlideWrapper({
   }, []);
 
   useEffect(() => {
-    let timeout: number;
-
-    if (isDragging) {
-      timeout = window.setTimeout(() => {
-        setDragTransparent(true);
-      }, 200);
-    } else {
-      timeout = window.setTimeout(() => {
-        setDragTransparent(false);
-      }, 0);
-    }
-
-    return () => window.clearTimeout(timeout);
-  }, [isDragging]);
-
-  useEffect(() => {
     return () => {
       if (slideControlsHideTimeoutRef.current !== null) {
         window.clearTimeout(slideControlsHideTimeoutRef.current);
@@ -190,7 +168,7 @@ export function SlideWrapper({
     setPresentingScaleLock(id, true);
   }, [id, isPresenting, scalingConfig.isScaleLocked, setPresentingScaleLock]);
 
-  const { addSlide, deleteSlide: deleteSlideWithId } = useSlideOperations();
+  const { addSlide, insertSlides, deleteSlides } = useSlideOperations();
 
   const handleCopy = (event: React.ClipboardEvent<HTMLDivElement>) => {
     if (
@@ -202,7 +180,7 @@ export function SlideWrapper({
       return;
     }
 
-    copyPresentationSlide(currentSlide, event.clipboardData);
+    copyPresentationSlides([currentSlide], event.clipboardData);
     event.preventDefault();
   };
 
@@ -224,16 +202,16 @@ export function SlideWrapper({
       return;
     }
 
-    const slide = readPresentationSlide(event.clipboardData);
-    if (!slide) return;
+    const slides = readPresentationSlides(event.clipboardData);
+    if (!slides) return;
 
     event.preventDefault();
     event.stopPropagation();
-    addSlide("after", id, slide);
+    insertSlides("after", id, slides);
   };
 
   const deleteSlide = () => {
-    deleteSlideWithId(id);
+    deleteSlides([id]);
   };
 
   const presentWidth = Math.round(
@@ -264,8 +242,7 @@ export function SlideWrapper({
       className={cn(
         "group/card-container relative z-10 flex w-full flex-col pb-6",
         `slide-container-${id}`,
-        isDragging && "z-50 opacity-50",
-        dragTransparent && "opacity-30",
+        isDragging && "opacity-40",
         isPresenting && getPresentModeOverlayClasses(formatCategory),
         id === currentSlideId && isPresenting && "z-999",
         id !== currentSlideId && isPresenting && "pointer-events-none",
@@ -279,8 +256,11 @@ export function SlideWrapper({
       }}
       onCopy={handleCopy}
       onPasteCapture={handlePaste}
-      {...attributes}
+      tabIndex={0}
     >
+      {canReorder && (
+        <SlideDropLine sortable={sortable} slideWidth={editModeScaledWidth} />
+      )}
       <div
         className={cn(
           "relative w-full",
@@ -336,8 +316,9 @@ export function SlideWrapper({
             {!isPresenting && !isReadOnly && (
               <div
                 className={cn(
-                  "absolute top-2 left-4 z-999999 flex opacity-0 transition-opacity duration-200 group-hover/card-container:opacity-100",
+                  "absolute top-2 left-4 z-999999 flex opacity-0 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200 group-hover/card-container:opacity-100",
                   areSlideControlsActive && "opacity-100",
+                  isReorderingSlides && "pointer-events-none opacity-0!",
                 )}
                 style={{
                   transform: `scale(${0.6 + 0.4 / scalingConfig.scale})`,
@@ -346,13 +327,14 @@ export function SlideWrapper({
               >
                 <SlideEditor
                   slideId={id}
-                  dragListeners={listeners}
+                  dragHandle={canReorder ? sortable : undefined}
                   onDuplicate={() => {
                     if (currentSlide) {
-                      addSlide("after", id, {
-                        ...structuredClone(currentSlide),
-                        id: nanoid(),
-                      });
+                      addSlide(
+                        "after",
+                        id,
+                        duplicatePresentationSlide(currentSlide),
+                      );
                     }
                   }}
                   onDelete={deleteSlide}
@@ -365,7 +347,7 @@ export function SlideWrapper({
         </div>
       </div>
 
-      {!isPresenting && !isReadOnly && isFirstSlide && (
+      {!isPresenting && !isReadOnly && !isReorderingSlides && isFirstSlide && (
         <div
           className={cn(
             "absolute top-0 left-1/2 z-999999 -translate-x-1/2 -translate-y-[calc(100%-0.25rem)] opacity-0 transition-opacity duration-200 group-hover/card-container:opacity-100",
@@ -383,7 +365,7 @@ export function SlideWrapper({
         </div>
       )}
 
-      {!isPresenting && !isReadOnly && (
+      {!isPresenting && !isReadOnly && !isReorderingSlides && (
         <div
           className={cn(
             "absolute bottom-0 left-1/2 z-999999 -translate-x-1/2 translate-y-[calc(100%-0.25rem)] opacity-0 transition-opacity duration-200 group-hover/card-container:opacity-100",

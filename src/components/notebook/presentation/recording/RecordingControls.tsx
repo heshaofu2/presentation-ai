@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Check,
   ChevronDown,
@@ -42,6 +43,7 @@ const isDeviceSelected = (
 };
 
 function RecordingControls() {
+  const t = useTranslations("editor");
   const {
     isRecording,
     isStarting,
@@ -94,7 +96,7 @@ function RecordingControls() {
                 <Button
                   size="sm"
                   className="h-9 w-8 p-0"
-                  aria-label="Select camera"
+                  aria-label={t("selectCamera")}
                 >
                   <ChevronDown className="size-3.5" />
                 </Button>
@@ -107,17 +109,17 @@ function RecordingControls() {
               >
                 <div className="border-b bg-muted/50 px-3 py-2.5">
                   <div className="text-xs font-semibold text-foreground">
-                    Camera
+                    {t("camera")}
                   </div>
                 </div>
                 <div className="max-h-60 overflow-y-auto py-1">
                   {isLoading ? (
                     <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      Loading devices…
+                      {t("loadingDevices")}
                     </div>
                   ) : videoDevices.length === 0 ? (
                     <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      No cameras found
+                      {t("noCamerasFound")}
                     </div>
                   ) : (
                     videoDevices.map((device) => (
@@ -167,7 +169,7 @@ function RecordingControls() {
                 <Button
                   size="sm"
                   className="h-9 w-8 p-0"
-                  aria-label="Select microphone"
+                  aria-label={t("selectMicrophone")}
                 >
                   <ChevronDown className="size-3.5" />
                 </Button>
@@ -180,17 +182,17 @@ function RecordingControls() {
               >
                 <div className="border-b bg-muted/50 px-3 py-2.5">
                   <div className="text-xs font-semibold text-foreground">
-                    Microphone
+                    {t("microphone")}
                   </div>
                 </div>
                 <div className="max-h-60 overflow-y-auto py-1">
                   {isLoading ? (
                     <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      Loading devices…
+                      {t("loadingDevices")}
                     </div>
                   ) : audioDevices.length === 0 ? (
                     <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      No microphones found
+                      {t("noMicrophonesFound")}
                     </div>
                   ) : (
                     audioDevices.map((device) => (
@@ -235,12 +237,12 @@ function RecordingControls() {
               {isStopping ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span className="text-xs font-medium">Stopping…</span>
+                  <span className="text-xs font-medium">{t("stopping")}</span>
                 </>
               ) : (
                 <>
                   <Square className="size-3.5 fill-current" />
-                  <span className="text-xs font-medium">Stop</span>
+                  <span className="text-xs font-medium">{t("stop")}</span>
                 </>
               )}
             </Button>
@@ -253,12 +255,12 @@ function RecordingControls() {
               {isStarting ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span className="text-xs font-medium">Starting…</span>
+                  <span className="text-xs font-medium">{t("starting")}</span>
                 </>
               ) : (
                 <>
                   <Video className="size-3.5" />
-                  <span className="text-xs font-medium">Start Recording</span>
+                  <span className="text-xs font-medium">{t("startRecording")}</span>
                 </>
               )}
             </Button>

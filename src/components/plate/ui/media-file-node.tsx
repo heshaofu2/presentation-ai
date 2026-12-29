@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMediaState } from "@platejs/media/react";
 import { ResizableProvider } from "@platejs/resizable";
 import { FileUp } from "lucide-react";
@@ -16,6 +17,7 @@ import { Caption, CaptionTextarea } from "./caption";
 export const FileElement = withHOC(
   ResizableProvider,
   function FileElement(props: PlateElementProps<TFileElement>) {
+  const t = useTranslations("format");
     const readOnly = useReadOnly();
     const { name, unsafeUrl } = useMediaState();
 
@@ -39,7 +41,7 @@ export const FileElement = withHOC(
             <CaptionTextarea
               className="text-left"
               readOnly={readOnly}
-              placeholder="Write a caption..."
+              placeholder={t("writeACaption")}
             />
           </Caption>
         </a>

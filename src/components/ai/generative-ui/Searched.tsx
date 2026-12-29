@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ChevronsUpDownIcon, Loader2, SearchIcon } from "lucide-react";
 import Image from "next/image";
 
@@ -16,13 +17,14 @@ export interface SearchResult {
 }
 
 export function Searching({ query }: { query: string }) {
+  const t = useTranslations("generation");
   return (
     <div className="mb-2 w-full rounded-lg border border-primary/20 bg-background">
       <div className="flex h-12 items-center gap-3 px-4 text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">
-            Searching the web for &quot;{query}&quot;
+            {t("searchingTheWebFor")}{query}{t("quote")}
           </p>
         </div>
       </div>
@@ -37,6 +39,7 @@ export function Searched({
   results: SearchResult[];
   query: string;
 }) {
+  const t = useTranslations("generation");
   return (
     <Collapsible className="mb-2 w-full rounded-lg border border-primary/20 bg-background">
       <CollapsibleTrigger asChild>
@@ -48,7 +51,7 @@ export function Searched({
                 {query}
               </span>
               <span className="text-xs text-muted-foreground">
-                {results.length} result{results.length === 1 ? "" : "s"} found
+                {results.length} {t("result")}{results.length === 1 ? "" : "s"} {t("found")}
               </span>
             </div>
           </div>
@@ -57,11 +60,11 @@ export function Searched({
       </CollapsibleTrigger>
       <CollapsibleContent className="grid max-w-full grid-cols-1 gap-y-2 p-4">
         {results.map((result) => {
-          let domain = "allweone.com";
+          let domain = "";
           try {
-            domain = new URL(result.url || "https://allweone.com").hostname;
+            domain = new URL(result.url).hostname;
           } catch {
-            domain = "allweone.com";
+            // Results without a valid source have no site icon.
           }
           const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 
@@ -70,14 +73,16 @@ export function Searched({
               key={result.url || `${query}-${result.title}`}
               className="flex max-w-full items-start gap-3 rounded-lg border border-primary/20 p-3"
             >
-              <Image
-                unoptimized
-                width={32}
-                height={32}
-                src={faviconUrl}
-                alt={domain}
-                className="mt-1 size-4"
-              />
+              {domain && (
+                <Image
+                  unoptimized
+                  width={32}
+                  height={32}
+                  src={faviconUrl}
+                  alt={domain}
+                  className="mt-1 size-4"
+                />
+              )}
               <div className="min-w-0 flex-1 overflow-hidden">
                 <h4 className="truncate text-sm font-medium">
                   {result.title}

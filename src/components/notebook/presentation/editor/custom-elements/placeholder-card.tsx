@@ -1,12 +1,14 @@
 "use client";
 
+import { useSampleLocale } from "@/i18n/use-sample-locale";
+import { localizeTemplate } from "@/i18n/template";
+import { useTranslations } from "next-intl";
 import { ImageIcon, LayoutTemplate, Sparkles } from "lucide-react";
 import { m as motion } from "motion/react";
 import { nanoid } from "nanoid";
 import {
   useEditorComposing,
   useEditorSelector,
-  useSelected,
   type PlateElementProps,
 } from "platejs/react";
 import { useState } from "react";
@@ -278,12 +280,12 @@ function ContentListPreview() {
 }
 
 export default function PlaceHolderCard(props: PlateElementProps) {
+  const t = useTranslations("editor");
   const { editor, element } = props;
   // Use useEditorSelector to properly subscribe to content changes
   // This ensures the component re-renders when content changes
   const isEditorEmpty = useEditorSelector((editor) => editor.api.isEmpty(), []);
   const isComposing = useEditorComposing();
-  const isSelected = useSelected();
   const setSlides = usePresentationState((s) => s.setSlides);
   const { isGenerating, generatingSlideId } = useSlideGeneration();
   const [showTemplateModal, setShowTemplateModal] = useState(false);
@@ -296,9 +298,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   // Show generate UI if explicitly opened OR if this slide is being generated
   const shouldShowGenerateUI = showGenerateUI || isGeneratingThisSlide;
 
-  // The selected paragraph has its own inline actions.
-  const showPlaceholder =
-    isEditorEmpty && !isComposing && !(element.type === "p" && isSelected);
+  const showPlaceholder = isEditorEmpty && !isComposing;
   const showTemplateOptions =
     isEditorEmpty && isFirstTopLevelElement && !shouldShowGenerateUI;
 
@@ -314,6 +314,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
     setShowGenerateUI(false);
   };
 
+  const locale = useSampleLocale();
   const applyTemplate = (template: keyof typeof templates) => {
     const slides = usePresentationState.getState().slides;
 
@@ -323,7 +324,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
         return slide;
       }
       return {
-        ...templates[template]!,
+        ...localizeTemplate(templates[template]!, locale),
         id: editor.id,
       };
     });
@@ -339,15 +340,17 @@ export default function PlaceHolderCard(props: PlateElementProps) {
   }
 
   return (
-    <div className="relative">
+    <div className="group/placeholder relative">
+      {/* Removing text before the caret during IME composition shifts Chromium's selection. */}
+      {props.children}
       {showPlaceholder && (
         <div
           contentEditable={false}
           className={cn(
-            "pointer-events-none absolute inset-x-4 opacity-50 select-none md:inset-x-8",
+            "pointer-events-none absolute inset-x-4 top-0 opacity-50 select-none md:inset-x-8",
             // Paragraph styles
             element.type === "p" &&
-              "px-0 py-1 [font-family:var(--presentation-body-font)] [font-size:var(--presentation-p-size)] leading-[1.6] text-(--presentation-text)",
+              "px-0 py-1 [font-family:var(--presentation-body-font)] [font-size:var(--presentation-p-size)] leading-[1.6] text-(--presentation-text) group-has-[[data-paragraph-actions]]/placeholder:hidden",
             // Heading styles
             (element.type as string).startsWith("h") &&
               "[font-family:var(--presentation-heading-font)] font-bold text-(--presentation-heading)",
@@ -362,11 +365,10 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             element.type === "h6" && "[font-size:var(--presentation-h6-size)]",
           )}
         >
-          {element.type === "p" ? "Type Something..." : "Untitled Card"}
+          {element.type === "p" ? t("typeSomething") : t("untitledCard")}
         </div>
       )}
 
-      {props.children}
       <SlideTemplateModal
         isOpen={showTemplateModal}
         onClose={() => setShowTemplateModal(false)}
@@ -389,7 +391,7 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             transition={{ delay: 0.1 }}
             className="mb-4 text-sm font-medium text-muted-foreground"
           >
-            Or start with a template
+            {t("orStartWithATemplate")}
           </motion.p>
 
           {/* Template buttons grid */}
@@ -417,12 +419,12 @@ export default function PlaceHolderCard(props: PlateElementProps) {
             />
             <TemplateButton
               icon={<LayoutTemplate className="size-5" />}
-              label="Templates"
+              label={t("templates")}
               onClick={handleOpenTemplates}
             />
             <TemplateButton
               icon={<Sparkles className="size-5" />}
-              label="Generate"
+              label={t("generate")}
               onClick={handleGenerate}
             />
           </motion.div>

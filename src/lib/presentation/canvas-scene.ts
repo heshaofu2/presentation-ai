@@ -28,8 +28,8 @@ export async function uploadCanvasImage(blob: Blob): Promise<string> {
   if (!response.ok) {
     throw new Error(
       response.status === 413
-        ? "图片超过 8 MiB，请缩小图片后重试。"
-        : "图片保存失败，请重试。",
+        ? "tooLarge"
+        : "saveFailed",
     );
   }
   const { url } = (await response.json()) as { url: string };
@@ -42,7 +42,7 @@ export async function restoreCanvasFiles(
   const entries = await Promise.all(
     refs.map(async ({ url, ...metadata }) => {
       const response = await fetch(url);
-      if (!response.ok) throw new Error("画布图片加载失败。");
+      if (!response.ok) throw new Error("loadFailed");
       const dataURL = (await blobToDataUrl(
         await response.blob(),
       )) as BinaryFileData["dataURL"];
@@ -64,12 +64,12 @@ async function imageForStorage(file: BinaryFileData) {
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("图片转换失败。");
+  if (!context) throw new Error("convertFailed");
   context.drawImage(image, 0, 0);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (result) =>
-        result ? resolve(result) : reject(new Error("图片转换失败。")),
+        result ? resolve(result) : reject(new Error("convertFailed")),
       "image/png",
     ),
   );
@@ -88,7 +88,7 @@ export async function saveCanvasFiles(
   return Promise.all(
     Array.from(ids, async (id) => {
       const file = files[id];
-      if (!file) throw new Error("画布中有未加载的图片，请重试。");
+      if (!file) throw new Error("missing");
       const existing = previous.find(
         (ref) => ref.id === id && ref.version === file.version,
       );

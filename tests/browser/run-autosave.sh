@@ -31,15 +31,44 @@ node scripts/release-db.mjs migrate
 psql_test <<'SQL'
 INSERT INTO "User" (id,email,name,"hasAccess") VALUES ('test-owner','test@example.test','Test',true);
 INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
-SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,11) n;
+SELECT 'test-'||n,'Test '||n,'PRESENTATION','test-owner',now(),'presentation' FROM generate_series(1,14) n;
 INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9'
   THEN '{"slides":[{"id":"source","bgColor":"#ebe9e1","content":[{"type":"h1","children":[{"text":"Source card"}]},{"type":"p","children":[{"text":"Formatted text","bold":true}]}]}]}'
   WHEN id='test-11' THEN '{"slides":[
     {"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Move me","bold":true}]}]},
     {"id":"b","content":[{"id":"hb","type":"h1","children":[{"text":"Target"}]},{"id":"p","type":"p","children":[{"text":"Keep me"}]}]}
   ]}'
+  WHEN id='test-12' THEN '{"slides":[{"id":"a","content":[{"type":"h1","children":[{"text":"Contents"}]},
+    {"type":"table","colSizes":[280,340,260],"children":[
+      {"type":"tr","children":[{"type":"th","children":[{"type":"p","children":[{"text":"Topic"}]}]},{"type":"th","children":[{"type":"p","children":[{"text":"Question"}]}]},{"type":"th","children":[{"type":"p","children":[{"text":"Page"}]}]}]},
+      {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Alpha"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"What"}]}]},{"type":"td","background":"#edffef","children":[{"type":"p","children":[{"text":"03","bold":true}]}]}]},
+      {"type":"tr","children":[{"type":"td","children":[{"type":"p","children":[{"text":"Beta"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"Why"}]}]},{"type":"td","children":[{"type":"p","children":[{"text":"07"}]}]}]}
+    ]}]}]}'
+  WHEN id='test-13' THEN '{"slides":[{"id":"a","content":[
+    {"type":"p","children":[{"text":"Paragraph"}]},
+    {"type":"callout","variant":"question","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"note","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"info","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"success","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"warning","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"caution","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","children":[{"type":"p","indent":1,"listStyleType":"decimal","children":[{"text":""}]}]}
+  ]},{"id":"blank","content":[{"type":"p","children":[{"text":""}]}]}]}'
+  WHEN id='test-14' THEN '{"slides":[{"id":"a","content":[
+    {"type":"p","children":[{"text":"Paragraph"}]},
+    {"type":"quote","variant":"sidequote","children":[{"text":"Second company?"}]},
+    {"type":"quote","variant":"sidequote-icon","author":"Author name","children":[{"text":"With icon"}]},
+    {"type":"quote","variant":"large","author":"Original","children":[{"text":"Large quote"}]}
+  ]}]}'
   ELSE '{"slides":[{"id":"a","content":[{"id":"h","type":"h1","children":[{"text":"Heading"}]},{"id":"p","type":"p","children":[{"text":"Paragraph"}]}]}]}'
 END)::jsonb, '{}' FROM "BaseDocument";
+INSERT INTO "BaseDocument" (id,title,type,"userId","updatedAt","documentType")
+VALUES ('test-follow','Follow','PRESENTATION','test-owner',now(),'presentation');
+INSERT INTO "Presentation" (id,content,outline)
+SELECT 'test-follow', jsonb_build_object('slides', jsonb_agg(jsonb_build_object(
+  'id','s'||n,'content',jsonb_build_array(jsonb_build_object(
+    'type','p','children',jsonb_build_array(jsonb_build_object('text','Slide '||n))
+  ))) ORDER BY n)), '{}' FROM generate_series(1,26) n;
 SQL
 echo local-only-test-password | node scripts/set-password.js test@example.test
 # Exercise the compiled app when a local production build is available.
@@ -52,6 +81,9 @@ server_pid=$!
 for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
 PORT="$port" node scripts/release-smoke.mjs || { tail -30 "$fixture/server.log"; exit 1; }
 node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
+node tests/browser/card-copilot.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=false WHERE id='test-owner'"
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' ORDER BY \"committedAt\" LIMIT 1")
 psql_test -v document_id=test-2 -v request_id="$revision" < prisma/maintenance/restore-revision.sql

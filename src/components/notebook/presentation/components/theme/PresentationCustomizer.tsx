@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import { List } from "lucide-react";
 
 import {
@@ -46,6 +48,8 @@ const SCENARIO_OPTIONS = [
 ] as const;
 
 export function PresentationCustomizer() {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("theme");
   const {
     textContent,
     setTextContent,
@@ -64,12 +68,12 @@ export function PresentationCustomizer() {
         <div className="mb-4 flex items-center gap-2">
           <List className="size-5 text-primary" />
           <h2 className="text-xl font-semibold text-foreground">
-            Text Content
+            {t("textContent")}
           </h2>
         </div>
 
         <p className="mb-4 text-sm text-muted-foreground">
-          Amount of text per card
+          {t("amountOfTextPerCard")}
         </p>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -98,7 +102,7 @@ export function PresentationCustomizer() {
               <span
                 className={`text-sm font-medium ${textContent === option.id ? "text-primary" : "text-foreground"}`}
               >
-                {option.label}
+                {optionLabel(option.label)}
               </span>
             </button>
           ))}
@@ -111,16 +115,16 @@ export function PresentationCustomizer() {
               htmlFor="presentation-tone"
               className="mb-3 block text-sm font-medium text-foreground"
             >
-              Tone
+              {t("tone")}
             </label>
             <Select value={tone} onValueChange={setTone}>
               <SelectTrigger id="presentation-tone">
-                <SelectValue placeholder="Select tone" />
+                <SelectValue placeholder={t("selectTone")} />
               </SelectTrigger>
               <SelectContent>
                 {TONE_OPTIONS.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
-                    {option.label}
+                    {optionLabel(option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -133,16 +137,16 @@ export function PresentationCustomizer() {
               htmlFor="presentation-audience"
               className="mb-3 block text-sm font-medium text-foreground"
             >
-              Audience
+              {t("audience")}
             </label>
             <Select value={audience} onValueChange={setAudience}>
               <SelectTrigger id="presentation-audience">
-                <SelectValue placeholder="Select audience" />
+                <SelectValue placeholder={t("selectAudience")} />
               </SelectTrigger>
               <SelectContent>
                 {AUDIENCE_OPTIONS.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
-                    {option.label}
+                    {optionLabel(option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -155,16 +159,16 @@ export function PresentationCustomizer() {
               htmlFor="presentation-scenario"
               className="mb-3 block text-sm font-medium text-foreground"
             >
-              Scenario
+              {t("scenario")}
             </label>
             <Select value={scenario} onValueChange={setScenario}>
               <SelectTrigger id="presentation-scenario">
-                <SelectValue placeholder="Select scenario" />
+                <SelectValue placeholder={t("selectScenario")} />
               </SelectTrigger>
               <SelectContent>
                 {SCENARIO_OPTIONS.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
-                    {option.label}
+                    {optionLabel(option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>

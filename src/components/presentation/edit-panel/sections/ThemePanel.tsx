@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useMemo } from "react";
@@ -21,6 +22,7 @@ import { ThemeSelector, type ThemeListItem } from "./theme/ThemeSelector";
 import { ThemeTabs } from "./theme/ThemeTabs";
 
 export function ThemePanel() {
+  const t = useTranslations("theme");
   const { generatedThemeData, theme: activeTheme } = usePresentationState();
   const { tab, showFavorites, showFont } = useThemePanelState();
   const { data: session } = useSession();
@@ -68,10 +70,10 @@ export function ThemePanel() {
             themeId: PRESENTATION_AUTO_THEME_ID,
             theme: {
               ...generatedThemeData,
-              name: generatedThemeData.name || "Custom Theme",
+              name: generatedThemeData.name || t("customTheme"),
               description:
                 generatedThemeData.description ||
-                "Generated presentation theme",
+                t("generatedPresentationTheme"),
             },
             canLike: false,
             showFavoriteButton: false,
@@ -167,10 +169,10 @@ export function ThemePanel() {
           isLoading={isLoadingThemes && !themesForSelector.length}
           emptyMessage={
             showFavorites
-              ? "You have not favorited any themes yet."
+              ? t("youHaveNotFavoritedAnyThemesYet")
               : tab === "public"
-                ? "You have not created any themes yet."
-                : "No themes available right now."
+                ? t("youHaveNotCreatedAnyThemesYet")
+                : t("noThemesAvailableRightNow")
           }
         />
       )}

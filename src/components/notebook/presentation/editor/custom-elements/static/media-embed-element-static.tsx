@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { type TMediaEmbedElement } from "platejs";
 import { SlateElement, type SlateElementProps } from "platejs/static";
@@ -39,6 +40,7 @@ function MediaEmbedPlaceholderStatic({
   embedType: string;
   className?: string;
 }) {
+  const t = useTranslations("editor");
   const config =
     embedTypeConfig[embedType as keyof typeof embedTypeConfig] ||
     embedTypeConfig.youtube;
@@ -68,9 +70,9 @@ function MediaEmbedPlaceholderStatic({
         <div className="flex flex-col items-center gap-y-2">
           <div className="text-center">
             <h3 className="text-lg font-semibold text-muted-foreground">
-              {config?.name || "Media Embed"}
+              {config?.name || t("mediaEmbed")}
             </h3>
-            <p className="text-sm text-muted-foreground">No URL provided</p>
+            <p className="text-sm text-muted-foreground">{t("noURLProvided")}</p>
           </div>
         </div>
       </div>
@@ -82,6 +84,7 @@ function MediaEmbedPlaceholderStatic({
 export function MediaEmbedElementStatic(
   props: SlateElementProps<TMediaEmbedElement & MediaEmbedProps>,
 ) {
+  const t = useTranslations("editor");
   const element = props.element;
 
   const align = element.alignment || element.align || "center";
@@ -171,7 +174,7 @@ export function MediaEmbedElementStatic(
                 width={400}
                 height={300}
                 src={url}
-                alt={isInfographic ? "Embedded infographic" : "Embedded image"}
+                alt={isInfographic ? t("embeddedInfographic") : t("embeddedImage")}
                 className="h-auto w-full rounded-sm object-contain"
               />
             ) : (

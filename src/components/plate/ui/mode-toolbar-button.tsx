@@ -1,5 +1,7 @@
 "use client";
 
+import { useOptionLabel } from "@/i18n/use-option-label";
+import { useTranslations } from "next-intl";
 import {
   DropdownMenuItemIndicator,
   type DropdownMenuProps,
@@ -29,6 +31,8 @@ const item: Record<string, { icon: React.ReactNode; label: string }> = {
 };
 
 export function ModeToolbarButton(props: DropdownMenuProps) {
+  const optionLabel = useOptionLabel();
+  const t = useTranslations("format");
   const [readOnly, setReadOnly] = usePlateState("readOnly");
   const [open, setOpen] = React.useState(false);
 
@@ -37,9 +41,9 @@ export function ModeToolbarButton(props: DropdownMenuProps) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen} modal={false} {...props}>
       <DropdownMenuTrigger asChild>
-        <ToolbarButton pressed={open} tooltip="Editing mode" isDropdown>
+        <ToolbarButton pressed={open} tooltip={t("editingMode")} isDropdown>
           {item[value]!.icon}
-          <span className="hidden lg:inline">{item[value]!.label}</span>
+          <span className="hidden lg:inline">{optionLabel(item[value]!.label)}</span>
         </ToolbarButton>
       </DropdownMenuTrigger>
 

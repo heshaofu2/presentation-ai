@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   acceptSuggestion,
   rejectSuggestion,
@@ -55,6 +56,7 @@ export function BlockSuggestionCard({
   isLast: boolean;
   suggestion: ResolvedSuggestion;
 }) {
+  const t = useTranslations("format");
   const { api, editor } = useEditorPlugin(SuggestionPlugin);
 
   const userInfo = usePluginOption(discussionPlugin, "user", suggestion.userId);
@@ -113,7 +115,7 @@ export function BlockSuggestionCard({
             {suggestion.type === "remove" &&
               suggestionText2Array(suggestion.text!).map((text, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Delete:</span>
+                  <span className="text-sm text-muted-foreground">{t("delete")}</span>
 
                   <span key={index} className="text-sm">
                     {text}
@@ -124,7 +126,7 @@ export function BlockSuggestionCard({
             {suggestion.type === "insert" &&
               suggestionText2Array(suggestion.newText!).map((text, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Add:</span>
+                  <span className="text-sm text-muted-foreground">{t("add")}</span>
 
                   <span key={index} className="text-sm">
                     {text || "line breaks"}
@@ -141,7 +143,7 @@ export function BlockSuggestionCard({
                         key={index}
                         className="flex items-start gap-2 text-brand/80"
                       >
-                        <span className="text-sm">with:</span>
+                        <span className="text-sm">{t("with")}</span>
                         <span className="text-sm">{text || "line breaks"}</span>
                       </div>
                     </React.Fragment>
@@ -152,7 +154,7 @@ export function BlockSuggestionCard({
                   <React.Fragment key={index}>
                     <div key={index} className="flex items-start gap-2">
                       <span className="text-sm text-muted-foreground">
-                        {index === 0 ? "Replace:" : "Delete:"}
+                        {index === 0 ? "Replace:" : t("delete")}
                       </span>
                       <span className="text-sm">{text || "line breaks"}</span>
                     </div>
@@ -165,7 +167,7 @@ export function BlockSuggestionCard({
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">
                   {Object.keys(suggestion.properties).map((key) => (
-                    <span key={key}>Un{key}</span>
+                    <span key={key}>{t("un")}{key}</span>
                   ))}
 
                   {Object.keys(suggestion.newProperties).map((key) => (

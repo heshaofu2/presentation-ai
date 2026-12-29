@@ -1,6 +1,7 @@
 // components/export-ppt-button.tsx
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 
@@ -42,6 +43,7 @@ function startDownload(blob: Blob, fileName: string) {
 }
 
 export function ExportButton() {
+  const t = useTranslations("editor");
     const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const { toast } = useToast();
@@ -56,16 +58,16 @@ export function ExportButton() {
       const slideIds = slides.map((slide) => slide.id);
 
       if (slideIds.length === 0) {
-        raiseError(new Error("No slides to export"));
+        raiseError(new Error(t("noSlidesToExport")));
       }
 
       // Show single toast with loader
       const { update, dismiss } = toast({
-        title: "Exporting Presentation",
+        title: t("exportingPresentation"),
         description: (
           <div className="flex items-center gap-2">
             <Loader2 className="size-4 animate-spin" />
-            <span>{"Scanning slides..."}</span>
+            <span>{t("scanningSlides")}</span>
           </div>
         ),
         duration: Infinity, // Keep open until we dismiss
@@ -77,7 +79,7 @@ export function ExportButton() {
       if (scanResults.length === 0) {
         raiseError(
           new Error(
-            "Failed to scan slides. Please ensure all slides are visible on the page.",
+            t("scanFailed"),
           ),
         );
       }
@@ -86,7 +88,7 @@ export function ExportButton() {
         description: (
           <div className="flex items-center gap-2">
             <Loader2 className="size-4 animate-spin" />
-            <span>{"Generating PowerPoint..."}</span>
+            <span>{t("generatingPowerPoint")}</span>
           </div>
         ),
       });
@@ -101,16 +103,16 @@ export function ExportButton() {
       dismiss();
 
       toast({
-        title: "Export Complete",
+        title: t("exportComplete"),
         description: (
           <p>
-            {"PowerPoint download has started. If it did not start,"}{" "}
+            {t("powerPointDownloadHasStartedIfItDidNot")}{" "}
             <a
               className="font-medium text-foreground underline underline-offset-4"
               download={result.fileName}
               href={downloadUrl}
             >
-              {"click here"}
+              {t("clickHere")}
             </a>
             .
           </p>
@@ -121,11 +123,11 @@ export function ExportButton() {
       setIsExportDialogOpen(false);
     } catch (error) {
       toast({
-        title: "Export Failed",
+        title: t("exportFailed"),
         description:
           error instanceof Error
             ? error.message
-            : "There was an error exporting your presentation.",
+            : t("thereWasAnErrorExportingYourPresentation"),
         variant: "destructive",
       });
       console.error("Export error:", error);
@@ -143,27 +145,27 @@ export function ExportButton() {
           className="relative size-9 px-0 sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3"
         >
           <span className="sr-only">
-            Export presentation
+            {t("exportPresentation")}
           </span>
           <Download className="size-4 sm:mr-1" />
           <span className="hidden sm:inline">
-            Export
+            {t("export")}
           </span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            Export Presentation
+            {t("exportPresentation2")}
           </DialogTitle>
           <DialogDescription>
-            Choose a format to export your presentation.
+            {t("chooseAFormatToExportYourPresentation")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="py-4">
           <Label className="mb-2 block">
-            Export Format
+            {t("exportFormat")}
           </Label>
           <RadioGroup
             value="pptx"
@@ -183,10 +185,10 @@ export function ExportButton() {
                   </div>
                   <div>
                     <span className="block text-base font-semibold">
-                      PowerPoint (.pptx)
+                      {t("powerPointPptx")}
                     </span>
                     <p className="text-sm leading-snug text-muted-foreground">
-                      Standard PowerPoint file
+                      {t("standardPowerPointFile")}
                     </p>
                   </div>
                 </div>
@@ -202,16 +204,16 @@ export function ExportButton() {
             onClick={() => setIsExportDialogOpen(false)}
             disabled={isExporting}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button type="button" onClick={handleExport} disabled={isExporting}>
             {isExporting ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />
-                Exporting…
+                {t("exporting")}
               </>
             ) : (
-              "Export to PowerPoint"
+              t("exportToPowerPoint")
             )}
           </Button>
         </DialogFooter>

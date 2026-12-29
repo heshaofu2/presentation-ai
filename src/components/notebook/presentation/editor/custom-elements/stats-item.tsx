@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Star } from "lucide-react";
 import { NodeApi, PathApi } from "platejs";
 import {
@@ -35,6 +36,7 @@ function StatValue({
   onChange,
   onFocus,
 }: StatValueProps) {
+  const t = useTranslations("editor");
   if (isReadOnly) {
     return (
       <span
@@ -48,7 +50,7 @@ function StatValue({
 
   return (
     <input
-      aria-label="stats item control"
+      aria-label={t("statsItemControl")}
       type="text"
       value={stat}
       onFocus={onFocus}

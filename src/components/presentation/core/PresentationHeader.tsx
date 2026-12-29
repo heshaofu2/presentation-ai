@@ -1,7 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AccountMenu } from "@/components/account/AccountMenu";
-import { Palette } from "lucide-react";
+import { ArrowLeft, Palette } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -10,14 +11,13 @@ import { useEffect, useState } from "react";
 
 // Import our new components
 import { updatePresentation } from "@/lib/presentation/save-client";
-import AllweoneText from "@/components/globals/allweone-logo";
+import ProductLogo from "@/components/globals/product-logo";
 import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
 import { ShareButton } from "@/components/presentation/buttons/ShareButton";
 import { PresentationMenu } from "@/components/presentation/controls/PresentationMenu";
 import { PresentationSavingIndicator } from "@/components/presentation/core/PresentationSavingIndicator";
 import { Button } from "@/components/ui/button";
-import { Brain } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { usePresentationState } from "@/states/presentation-state";
 
@@ -26,6 +26,7 @@ interface PresentationHeaderProps {
 }
 
 export default function PresentationHeader({ title }: PresentationHeaderProps) {
+  const t = useTranslations("editor");
   const currentPresentationTitle = usePresentationState(
     (s) => s.currentPresentationTitle,
   );
@@ -41,7 +42,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   const { status } = useSession();
 
   const [presentationTitle, setPresentationTitle] = useState<string>(
-    "Presentation",
+    t("presentation"),
   );
   const pathname = usePathname();
   const { id } = useParams<{ id?: string }>();
@@ -54,7 +55,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   const showPresentationTitle = !isUtility && pathname !== "/presentation";
 
   const isLoggedOut = status === "unauthenticated";
-  const showBrand = isLoggedOut;
+  const showBrand = isLoggedOut || pathname === "/presentation";
 
   // Update title when it changes in the state
   useEffect(() => {
@@ -72,12 +73,12 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
         translate="no"
       >
         <div className="flex min-w-0 items-center gap-2">
-          {/* This component is suppose to be logo but for now its is actually hamburger menu */}
-
-          <Link href="/presentation">
-            <Button size={"icon"} className="rounded-full" variant={"ghost"}>
-              <Brain></Brain>
-            </Button>
+          <Link
+            href="/presentation"
+            aria-label={t("backToDashboard")}
+            className="rounded-full p-2 hover:bg-accent"
+          >
+            <ArrowLeft className="size-5" />
           </Link>
 
           <motion.div
@@ -85,8 +86,8 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
             layout="position"
             transition={{ duration: 1 }}
           >
-            <Link href="/" className="h-max">
-              <AllweoneText className="h-10 w-30 cursor-pointer transition-transform duration-100 active:scale-95"></AllweoneText>
+            <Link href="/" className="inline-flex transition-transform active:scale-95">
+              <ProductLogo />
             </Link>
           </motion.div>
         </div>
@@ -102,18 +103,9 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
     >
       {/* Left section with breadcrumb navigation */}
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        {showBrand ? (
-          <Link href="/">
-            <AllweoneText className="h-8 w-28" />
-          </Link>
-        ) : (
-          <Link
-            href="/presentation"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <Brain className="h-5 w-5"></Brain>
-          </Link>
-        )}
+        <Link href="/presentation" className="inline-flex shrink-0">
+          <ProductLogo compact={!showBrand} />
+        </Link>
         {isPresentationPage && !isLoggedOut && (
           <PresentationMenu readOnly={isReadOnly} />
         )}
@@ -167,10 +159,10 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
           >
             <Palette className="size-4" />
             <span className="sr-only">
-              Theme
+              {t("theme")}
             </span>
             <span className="hidden sm:inline">
-              Theme
+              {t("theme")}
             </span>
           </Button>
         )}

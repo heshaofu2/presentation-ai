@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { UploadCloud } from "lucide-react";
 import React from "react";
 
@@ -29,6 +30,7 @@ export function BackgroundImageEditor({
   onApply: () => void;
   className?: string;
 }) {
+  const t = useTranslations("media");
   const [imageMode, setImageMode] = React.useState<
     "upload-url" | "ai" | "search"
   >("upload-url");
@@ -57,7 +59,7 @@ export function BackgroundImageEditor({
   return (
     <div className={cn("flex h-full min-h-0 flex-col gap-5 p-1", className)}>
       <div className="space-y-2">
-        <Label className="text-xs">Source</Label>
+        <Label className="text-xs">{t("source")}</Label>
         <Select
           value={imageMode}
           onValueChange={(v) => setImageMode(v as typeof imageMode)}
@@ -66,9 +68,9 @@ export function BackgroundImageEditor({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="upload-url">Image upload or URL</SelectItem>
-            <SelectItem value="ai">AI images</SelectItem>
-            <SelectItem value="search">Stock & web images</SelectItem>
+            <SelectItem value="upload-url">{t("imageUploadOrURL")}</SelectItem>
+            <SelectItem value="ai">{t("aIImages")}</SelectItem>
+            <SelectItem value="search">{t("stockWebImages")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -76,10 +78,10 @@ export function BackgroundImageEditor({
       {imageMode === "upload-url" && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label className="text-xs">URL</Label>
+            <Label className="text-xs">{t("uRL")}</Label>
             <div className="flex gap-2">
               <Input
-                placeholder="Paste or enter image URL"
+                placeholder={t("pasteOrEnterImageURL")}
                 value={(config?.backgroundImageUrl as string) ?? ""}
                 onChange={(e) =>
                   updateConfig({ backgroundImageUrl: e.target.value })
@@ -89,7 +91,7 @@ export function BackgroundImageEditor({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs">Upload</Label>
+            <Label className="text-xs">{t("upload")}</Label>
             <PrettyUploadZone
               isUploading={isUploading}
               progress={progress}
@@ -98,7 +100,7 @@ export function BackgroundImageEditor({
           </div>
 
           <Button className="w-full" onClick={applyUrl}>
-            Apply Image Background
+            {t("applyImageBackground")}
           </Button>
         </div>
       )}
@@ -121,14 +123,14 @@ export function BackgroundImageEditor({
         <div className="sticky right-0 bottom-0 left-0 z-10 mt-auto border-t bg-background/80 p-2 backdrop-blur supports-backdrop-filter:bg-background/60">
           <div className="flex gap-2">
             <Button className="flex-1" onClick={applyUrl}>
-              Apply Selected
+              {t("applySelected")}
             </Button>
             <Button
               variant="outline"
               className="flex-1"
               onClick={() => setPreviewUrl("")}
             >
-              Clear
+              {t("clear")}
             </Button>
           </div>
         </div>
@@ -146,6 +148,7 @@ function PrettyUploadZone({
   progress: number;
   onPick: (file: File) => void;
 }) {
+  const t = useTranslations("media");
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const openPicker = () => inputRef.current?.click();
 
@@ -167,21 +170,21 @@ function PrettyUploadZone({
           <UploadCloud className="size-5" />
         </div>
         <div className="text-sm">
-          Drag a file or
+          {t("dragAFileOr")}
           <button
             type="button"
             onClick={openPicker}
             className="ml-1 text-primary underline underline-offset-2"
           >
-            click to upload
+            {t("clickToUpload")}
           </button>
         </div>
         <div className="text-xs text-muted-foreground">
-          Tip: You can also paste an image URL above
+          {t("tipYouCanAlsoPasteAnImageURL")}
         </div>
         {isUploading && (
           <div className="mt-1 text-xs text-muted-foreground">
-            Uploading… {progress}%
+            {t("uploading")} {progress}%
           </div>
         )}
       </div>

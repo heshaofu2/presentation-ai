@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { usePresentationState } from "@/states/presentation-state";
 import { ChartEditorControls } from "./ChartEditorControls";
 
 export function ChartEditorPanel() {
+  const t = useTranslations("charts");
   const closeChartEditor = usePresentationState((s) => s.closeChartEditor);
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
 
@@ -18,7 +20,7 @@ export function ChartEditorPanel() {
     <div className="flex h-full w-full flex-col border-l bg-background">
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-2">
-        <h2 className="text-sm font-semibold">Chart Editor</h2>
+        <h2 className="text-sm font-semibold">{t("chartEditor")}</h2>
         <Button
           variant="ghost"
           size="icon"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Star, X } from "lucide-react";
 
 import { CreateThemeModal } from "@/components/notebook/presentation/components/theme/create-theme/CreateThemeModal";
@@ -9,6 +10,7 @@ import { usePresentationState } from "@/states/presentation-state";
 import { useThemePanelState } from "./theme-panel-state";
 
 export function ThemePanelHeader() {
+  const t = useTranslations("theme");
   const { showFavorites, setShowFavorites, setOpenCreateThemeModal } =
     useThemePanelState();
   const setActiveRightPanel = usePresentationState(
@@ -21,7 +23,7 @@ export function ThemePanelHeader() {
         onClick={() => setOpenCreateThemeModal(true)}
         className="bg-purple-600 px-4 py-2 text-sm text-white hover:bg-purple-700"
       >
-        New Theme
+        {t("newTheme")}
       </Button>
       <div className="flex items-center gap-2">
         <CreateThemeModal />
@@ -36,8 +38,8 @@ export function ThemePanelHeader() {
           )}
           onClick={() => setShowFavorites(!showFavorites)}
           aria-pressed={showFavorites}
-          aria-label="Favorite themes"
-          title="Favorite themes"
+          aria-label={t("favoriteThemes")}
+          title={t("favoriteThemes")}
         >
           <Star
             className={cn(

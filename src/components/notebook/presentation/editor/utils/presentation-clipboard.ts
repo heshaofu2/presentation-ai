@@ -38,7 +38,7 @@ const clipboardImageSchema = z.object({
     .optional(),
 });
 
-export async function copyPresentationImage(image: unknown) {
+export async function copyPresentationImage(image: unknown, t: (key: string) => string) {
   try {
     const data = clipboardImageSchema.parse(image);
     // Use HTML so a menu copy can reach the editor in another tab.
@@ -54,9 +54,9 @@ export async function copyPresentationImage(image: unknown) {
         "text/html": new Blob([template.innerHTML], { type: "text/html" }),
       }),
     ]);
-    toast("Image copied to clipboard");
+    toast(t("imageCopiedToClipboard"));
   } catch {
-    toast.error("Failed to copy image");
+    toast.error(t("failedToCopyImage"));
   }
 }
 
@@ -100,44 +100,58 @@ function removeClipboardIds(node: Descendant): Descendant {
   return { ...element, children: node.children.map(removeClipboardIds) };
 }
 
-export function copyPresentationSlide(
-  slide: PlateSlide,
+export function copyPresentationSlides(
+  slides: PlateSlide[],
   clipboard: DataTransfer,
 ) {
-  clipboard.setData(SLIDE_MIME, JSON.stringify(slide));
-  clipboard.setData("text/plain", slide.content.map(NodeApi.string).join("\n"));
+  // Keep single-card copies compatible with older editor tabs.
+  clipboard.setData(
+    SLIDE_MIME,
+    JSON.stringify(slides.length === 1 ? slides[0] : slides),
+  );
+  clipboard.setData(
+    "text/plain",
+    slides
+      .map((slide) => slide.content.map(NodeApi.string).join("\n"))
+      .join("\n\n"),
+  );
 }
 
-export function readPresentationSlide(
-  clipboard: DataTransfer,
-): PlateSlide | null {
-  const data = clipboard.getData(SLIDE_MIME);
-  if (!data) return null;
-
-  let slide: PlateSlide | null;
-  try {
-    slide = JSON.parse(data);
-  } catch {
-    return null;
-  }
-
-  if (
-    !slide ||
-    typeof slide.id !== "string" ||
-    !Array.isArray(slide.content) ||
-    !slide.content.every(
-      (node) => ElementApi.isElement(node) && isClipboardNode(node),
-    ) ||
-    (slide.rootImage && typeof slide.rootImage.query !== "string")
-  ) {
-    return null;
-  }
-
+export function duplicatePresentationSlide(source: PlateSlide): PlateSlide {
+  const slide = structuredClone(source);
   return {
     ...slide,
     id: nanoid(),
     content: slide.content.map(removeClipboardIds) as PlateSlide["content"],
   };
+}
+
+function isClipboardSlide(slide: PlateSlide): boolean {
+  return (
+    !!slide &&
+    typeof slide.id === "string" &&
+    Array.isArray(slide.content) &&
+    slide.content.every(
+      (node) => ElementApi.isElement(node) && isClipboardNode(node),
+    ) &&
+    (!slide.rootImage || typeof slide.rootImage.query === "string")
+  );
+}
+
+export function readPresentationSlides(
+  clipboard: DataTransfer,
+): PlateSlide[] | null {
+  const data = clipboard.getData(SLIDE_MIME);
+  if (!data) return null;
+
+  try {
+    const payload = JSON.parse(data);
+    const slides = Array.isArray(payload) ? payload : [payload];
+    if (!slides.length || !slides.every(isClipboardSlide)) return null;
+    return slides.map(duplicatePresentationSlide);
+  } catch {
+    return null;
+  }
 }
 
 export function copyPresentationBlocks(

@@ -1,9 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { productName } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { useState, useTransition } from "react";
 import { issueToken, revokeToken } from "./actions";
 
 export default function CliAccess() {
+  const t = useTranslations("account");
   const [allowEdit, setAllowEdit] = useState(false);
   const [token, setToken] = useState("");
   const [status, setStatus] = useState("");
@@ -15,19 +18,18 @@ export default function CliAccess() {
         if (issue) setToken(await issueToken(allowEdit));
         else await revokeToken();
         setStatus(
-          issue ? "Copy this token into slides login." : "Token revoked.",
+          issue ? t("copyThisTokenIntoSlidesLogin") : t("tokenRevoked"),
         );
       } catch {
-        setStatus("Could not update the token. Sign in and try again.");
+        setStatus(t("couldNotUpdateTheTokenSignInAnd"));
       }
     });
   }
   return (
     <section className="mx-auto max-w-xl space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">Slides CLI access</h1>
+      <h1 className="text-2xl font-semibold">{productName} {t("cLIAccess")}</h1>
       <p>
-        Use this token to validate slides and create private presentations in
-        your account. Issuing a token replaces your previous one.
+        {t("useThisTokenToValidateSlidesAndCreate")}
       </p>
       <label className="flex items-center gap-2">
         <input
@@ -40,21 +42,20 @@ export default function CliAccess() {
             setStatus("");
           }}
         />
-        Also allow reading and editing all presentations I own, including
-        moving them to Trash
+        {t("alsoAllowReadingAndEditingAllPresentationsI")}
       </label>
       <div className="flex gap-3">
         <Button disabled={busy} onClick={() => run(true)}>
-          Issue token
+          {t("issueToken")}
         </Button>
         <Button disabled={busy} variant="outline" onClick={() => run(false)}>
-          Revoke token
+          {t("revokeToken")}
         </Button>
       </div>
       <p role="status">{status}</p>
       {token && (
         <input
-          aria-label="Slides CLI token"
+          aria-label={t("token", { product: productName })}
           className="w-full rounded border p-2 font-mono"
           readOnly
           value={token}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { FileSpreadsheet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -52,6 +53,7 @@ export function ChartDataEditorDialog({
   previewChartType,
   chartOptions,
 }: ChartDataEditorDialogProps) {
+  const t = useTranslations("editor");
   const [localData, setLocalData] = useState<ChartDataType>(data);
   const [localSeriesChartTypes, setLocalSeriesChartTypes] = useState<
     Record<string, SeriesChartType>
@@ -105,7 +107,7 @@ export function ChartDataEditorDialog({
         setImportError(
           error instanceof Error
             ? error.message
-            : "Unable to import this file.",
+            : t("unableToImportThisFile"),
         );
       } catch (reactDoctorCatchError) {
         if (fileInputRef.current) {
@@ -138,12 +140,12 @@ export function ChartDataEditorDialog({
             <div className="min-w-0">
               <CredenzaTitle>{title}</CredenzaTitle>
               <CredenzaDescription className="line-clamp-2">
-                Edit the data and preview the chart before saving.
+                {t("editTheDataAndPreviewTheChartBefore")}
               </CredenzaDescription>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <input
-                aria-label="chart data editor dialog control"
+                aria-label={t("chartDataEditorDialogControl")}
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -159,13 +161,13 @@ export function ChartDataEditorDialog({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <FileSpreadsheet className="size-4" />
-                Import CSV/XLSX
+                {t("importCSVXLSX")}
               </Button>
               <Button
                 variant="outline"
                 className="size-9 p-0 sm:hidden"
                 onClick={() => fileInputRef.current?.click()}
-                aria-label="Import CSV or Excel data"
+                aria-label={t("importCSVOrExcelData")}
               >
                 <FileSpreadsheet className="size-4" />
               </Button>
@@ -173,7 +175,7 @@ export function ChartDataEditorDialog({
                 variant="ghost"
                 className="size-9 p-0"
                 onClick={handleCancel}
-                aria-label="Close chart data editor"
+                aria-label={t("closeChartDataEditor")}
               >
                 <X className="size-4" />
               </Button>
@@ -193,7 +195,7 @@ export function ChartDataEditorDialog({
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  Chart preview unavailable.
+                  {t("chartPreviewUnavailable")}
                 </div>
               )}
             </div>
@@ -219,9 +221,9 @@ export function ChartDataEditorDialog({
 
         <CredenzaFooter className="shrink-0 border-t px-4 py-3 sm:px-5 sm:py-4">
           <Button variant="outline" onClick={handleCancel}>
-            Cancel
+            {t("cancel")}
           </Button>
-          <Button onClick={handleSave}>Save Changes</Button>
+          <Button onClick={handleSave}>{t("saveChanges")}</Button>
         </CredenzaFooter>
       </CredenzaContent>
     </Credenza>
