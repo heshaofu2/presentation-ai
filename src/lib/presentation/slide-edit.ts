@@ -1,5 +1,6 @@
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { z } from "zod";
+import { applyCanvas, insertCanvas } from "./canvas-import";
 import { SlideInputError, importSlideXml } from "./import-dsl";
 import { getSlideImageUrl, slideImageId } from "./slide-image";
 
@@ -28,6 +29,7 @@ export const slideMutation = z
     requestId: z.string().uuid(),
     slideId: z.string().min(1).max(200),
     operation: z.discriminatedUnion("type", [
+      insertCanvas,
       z
         .object({
           type: z.literal("edit"),
@@ -149,6 +151,9 @@ export function prepareSlideEdit(
         "WRONG_SLIDE",
         "SECTION id must match the target slide ID.",
       );
+  } else if (operation.type === "insert-canvas") {
+    images.pages.set(operation.previewAssetId, 1);
+    for (const file of operation.scene.files) images.pages.set(file.assetId, 1);
   } else {
     for (const c of operation.changes)
       if (c.kind === "image") images.pages.set(c.assetId, 1);
@@ -166,6 +171,11 @@ export function prepareSlideEdit(
         "Read the latest slide list.",
       );
     const slide = structuredClone(original);
+    if (slide.isImageSlide && operation.type !== "edit")
+      throw new SlideInputError(
+        "IMAGE_ONLY",
+        "Use an image edit on this image-only slide.",
+      );
     const targets = fields(slide);
     if (operation.type === "edit") {
       for (const c of operation.changes) {
@@ -193,12 +203,9 @@ export function prepareSlideEdit(
           delete field.node.isQueryStreaming;
         }
       }
+    } else if (operation.type === "insert-canvas") {
+      applyCanvas(slide, operation, ownerId);
     } else if (replacement) {
-      if (slide.isImageSlide)
-        throw new SlideInputError(
-          "IMAGE_ONLY",
-          "Use an image edit on this image-only slide.",
-        );
       if (
         !operation.replaceInlineImages &&
         [...targets].some(([key, f]) => key !== "root" && f.kind === "image")
