@@ -127,13 +127,19 @@ test("moving an image into a layout and back updates both slides in one undo ste
   const a = editor("a", image, block("remain"));
   const b = editor("b", block("image", "keep"));
   state().hydrateSlides([
-    { id: "a", content: a.children },
+    {
+      id: "a",
+      content: a.children,
+      componentComments: [{ id: "c", nodeId: "image", text: "caption", createdAt: 1 }],
+    },
     { id: "b", content: b.children },
   ]);
   history().initializeHistory(state().slides);
   state().updateSlide("a", { bgColor: "#fff" });
   finishSlideDrop(item(a, "image"), "b", { rootImage, layoutType: "right" });
   assert.deepEqual(a.children, [block("remain")]);
+  assert.equal(state().slides[0].componentComments, undefined);
+  assert.equal(state().slides[1].componentComments[0].nodeId, null);
   assert.deepEqual(state().slides[1].rootImage, rootImage);
   assert.deepEqual(state().slides[1].content, b.children);
   history().undo();
@@ -148,6 +154,8 @@ test("moving an image into a layout and back updates both slides in one undo ste
     element: a.children[0],
   });
   applyDropPathResult(a, { dragItem, result });
+  assert.equal(state().slides[0].componentComments[0].nodeId, state().slides[0].content[0].id);
+  assert.equal(state().slides[1].componentComments, undefined);
   assert.equal(state().slides[0].content[0].url, rootImage.url);
   assert.equal(state().slides[1].rootImage, undefined);
   assert.equal(state().slides[1].content[0].children[0].text, "keep");
@@ -185,4 +193,33 @@ test("slide drop follows the pointer across unequal cards and skips unchanged po
   assert.equal(target(2, 10), "a");
   assert.equal(target(0, 630, 400), undefined);
   assert.equal(target(2, -100), undefined);
+});
+
+test("nested comments follow new ids after a cross-slide drop with collisions", () => {
+  const source = editor("a", {
+    id: "group",
+    type: "boxes",
+    children: [{ type: "box-item", id: "child", children: [block("text")] }],
+  }, block("keep"));
+  const target = editor("b", block("child"));
+  const state = () => usePresentationState.getState();
+  const note = { id: "note", nodeId: "child", text: "Review", createdAt: 1 };
+  state().hydrateSlides([
+    { id: "a", content: source.children, componentComments: [note] },
+    { id: "b", content: target.children, componentComments: [{ ...note, id: "other" }] },
+  ]);
+  const dragItem = item(source, "group");
+  const result = getDropPathFromDirection(target, {
+    dragItem,
+    direction: "bottom",
+    element: target.children[0],
+  });
+  applyDropPathResult(target, { dragItem, result });
+  const [before, after] = state().slides;
+  assert.equal(before.componentComments, undefined);
+  assert.notEqual(after.content[1].children[0].id, "child");
+  assert.deepEqual(after.componentComments.map((c) => c.nodeId), [
+    "child",
+    after.content[1].children[0].id,
+  ]);
 });

@@ -29,6 +29,7 @@ import {
 } from "platejs/react";
 import * as React from "react";
 
+import { ComponentComment } from "@/components/presentation/comments/ComponentComment";
 import { useDraggable } from "@/components/notebook/presentation/editor/dnd/hooks/useDraggable";
 import { useDropLine } from "@/components/notebook/presentation/editor/dnd/hooks/useDropLine";
 import { type CanDropCallback } from "@/components/notebook/presentation/editor/dnd/hooks/useDropNode";
@@ -460,6 +461,9 @@ function Draggable(props: PlateElementProps) {
             : "group",
         )}
       >
+        {typeof element.id === "string" && (
+          <ComponentComment nodeId={element.id} depth={path.length} />
+        )}
         {!isInTable && !editor.dom.readOnly && (
           <Gutter
             active={isGutterActive || isAboutToDrag || isDragging}

@@ -12,6 +12,7 @@ import {
   type MouseEvent,
 } from "react";
 
+import { commentOnSelection } from "@/components/presentation/comments/ComponentComment";
 import { Editor } from "@/components/plate/ui/editor";
 import ImageGenerationModel from "@/components/plate/ui/image-generation-model";
 import { cn } from "@/lib/utils";
@@ -204,6 +205,17 @@ export function EditablePlate({
       <div
         ref={setEditorRegionRefs}
         data-presentation-editor-region="true"
+        onKeyDownCapture={(event) => {
+          if (
+            !isReadOnlyMode && !isPreview && !isGenerating &&
+            (event.ctrlKey || event.metaKey) && event.shiftKey &&
+            event.key.toLowerCase() === "m" && !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            commentOnSelection(editor);
+          }
+        }}
         onCopyCapture={handleCopy}
         onPasteCapture={handlePaste}
         className={cn(

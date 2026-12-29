@@ -61,6 +61,7 @@ import {
 } from "@/states/presentation-state";
 import { type RootImage as RootImageType } from "../../utils/parser";
 import { type ImageCropSettings } from "../../utils/types";
+import { ComponentComment } from "@/components/presentation/comments/ComponentComment";
 import { finishSlideDrop } from "../dnd/utils/slideDrag";
 import { isChartType } from "../lib";
 import {
@@ -590,6 +591,7 @@ export default function RootImage({
                   "var(--presentation-card-shadow, 0 1px 3px rgba(0,0,0,0.12))",
               }}
             >
+              <ComponentComment nodeId={null} />
               {/* Chart/Image/Embed drop overlay */}
               {isChartOver && canDropChart && (
                 <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-primary/20 backdrop-blur-sm">

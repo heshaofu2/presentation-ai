@@ -55,19 +55,22 @@ export function cloneElementWithFreshIds(
   element: TElement,
   preservedRootId?: string,
   mutable = true,
+  idMap?: Map<string | null, string | null>,
 ): TElement {
   const elementRecord = element as TElement & Record<string, unknown>;
   const children = Array.isArray(elementRecord.children)
     ? elementRecord.children.map((child) =>
         isElementNode(child)
-          ? cloneElementWithFreshIds(child, undefined, mutable)
+          ? cloneElementWithFreshIds(child, undefined, mutable, idMap)
           : cloneTextLikeNode(child, mutable),
       )
     : [];
 
+  const id = preservedRootId ?? nanoid();
+  if (typeof element.id === "string") idMap?.set(element.id, id);
   return {
     ...elementRecord,
-    id: preservedRootId ?? nanoid(),
+    id,
     ...(mutable ? { [PALETTE_DROP_MUTABLE_KEY]: true } : {}),
     children,
   } as TElement;

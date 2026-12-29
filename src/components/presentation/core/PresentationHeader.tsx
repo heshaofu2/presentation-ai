@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 // Import our new components
 import { updatePresentation } from "@/lib/presentation/save-client";
 import ProductLogo from "@/components/globals/product-logo";
+import { CommentsButton } from "@/components/presentation/comments/CommentsPanel";
 import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
 import { ShareButton } from "@/components/presentation/buttons/ShareButton";
@@ -149,6 +150,9 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
         {showPresentationTitle && !isPresenting && !isReadOnly && (
           <PresentationSavingIndicator />
         )}
+
+        {id && id === currentPresentationId && isPresentationPage &&
+          !isLoggedOut && !isPresenting && !isReadOnly && <CommentsButton />}
 
         {/* Theme button - Only in presentation page, not outline or present mode */}
         {isPresentationPage && !isPresenting && !isReadOnly && (

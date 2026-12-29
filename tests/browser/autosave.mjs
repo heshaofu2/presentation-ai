@@ -700,6 +700,51 @@ try {
   await source.close();
   await destination.close();
 
+  const comments = await open(15);
+  await comments.setViewportSize({ width: 1280, height: 490 });
+  const anchor = (page) =>
+    comments.locator(`[data-slide-frame="${page}"] [data-comment-anchor="p"]`);
+  const discussion = comments.locator("[data-comments-panel]");
+  const input = discussion.getByLabel("Comment text");
+  for (const [page, text] of [["first", "第一条意见"], ["middle", "检查分栏"], ["last", "最后一条意见"]]) {
+    if (page === "first") {
+      await placeCaret(comments.locator('[data-slide-frame="first"] .slate-p'));
+      await comments.keyboard.press(`${mod}+Shift+m`);
+    } else {
+      await anchor(page).locator("..").hover();
+      await anchor(page).getByRole("button").click();
+    }
+    await until(() => input.evaluate((el) => el === document.activeElement), "comment input focused");
+    await input.fill("  ");
+    assert(await discussion.getByText("Post comment").isDisabled());
+    await input.fill(text);
+    await input.press(`${mod}+Enter`);
+    await discussion.getByText(text).waitFor();
+  }
+  await until(() => value("test-15").includes("最后一条意见"), "comments saved");
+  await comments.reload({ waitUntil: "domcontentloaded" });
+  await comments.getByRole("button", { name: "All comments (3)" }).click();
+  await discussion.getByText("最后一条意见").click();
+  await until(async () =>
+    await anchor("last").getAttribute("aria-current") === "true" &&
+    await anchor("last").evaluate((el) => {
+      const view = el.closest(".presentation-slides").getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return rect.top >= view.top && rect.bottom <= view.bottom;
+    }), "last component highlighted and visible");
+  assert.equal(await anchor("first").getAttribute("aria-current"), null);
+  await discussion.getByText("检查分栏").click();
+  await until(async () => await anchor("middle").getAttribute("aria-current") === "true", "nested target");
+  await discussion.getByLabel("Delete comment").nth(1).click();
+  await until(() => !value("test-15").includes("检查分栏"), "comment deleted");
+  await comments.locator('[data-slide-frame="last"] .slate-p').click();
+  await comments.keyboard.press(`${mod}+z`);
+  await discussion.getByText("检查分栏").waitFor();
+  await comments.keyboard.press(`${mod}+Shift+z`);
+  await discussion.getByText("检查分栏").waitFor({ state: "detached" });
+  await comments.close();
+  console.log("PASS component comments, nested targets, save, reload, cross-slide navigation and deletion");
+
   const drag = await open(11);
   await drag.setViewportSize({ width: 1400, height: 1100 });
   const slide = (id) => drag.locator(`[data-slide-frame="${id}"]`);

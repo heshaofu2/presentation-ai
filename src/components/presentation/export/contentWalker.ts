@@ -465,6 +465,7 @@ async function processChartElement(
     // Convert the chart element to a PNG data URL
     const dataUrl = await toPng(domElement as HTMLElement, {
       backgroundColor: "transparent",
+      filter: (node) => !node.hasAttribute?.("data-comment-anchor"),
       // Skip font embedding to avoid CORS errors with Google Fonts
       skipFonts: true,
       quality: 1,
@@ -577,6 +578,7 @@ async function createDecorImage(
     const height = htmlElement.offsetHeight;
     const dataUrl = await toPng(htmlElement, {
       backgroundColor: "transparent",
+      filter: (node) => !node.hasAttribute?.("data-comment-anchor"),
       // Skip font embedding to avoid CORS errors with Google Fonts
       skipFonts: true,
       // Bust cache for reliable rendering

@@ -1,3 +1,4 @@
+import { withoutSlideComments } from "@/lib/presentation/component-comments";
 import { BlockSelectionPlugin } from "@platejs/selection/react";
 import { nanoid } from "nanoid";
 import {
@@ -107,7 +108,7 @@ export function copyPresentationSlides(
   // Keep single-card copies compatible with older editor tabs.
   clipboard.setData(
     SLIDE_MIME,
-    JSON.stringify(slides.length === 1 ? slides[0] : slides),
+    JSON.stringify(slides.length === 1 ? withoutSlideComments(slides[0]!) : slides.map(withoutSlideComments)),
   );
   clipboard.setData(
     "text/plain",
@@ -118,7 +119,7 @@ export function copyPresentationSlides(
 }
 
 export function duplicatePresentationSlide(source: PlateSlide): PlateSlide {
-  const slide = structuredClone(source);
+  const slide = structuredClone(withoutSlideComments(source));
   return {
     ...slide,
     id: nanoid(),

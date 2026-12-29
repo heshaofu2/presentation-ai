@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 
 import { FontLoader } from "@/components/plate/utils/font-loader";
+import { ComponentComment } from "@/components/presentation/comments/ComponentComment";
 import { cn } from "@/lib/utils";
 import { type PlateSlide } from "../../utils/parser";
 import { PresentationRenderProvider } from "../context/PresentationRenderContext";
@@ -84,6 +85,10 @@ export function PresentationRoot({
         isStatic={isStatic}
       >
         <FontLoader fontsToLoad={fontsToLoad} />
+        {!readOnly && !isStatic && initialContent?.rootImage &&
+          (initialContent.isImageSlide || initialContent.layoutType === "background") && (
+            <ComponentComment nodeId={null} />
+          )}
         {initialContent?.isImageSlide && initialContent.rootImage ? (
           readOnly ? (
             <ImageSlideStatic

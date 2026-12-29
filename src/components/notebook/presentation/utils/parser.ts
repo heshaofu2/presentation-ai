@@ -1,3 +1,4 @@
+import { type ComponentComment } from "@/lib/presentation/component-comments";
 import { BaseColumnItemPlugin, BaseColumnPlugin } from "@platejs/layout";
 import {
   KEYS,
@@ -215,6 +216,7 @@ export type RootImage = {
 };
 
 export type PlateSlide = {
+  componentComments?: ComponentComment[];
   id: string;
   content: PlateNode[];
   rootImage?: RootImage;
