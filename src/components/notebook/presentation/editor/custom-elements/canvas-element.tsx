@@ -14,7 +14,7 @@ import {
   PRESENTATION_PORTAL_OVERLAY_CLASS,
 } from "@/components/presentation/overlay-layers";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import type { CanvasNode } from "@/lib/presentation/canvas-scene";
+import { type CanvasNode } from "@/lib/presentation/canvas-scene";
 import { usePresentationState } from "@/states/presentation-state";
 import { CanvasPreview } from "./canvas-preview";
 

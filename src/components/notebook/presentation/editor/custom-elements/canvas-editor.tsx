@@ -3,9 +3,9 @@
 import { useTranslations, useLocale } from "next-intl";
 import { Excalidraw, exportToBlob } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
-import type {
-  BinaryFiles,
-  ExcalidrawImperativeAPI,
+import {
+  type BinaryFiles,
+  type ExcalidrawImperativeAPI,
 } from "@excalidraw/excalidraw/types";
 import { useEffect, useState } from "react";
 
