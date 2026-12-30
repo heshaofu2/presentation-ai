@@ -6,11 +6,15 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useDebouncedSave } from "@/hooks/presentation/useDebouncedSave";
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
 import { cn } from "@/lib/utils";
 import { usePresentationState } from "@/states/presentation-state";
 
 export function PresentButton() {
   const t = useTranslations("editor");
+  const hasVisibleSlides = usePresentationState((s) =>
+    s.slides.some(isVisibleSlide),
+  );
   const [isPreparingPresentMode, setIsPreparingPresentMode] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const { saveImmediately } = useDebouncedSave();
@@ -41,7 +45,8 @@ export function PresentButton() {
   // Check if generation is in progress
   const isGenerating = isGeneratingPresentation || isGeneratingOutline;
   const isLoading = isPreparingPresentMode || isExiting;
-  const isDisabled = isGenerating || isLoading;
+  const isDisabled =
+    isGenerating || isLoading || (!isPresenting && !hasVisibleSlides);
 
   return (
     <Button
@@ -81,6 +86,7 @@ export function PresentButton() {
         }
         setIsPreparingPresentMode(false);
       }}
+      title={!hasVisibleSlides ? t("noVisibleSlides") : undefined}
       disabled={isDisabled}
     >
       <span className="sr-only" translate="no">

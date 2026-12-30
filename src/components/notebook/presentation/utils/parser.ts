@@ -216,6 +216,7 @@ export type RootImage = {
 
 export type PlateSlide = {
   id: string;
+  hidden?: boolean;
   content: PlateNode[];
   rootImage?: RootImage;
   layoutType?: LayoutType | undefined;

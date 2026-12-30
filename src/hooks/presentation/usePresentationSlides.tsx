@@ -16,6 +16,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useCallback, useMemo } from "react";
 
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
 import { usePresentationState } from "@/states/presentation-state";
 
 // Count the cards above the pointer without the dragged card. This gives
@@ -54,11 +55,6 @@ export const slideCollision: CollisionDetection = (args) => {
 };
 
 export function usePresentationSlides() {
-  // Subscribe to slide IDs only for rendering - prevents re-render when content changes
-  // shallow ensures array comparison is shallow (same values = no re-render)
-  const slideIds = usePresentationState((s) =>
-    s.slides.map((slide) => slide.id),
-  );
   const slides = usePresentationState((s) => s.slides);
   const setSlides = usePresentationState((s) => s.setSlides);
   const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
@@ -84,8 +80,13 @@ export function usePresentationSlides() {
     }),
   );
 
-  // Memoize slide IDs for stable reference
-  const items = useMemo(() => slideIds, [slideIds]);
+  const slideIds = useMemo(
+    () =>
+      (isPresenting ? slides.filter(isVisibleSlide) : slides).map(
+        (slide) => slide.id,
+      ),
+    [isPresenting, slides],
+  );
 
   const handleDragEnd = useCallback(
     ({ active, over }: DragEndEvent) => {
@@ -132,7 +133,7 @@ export function usePresentationSlides() {
   }, []);
 
   return {
-    items,
+    items: slideIds,
     slideIds,
     slides, // Still exposed for components that need full slide data
     sensors,

@@ -1,10 +1,11 @@
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
+import { db } from "@/server/db";
 import { getObjectStorage } from "@/server/object-storage";
 import {
   canEditDocument,
-  canReadDocument,
   getSessionIdentity,
+  readableDocument,
 } from "@/server/share/authorization";
 
 const pngType = "image/png";
@@ -72,7 +73,24 @@ export async function POST(request: Request, { params }: RouteContext) {
 export async function GET(_request: Request, { params }: RouteContext) {
   const storage = getObjectStorage();
   const { id } = await params;
-  if (!storage || !(await canReadDocument(id, await getSessionIdentity()))) {
+  const { userId } = await getSessionIdentity();
+  if (!storage || !userId) return new Response(null, { status: 404, headers });
+
+  // Stored covers can be older than the current slide visibility settings.
+  const accessible = await db.baseDocument.findUnique({
+    where: {
+      id,
+      ...readableDocument(userId),
+      NOT: {
+        userId: { not: userId },
+        presentation: {
+          content: { path: ["slides"], array_contains: [{ hidden: true }] },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  if (!accessible) {
     return new Response(null, { status: 404, headers });
   }
 

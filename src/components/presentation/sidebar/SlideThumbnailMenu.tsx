@@ -9,21 +9,25 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SlideVisibilityMenuItem } from "../slides/slide-editor/SlideVisibilityMenuItem";
 
 export function SlideThumbnailMenu({
   children,
   index,
-  count,
+  ids,
   onDuplicate,
   onDelete,
 }: {
   children: ReactNode;
   index: number;
-  count: number;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  ids: string[];
+  onDuplicate: (ids: string[]) => void;
+  onDelete: (ids: string[]) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  // Moving focus into the menu can change the sidebar selection.
+  const [openIds, setOpenIds] = useState<string[] | null>(null);
+  const targets = openIds ?? ids;
+  const count = targets.length;
   const action = useRef<(() => void) | null>(null);
   const t = useTranslations("editor");
 
@@ -32,11 +36,14 @@ export function SlideThumbnailMenu({
       className="group/thumbnail relative flex flex-col"
       onContextMenu={(event) => {
         event.preventDefault();
-        setOpen(true);
+        setOpenIds(ids);
       }}
     >
       {children}
-      <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenu
+        open={openIds !== null}
+        onOpenChange={(open) => setOpenIds(open ? ids : null)}
+      >
         <DropdownMenuTrigger
           aria-label={t("cardActions", { number: index + 1 })}
           className="absolute top-1 right-1 z-10 flex size-6 items-center justify-center rounded-md border bg-background text-foreground opacity-0 shadow-sm hover:bg-accent focus-visible:opacity-100 group-hover/thumbnail:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
@@ -57,16 +64,17 @@ export function SlideThumbnailMenu({
         >
           <DropdownMenuItem
             onSelect={() => {
-              action.current = onDuplicate;
+              action.current = () => onDuplicate(targets);
             }}
           >
             <Copy />
             {t("duplicateCards", { count })}
           </DropdownMenuItem>
+          <SlideVisibilityMenuItem ids={targets} />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
             onSelect={() => {
-              action.current = onDelete;
+              action.current = () => onDelete(targets);
             }}
           >
             <Trash2 />

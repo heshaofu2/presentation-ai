@@ -40,17 +40,22 @@ export async function GET(
       SELECT 1 AS found
       FROM "BaseDocument" document
       JOIN "Presentation" presentation ON presentation.id = document.id
+      CROSS JOIN LATERAL (
+        SELECT jsonb_path_query_array(
+          presentation.content, 'lax $.slides[*] ? (!exists(@.hidden) || @.hidden != true)'
+        ) AS slides
+      ) visible
       WHERE document."userId" = ${ownerId}
         AND document."trashExpiresAt" IS NULL
         AND document."presentationShareId" IS NOT DISTINCT FROM ${shareId}::text
         AND CASE WHEN ${shareId}::text IS NULL THEN document."isPublic" AND jsonb_path_exists(
-          presentation.content,
-          'lax $.slides[*].** ? (@.url == $url)',
+          visible.slides,
+          'lax $[*].** ? (@.url == $url)',
           jsonb_build_object('url', ${url}::text),
           true
         ) ELSE document."presentationShareEnabled" AND jsonb_path_exists(
           jsonb_build_array(
-            presentation.content->'slides',
+            visible.slides,
             presentation.content->'config'->'backgroundImageUrl',
             presentation.customization->'pageBackground'->'imageUrl',
             presentation.customization->'themeData'->'background'->'imageUrl',

@@ -29,6 +29,7 @@ import {
   type PresentationImageGenerationTarget,
 } from "@/lib/presentation/image-generation";
 import { type PresentationImageSearchResult } from "@/lib/presentation/image-search";
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
 import { isBuiltInPresentationTheme } from "@/lib/presentation/theme-resolution";
 import { type ThemeProperties, type Themes } from "@/lib/presentation/themes";
 import { usePresentationHistoryState } from "./presentation-history-state";
@@ -41,6 +42,15 @@ const clampPresentationZoomLevel = (level: number): number =>
     MAX_PRESENTATION_ZOOM_LEVEL,
     Math.max(MIN_PRESENTATION_ZOOM_LEVEL, level),
   );
+
+function moveSlide(state: PresentationState, step: 1 | -1) {
+  const slides = state.isPresenting
+    ? state.slides.filter(isVisibleSlide)
+    : state.slides;
+  const index = slides.findIndex((slide) => slide.id === state.currentSlideId);
+  const next = Math.max(0, Math.min(index + step, slides.length - 1));
+  return { currentSlideId: slides[next]?.id ?? null };
+}
 
 function normalizeSlideUpdates(
   updates: Partial<PlateSlide>,
@@ -1119,12 +1129,22 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
       setScenario: (scenario) => set({ scenario }),
       setSavingStatus: (status) => set({ savingStatus: status }),
       setIsPresenting: (isPresenting) =>
-        set(() => ({
-          isPresenting,
-          ...(isPresenting
-            ? {}
-            : { isPresentingLoading: false, presentingScaleLocks: {} }),
-        })),
+        set((state) => {
+          const first = isPresenting && state.slides.find(isVisibleSlide);
+          if (!first) {
+            return {
+              isPresenting: false,
+              isPresentingLoading: false,
+              presentingScaleLocks: {},
+            };
+          }
+          const current = state.slides.find((s) => s.id === state.currentSlideId);
+          return {
+            isPresenting: true,
+            currentSlideId:
+              current && isVisibleSlide(current) ? current.id : first.id,
+          };
+        }),
       setIsPresentingLoading: (isLoading) =>
         set({ isPresentingLoading: isLoading }),
       setPresentingScaleLock: (slideId, locked) =>
@@ -1136,33 +1156,8 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
         })),
       resetPresentingScaleLocks: () => set({ presentingScaleLocks: {} }),
       setCurrentSlideId: (id) => set({ currentSlideId: id }),
-      nextSlide: () => {
-        set((state) => {
-          const currentIndex = state.slides.findIndex(
-            (s) => s.id === state.currentSlideId,
-          );
-          const newIndex = Math.min(
-            (currentIndex === -1 ? 0 : currentIndex) + 1,
-            state.slides.length - 1,
-          );
-          const newSlideId = state.slides[newIndex]?.id ?? null;
-          return { currentSlideId: newSlideId };
-        });
-      },
-      previousSlide: () =>
-        set((state) => {
-          const currentIndex = state.slides.findIndex(
-            (s) => s.id === state.currentSlideId,
-          );
-          const newIndex = Math.max(
-            (currentIndex === -1 ? 0 : currentIndex) - 1,
-            0,
-          );
-          const newSlideId = state.slides[newIndex]?.id ?? null;
-          return {
-            currentSlideId: newSlideId,
-          };
-        }),
+      nextSlide: () => set((state) => moveSlide(state, 1)),
+      previousSlide: () => set((state) => moveSlide(state, -1)),
 
       // Generation actions
       setShouldStartOutlineGeneration: (shouldStart) =>

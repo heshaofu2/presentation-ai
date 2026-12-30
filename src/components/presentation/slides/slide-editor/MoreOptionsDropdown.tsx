@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useSlideEditorContext } from "./SlideEditorContext";
+import { SlideVisibilityMenuItem } from "./SlideVisibilityMenuItem";
 
 export interface MoreOptionsDropdownProps {
   dragHandle?: ReturnType<typeof useSortable>;
@@ -23,7 +24,7 @@ export interface MoreOptionsDropdownProps {
 
 export function MoreOptionsDropdown({ dragHandle }: MoreOptionsDropdownProps) {
   const t = useTranslations("editor");
-  const { isMenuOpen, setIsMenuOpen, setShowDeleteConfirm, onDuplicate } =
+  const { slideId, isMenuOpen, setIsMenuOpen, setShowDeleteConfirm, onDuplicate } =
     useSlideEditorContext();
   const dragged = useRef(false);
   const isDragging = dragHandle?.isDragging;
@@ -77,6 +78,7 @@ export function MoreOptionsDropdown({ dragHandle }: MoreOptionsDropdownProps) {
           {t("duplicateCard")}
         </DropdownMenuItem>
 
+        <SlideVisibilityMenuItem ids={[slideId]} />
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => setShowDeleteConfirm(true)}
