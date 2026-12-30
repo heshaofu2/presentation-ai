@@ -348,10 +348,12 @@ try {
   );
   await edit.keyboard.press(`${mod}+Shift+z`);
   await redone;
-  await page.reload();
+  const restored = await page.reload();
+  assert.doesNotMatch(await restored.text(), /private-slide-fixture/);
   await awaitFrame(page, "wide");
+  // Streaming can briefly leave an extra copy inside a hidden container.
   assert.deepEqual(
-    await page.locator("[data-slide-frame]").evaluateAll(
+    await page.locator("[data-slide-frame]:visible").evaluateAll(
       (frames) => frames.map((frame) => frame.dataset.slideFrame),
     ),
     ["wide", "portrait"],
