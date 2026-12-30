@@ -5,7 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { getSlideBaseWidth } from "@/config/slideFormats";
-import { DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO } from "@/lib/presentation/aspect-ratio";
+import {
+  DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO,
+  isFluidPresentation,
+} from "@/lib/presentation/aspect-ratio";
 import { type SlideScalingConfig } from "./scaling";
 import { getPresentModeViewportDimensions } from "./usePresentModeOrientation";
 
@@ -368,14 +371,15 @@ export function useSlideContentScaling(
     ? Math.max(0, Math.ceil(measuredContentHeight * (scaling.scale || 1)))
     : undefined;
 
-  // In present mode, if the content at full-width exceeds viewport height,
+  // For fixed formats, if the content at full width exceeds viewport height,
   // compute a fit scale so the entire slide is visible without scrolling.
   // This is applied as a CSS transform in SlideWrapper (not just fontSize).
   let computedPresentFitScale = scaling.presentFitScale;
   if (
     isPresenting &&
     measuredContentHeight > 0 &&
-    formatCategory !== "social"
+    formatCategory !== "social" &&
+    !isFluidPresentation(formatCategory, aspectRatio)
   ) {
     const { height: vpHeight } = getPresentModeViewportDimensions();
     if (vpHeight > 0 && measuredContentHeight > vpHeight) {

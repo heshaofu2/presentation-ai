@@ -4,6 +4,7 @@ import {
   calculateHeightFromRatio,
   getSlideBaseWidth,
 } from "@/config/slideFormats";
+import { isFluidPresentation } from "@/lib/presentation/aspect-ratio";
 import { type PlateSlide } from "../../utils/parser";
 import { getTypographyCSSVariables } from "./typography";
 
@@ -36,6 +37,7 @@ export function getLayoutClasses(layoutType: PlateSlide["layoutType"]): string {
 export function getPresentingClasses(
   isPresenting: boolean,
   formatCategory?: PlateSlide["formatCategory"],
+  aspectRatio?: PlateSlide["aspectRatio"],
 ): string {
   if (!isPresenting) {
     return "min-h-125 border border-(--presentation-accent)";
@@ -47,7 +49,11 @@ export function getPresentingClasses(
     return "border-0";
   }
 
-  // For presentation/fluid formats, take full width.
+  if (isFluidPresentation(formatCategory, aspectRatio)) {
+    return "w-full border-0 min-h-dvh!";
+  }
+
+  // For fixed formats, take full width.
   // On larger screens (md+), force min-h-dvh so slide fills the viewport.
   // On phones (below md), maintain a 16:9 aspect ratio so the slide acts
   // like `object-fit: contain` and preserves its layout.
@@ -75,7 +81,9 @@ export function getSlideFormatStyles(
   const heightConfig = calculateHeightFromRatio(baseWidth, aspect);
 
   return {
-    ...(aspect.type !== "fluid" ? { width: `${baseWidth}px` } : {}),
+    ...(aspect.type !== "fluid" && aspect.type !== "tall"
+      ? { width: `${baseWidth}px` }
+      : {}),
     ...(heightConfig.minHeightCSS
       ? { minHeight: heightConfig.minHeightCSS }
       : {}),
