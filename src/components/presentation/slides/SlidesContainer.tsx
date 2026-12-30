@@ -100,7 +100,7 @@ export const SlidesContainer = ({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={items}>
-        {!isReadOnly && thumbnailStorage && (
+        {!isPresenting && !isReadOnly && thumbnailStorage && (
           <PresentationThumbnailCaptureManager storage={thumbnailStorage} />
         )}
         {isGeneratingPresentation && slidesCount === 0 && (

@@ -10,6 +10,7 @@ import {
   getPresentationThemeCustomization,
 } from "@/lib/presentation/customization";
 import { isPresentationShareId } from "@/lib/presentation/share-link";
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
 import { type ThemeProperties } from "@/lib/presentation/themes";
 import { db } from "@/server/db";
 
@@ -88,11 +89,13 @@ export async function getSharedPresentation(
     },
   );
   const seen = new Set<string>();
-  const slides = normalizePresentationSlides(content?.slides).map((slide) => {
-    const id = seen.has(slide.id) ? nanoid() : slide.id;
-    seen.add(id);
-    return id === slide.id ? slide : { ...slide, id };
-  });
+  const slides = normalizePresentationSlides(content?.slides)
+    .filter(isVisibleSlide)
+    .map((slide) => {
+      const id = seen.has(slide.id) ? nanoid() : slide.id;
+      seen.add(id);
+      return id === slide.id ? slide : { ...slide, id };
+    });
   return {
     title,
     slides: rewriteImages(slides, userId, shareId),

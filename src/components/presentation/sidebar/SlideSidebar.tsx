@@ -352,14 +352,13 @@ function SlideSidebarBase({
                   />
                 );
                 if (!canEdit) return preview;
-                const ids = targets(slideId);
                 return (
                   <SlideThumbnailMenu
                     key={slideId}
                     index={index}
-                    count={ids.length}
-                    onDuplicate={() => duplicate(ids)}
-                    onDelete={() => setPendingDelete(ids)}
+                    ids={targets(slideId)}
+                    onDuplicate={duplicate}
+                    onDelete={setPendingDelete}
                   >
                     {preview}
                   </SlideThumbnailMenu>
@@ -563,6 +562,7 @@ const MemoPreviewItem = React.memo(
         )}
         index={index} // For showing the slide number
         slideId={slideId}
+        hiddenLabel={slide.hidden ? t("hiddenSlide") : undefined}
         isActive={isActive}
         data-dragging={isDragging || undefined}
         aria-pressed={isSelected}

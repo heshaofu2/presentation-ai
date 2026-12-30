@@ -87,6 +87,11 @@ try {
             ],
           },
           {
+            id: "notes",
+            hidden: true,
+            content: [{ type: "h1", children: [{ text: "private-slide-fixture" }] }],
+          },
+          {
             id: "portrait",
             aspectRatio: { type: "ratio", value: "9:16" },
             content: [{ type: "h1", children: [{ text: "Portrait slide" }] }],
@@ -135,16 +140,45 @@ try {
     200,
   );
 
+  assert.equal(await other.locator('[data-slide-frame="notes"]').count(), 0);
+  const cover = origin + "/api/presentation/share-test/thumbnail";
+  const coverUpload = await owner.request.post(cover, {
+    data: image,
+    headers: { "content-type": "image/png" },
+  });
+  assert.equal(coverUpload.status(), 204);
+  assert.equal((await owner.request.get(cover)).status(), 200);
+  assert.equal((await stranger.request.get(cover)).status(), 404);
+  const invalid = await owner.request.put(origin + "/api" + docPath + "/save", {
+    data: {
+      requestId: crypto.randomUUID(),
+      expected: new Date().toISOString(),
+      patch: { content: { slides: [{ id: "wide", content: [], hidden: "true" }] } },
+    },
+  });
+  assert.equal(invalid.status(), 400);
+
   await edit.goto(origin + docPath);
   await edit
     .locator('[contenteditable="true"] .slate-p')
     .first()
     .waitFor({ timeout: 90000 });
-  await edit.getByRole("button", { name: /^Present(?: Present)?$/ }).click();
+  const present = edit.getByRole("button", { name: /^Present(?: Present)?$/ });
+  const notes = edit.locator('[data-slide-frame="notes"]');
+  const hiddenLabel = "Hidden in presentations and shared links";
+  await notes.getByText(hiddenLabel).waitFor();
+  await edit.locator('[data-slide-thumbnail="notes"]').click();
+  await present.click();
   await awaitFrame(edit, "wide");
   const layout = await activeFrame(edit, "wide")
     .locator("[data-slide-content]")
     .boundingBox();
+  assert.equal(await notes.count(), 0);
+  assert.equal(await edit.getByRole("button", { name: /^Go to slide/ }).count(), 2);
+  await edit.keyboard.press("ArrowRight");
+  await awaitFrame(edit, "portrait");
+  await edit.keyboard.press("ArrowLeft");
+  await awaitFrame(edit, "wide");
   await edit.keyboard.press("Escape");
 
   const openDialog = () =>
@@ -191,7 +225,7 @@ try {
   assert.match(response.headers()["x-robots-tag"], /noindex/);
   assert.doesNotMatch(
     await response.text(),
-    /private-(prompt|search|tool|chunk|outline)-fixture/,
+    /private-(prompt|search|tool|chunk|outline|slide)-fixture/,
   );
   await awaitFrame(page, "wide");
   await page.waitForFunction(
@@ -272,6 +306,60 @@ try {
     .getByText("Original paragraph updated")
     .waitFor();
 
+  async function toggleVisibility(trigger, name) {
+    await trigger.click();
+    const saved = edit.waitForResponse(
+      (res) => res.url().endsWith(docPath + "/save") && res.ok(),
+    );
+    await edit.getByRole("menuitem", { name, exact: true }).click();
+    await saved;
+  }
+  const wideMenu = edit.locator('[data-slide-frame="wide"]')
+    .getByRole("button", { name: "Card menu" });
+  const actions = (number) => edit.getByRole("button", { name: `Card ${number} actions` });
+  await toggleVisibility(wideMenu, "Hide slide");
+  await edit.reload();
+  await edit.locator('[data-slide-frame="wide"]').getByText(hiddenLabel).waitFor();
+  const hiddenResponse = await page.reload();
+  assert.doesNotMatch(await hiddenResponse.text(), /Shared heading|private-slide-fixture/);
+  await awaitFrame(page, "portrait");
+  assert.equal((await visitor.request.get(origin + shareImage)).status(), 404);
+  assert.equal((await owner.request.get(origin + originalImage)).status(), 200);
+
+  await toggleVisibility(actions(3), "Hide slide");
+  assert.equal(await present.isDisabled(), true);
+  await page.reload();
+  await page.getByText("This presentation has no slides.").waitFor();
+  assert.equal(await page.locator("[data-slide-frame]").count(), 0);
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await edit.locator('[data-slide-thumbnail="wide"]').click();
+  await edit.locator('[data-slide-thumbnail="portrait"]').click({ modifiers: [mod] });
+  await toggleVisibility(actions(1), "Show 2 slides");
+  const hiddenFrames = edit.locator("[data-slide-frame]").filter({ hasText: hiddenLabel });
+  assert.deepEqual(
+    await hiddenFrames.evaluateAll((frames) => frames.map((frame) => frame.dataset.slideFrame)),
+    ["notes"],
+  );
+  await edit.keyboard.press(`${mod}+z`);
+  await edit.locator('[data-slide-frame="wide"]').getByText(hiddenLabel).waitFor();
+  assert.equal(await present.isDisabled(), true);
+  const redone = edit.waitForResponse(
+    (res) => res.url().endsWith(docPath + "/save") && res.ok(),
+  );
+  await edit.keyboard.press(`${mod}+Shift+z`);
+  await redone;
+  const restored = await page.reload();
+  assert.doesNotMatch(await restored.text(), /private-slide-fixture/);
+  await awaitFrame(page, "wide");
+  // Streaming can briefly leave an extra copy inside a hidden container.
+  assert.deepEqual(
+    await page.locator("[data-slide-frame]:visible").evaluateAll(
+      (frames) => frames.map((frame) => frame.dataset.slideFrame),
+    ),
+    ["wide", "portrait"],
+  );
+  assert.equal((await visitor.request.get(origin + shareImage)).status(), 200);
+
   async function unavailable(url, asset) {
     await page.goto(url);
     await page.getByText(noAccess, { exact: true }).waitFor();
@@ -333,7 +421,7 @@ try {
     second.split("/").at(-1),
   );
   console.log(
-    "PASS share owner controls, preview parity, phone navigation, latest save, revocation and legacy access",
+    "PASS slide visibility, share owner controls, preview parity, phone navigation, latest save, revocation and legacy access",
   );
 } finally {
   await browser.close();

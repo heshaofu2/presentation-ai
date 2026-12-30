@@ -1,7 +1,8 @@
 "use client";
 
 import { useSortable } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { EyeOff, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import React, { useEffect, useMemo } from "react";
 
 import {
@@ -41,6 +42,7 @@ export function SlideWrapper({
   slideWidth,
   slidesCount = 0,
 }: SlideWrapperProps) {
+  const t = useTranslations("editor");
   const isGenerating = usePresentationState((s) => s.isGeneratingPresentation);
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const isReorderingSlides = usePresentationState((s) => s.isReorderingSlides);
@@ -286,6 +288,15 @@ export function SlideWrapper({
                 : undefined
           }
         >
+          {!isPresenting && !isReadOnly && currentSlide?.hidden && (
+            <span
+              title={t("hiddenSlide")}
+              className="absolute right-0 bottom-full mb-1.5 flex max-w-[45%] items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
+            >
+              <EyeOff className="size-3.5 shrink-0" />
+              <span className="truncate">{t("hiddenSlide")}</span>
+            </span>
+          )}
           <div
             ref={contentRef}
             className={cn(

@@ -13,6 +13,7 @@ import {
 import { HelpMenu } from "@/components/sidebar/help-menu";
 import { Button } from "@/components/ui/button";
 import { usePresentationRecordingState } from "@/states/presentation-recording-state";
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
 import { usePresentationState } from "@/states/presentation-state";
 import { ZoomControl } from "../controls/ZoomControl";
 
@@ -21,6 +22,9 @@ const RIGHT_PANEL_BUTTON_CLASSNAME =
 
 export function RightEditPanel() {
   const t = useTranslations("editor");
+  const hasVisibleSlides = usePresentationState((s) =>
+    s.slides.some(isVisibleSlide),
+  );
   const setActiveRightPanel = usePresentationState(
     (s) => s.setActiveRightPanel,
   );
@@ -88,6 +92,8 @@ export function RightEditPanel() {
             variant="ghost"
             className={RIGHT_PANEL_BUTTON_CLASSNAME}
             aria-label={t("record")}
+            disabled={!hasVisibleSlides}
+            title={!hasVisibleSlides ? t("noVisibleSlides") : undefined}
             data-leaves-editor=""
             onClick={() => {
               // enter present mode and open recording setup

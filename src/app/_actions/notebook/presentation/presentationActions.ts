@@ -2,6 +2,9 @@
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { type PresentationCustomization } from "@/lib/presentation/customization";
+import { isVisibleSlide } from "@/lib/presentation/slide-visibility";
+import { getPresentationSlidesFromContent } from "@/lib/presentation/thumbnail";
+import { type Prisma } from "@/prisma/client";
 import { auth } from "@/server/auth";
 import { createUserPresentation, type NewPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
@@ -184,6 +187,35 @@ export async function restorePresentation(id: string) {
   return result.count === 1;
 }
 
+// Legacy public documents also support read-only viewing and duplication.
+function filterHiddenSlidesForViewer(
+  document: {
+    userId: string;
+    thumbnailUrl: string | null;
+    presentation: { content: Prisma.JsonValue; outline: string[] } | null;
+  },
+  userId: string | undefined,
+) {
+  const presentation = document.presentation;
+  if (!presentation || document.userId === userId) return;
+
+  const content = presentation.content as Prisma.JsonObject;
+  const slides = getPresentationSlidesFromContent(content);
+  const visible = slides.filter(isVisibleSlide);
+  if (visible.length === slides.length) return;
+
+  // The original cover and generation data may also contain hidden content.
+  document.thumbnailUrl = null;
+  Object.assign(presentation, {
+    content: { ...content, slides: visible },
+    outline: [],
+    prompt: null,
+    searchResults: null,
+    toolCalls: null,
+    selectedChunks: null,
+  });
+}
+
 export async function getPresentation(id: string) {
   const session = await auth();
   try {
@@ -204,6 +236,7 @@ export async function getPresentation(id: string) {
       notFound();
     }
 
+    filterHiddenSlidesForViewer(presentation, session?.user.id);
     return {
       success: true,
       presentation,
@@ -244,6 +277,7 @@ export async function getPresentationContent(id: string) {
       };
     }
 
+    filterHiddenSlidesForViewer(presentation, session?.user.id);
     return {
       success: true,
       presentation: presentation.presentation,
@@ -278,6 +312,7 @@ export async function duplicatePresentation(id: string, newTitle?: string) {
       };
     }
 
+    filterHiddenSlidesForViewer(original, session.user.id);
     const duplicated = await db.baseDocument.create({
       data: {
         type: "PRESENTATION",

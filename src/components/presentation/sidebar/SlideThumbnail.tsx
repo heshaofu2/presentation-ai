@@ -1,3 +1,4 @@
+import { EyeOff } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 interface SlideThumbnailProps extends ComponentPropsWithRef<"button"> {
   index?: number;
   slideId?: string;
+  hiddenLabel?: string;
   isActive: boolean;
   children: React.ReactNode;
   widthSize?: "S" | "M" | "L";
@@ -24,6 +26,7 @@ interface SlideThumbnailProps extends ComponentPropsWithRef<"button"> {
 export function SlideThumbnail({
   index,
   slideId,
+  hiddenLabel,
   isActive,
   children,
   widthSize = "M",
@@ -156,13 +159,17 @@ export function SlideThumbnail({
       )}
     >
       {index !== undefined && (
-        <div className="absolute top-1 left-2 z-10 rounded-sm bg-muted px-1 py-0.5 text-xs font-medium text-muted-foreground">
+        <div className="absolute top-1 left-2 z-10 flex items-center gap-1 rounded-sm bg-muted px-1 py-0.5 text-xs font-medium text-muted-foreground">
           {index + 1}
+          {hiddenLabel && <EyeOff className="size-3.5" aria-label={hiddenLabel} />}
         </div>
       )}
       <div
         ref={containerRef}
-        className="pointer-events-none w-full overflow-hidden bg-card"
+        className={cn(
+          "pointer-events-none w-full overflow-hidden bg-card",
+          hiddenLabel && "opacity-50",
+        )}
         style={{
           height: height ?? undefined,
           // aspectRatio: height === undefined ? "16/9" : undefined,

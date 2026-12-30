@@ -13,7 +13,13 @@ export const patchSchema = z
     content: z
       .object({
         slides: z.array(
-          z.object({ id: z.string(), content: z.array(object) }).passthrough(),
+          z
+            .object({
+              id: z.string(),
+              hidden: z.boolean().optional(),
+              content: z.array(object),
+            })
+            .passthrough(),
         ),
         config: object.optional(),
       })
