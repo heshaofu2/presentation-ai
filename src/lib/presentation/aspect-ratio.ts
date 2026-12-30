@@ -9,6 +9,18 @@ export const DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO: NonNullable<
   PlateSlide["aspectRatio"]
 > = { type: "fluid" };
 
+// Older decks may still store "tall". Treat it as fluid without rewriting them.
+export function isFluidPresentation(
+  category: PlateSlide["formatCategory"],
+  aspect: PlateSlide["aspectRatio"],
+) {
+  const type = aspect?.type ?? DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO.type;
+  return (
+    (category ?? "presentation") === "presentation" &&
+    (type === "fluid" || type === "tall")
+  );
+}
+
 export const PRESENTATION_GENERATION_ASPECT_RATIO_OPTIONS = [
   {
     label: "Dynamic",

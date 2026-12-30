@@ -67,7 +67,11 @@ export function PresentationRoot({
         "bg-(--presentation-background)",
         "text-(--presentation-text)",
         "focus-within:ring-opacity-50 focus-within:ring-2 focus-within:ring-primary",
-        getPresentingClasses(isPresenting, initialContent?.formatCategory),
+        getPresentingClasses(
+          isPresenting,
+          initialContent?.formatCategory,
+          initialContent?.aspectRatio,
+        ),
         className,
         getLayoutClasses(initialContent?.layoutType),
       )}

@@ -33,11 +33,6 @@ export const SOCIAL_ASPECT_WIDTHS = {
   default: 640, // Fallback
 } as const;
 
-// Tall format configuration
-export const TALL_FORMAT = {
-  minHeightPx: 1200, // Static pixel value instead of 85vh
-} as const;
-
 /**
  * Get the base width for a slide based on format category, width size, and aspect ratio.
  *
@@ -97,13 +92,6 @@ export function calculateHeightFromRatio(
     return {}; // No height constraint
   }
 
-  if (aspectRatio.type === "tall") {
-    return {
-      minHeightPx: TALL_FORMAT.minHeightPx,
-      minHeightCSS: `${TALL_FORMAT.minHeightPx}px`,
-    };
-  }
-
   if (aspectRatio.type === "ratio" && aspectRatio.value) {
     const parts = aspectRatio.value.split(":");
     const w = Number(parts[0] || 0);
@@ -135,7 +123,6 @@ export const SLIDE_FORMAT_CONFIG = {
   baseWidths: BASE_WIDTHS,
   formatCategoryWidths: FORMAT_CATEGORY_WIDTHS,
   socialAspectWidths: SOCIAL_ASPECT_WIDTHS,
-  tallFormat: TALL_FORMAT,
   getSlideBaseWidth,
   getPresetAspectRatio,
   calculateHeightFromRatio,
