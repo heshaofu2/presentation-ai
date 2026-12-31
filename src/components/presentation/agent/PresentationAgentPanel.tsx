@@ -4,10 +4,8 @@ import { ArrowUp, Loader2, Sparkles, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useEditorRef } from "platejs/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import StaticPresentationEditor from "@/components/notebook/presentation/editor/presentation-editor-static";
-import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -18,115 +16,51 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  CardEditError,
-  applyOperations,
-  commitDraft,
-  prepareTurn,
-} from "@/lib/presentation/card-copilot";
-import {
-  describeCardLayout,
-  getCardText,
-  reflowCard,
-  rewriteCardText,
-} from "@/lib/presentation/card-edit";
-import {
-  cardEditResultSchema,
-  type CardEditRequest,
-} from "@/lib/presentation/card-edit-contract";
-import {
-  turnResult,
-  type ChatMessage,
-} from "@/lib/presentation/copilot-contract";
+import { CardEditError } from "@/lib/presentation/card-copilot";
+import { type ChatMessage } from "@/lib/presentation/copilot-contract";
+import { project, type Draft } from "@/lib/presentation/copilot-draft";
 import { usePresentationState } from "@/states/presentation-state";
 import { SlideThumbnail } from "../sidebar/SlideThumbnail";
 import { readCardSelection } from "./card-selection";
+import { ChangeReview } from "./ChangeReview";
+import { DraftPage } from "./DraftPage";
 
-type Draft = { original: PlateSlide; card: PlateSlide };
+import {
+  acceptSavedVersion,
+  confirmedVersion,
+} from "@/lib/presentation/save-client";
+import { changeRun, runCopilot, type CopilotRun } from "./copilot-runs";
+
 const getState = usePresentationState.getState;
 
-async function requestTurn(
-  request: CardEditRequest,
-  history: ChatMessage[],
-  draft: Draft | null,
-  signal: AbortSignal,
-  t: ReturnType<typeof useTranslations<"editor">>,
-) {
-  const state = getState();
-  const slide = state.slides.find((s) => s.id === request.slideId);
-  if (!slide) throw new Error(t("thisCardIsNoLongerAvailable"));
-  const original = draft?.original ?? structuredClone(slide);
-  const card = draft?.card ?? original;
-  const { operation, prompt } = request;
-  const input =
-    operation === "conversation"
-      ? prepareTurn(
-          state,
-          card,
-          request.selection ?? null,
-          history,
-          prompt,
-          draft?.original,
-        )
-      : {
-          operation,
-          prompt,
-          ...(operation === "rewrite"
-            ? { text: getCardText(card.content) }
-            : { blocks: describeCardLayout(card.content) }),
-        };
-  const response = await fetch("/api/presentation/edit-card", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input, (_, value) =>
-      typeof value === "string" && /^data:(image|video|audio)\//i.test(value)
-        ? "[仅媒体，未读取画面]"
-        : value,
-    ),
-    signal,
-  });
-  const payload = await response.json();
-  if (!response.ok)
-    throw new Error(
-      t(
-        response.status === 413
-          ? "copilotTooLarge"
-          : response.status === 403
-            ? "copilotUnavailable"
-            : "aIEditingFailedTryAgain",
-      ),
-    );
-  let updated: PlateSlide;
-  let message = t("copilotPreviewReady");
-  if (operation === "conversation") {
-    const parsed = turnResult.safeParse(payload);
-    if (!parsed.success) throw new Error(t("aIEditingFailedTryAgain"));
-    const result = parsed.data;
-    if (result.type === "reply") return { message: result.message, draft };
-    updated = applyOperations(card, result.operations);
-    message = result.message;
-  } else {
-    const edit = cardEditResultSchema.parse(payload);
-    updated = {
-      ...card,
-      content:
-        edit.operation === "rewrite"
-          ? rewriteCardText(card.content, edit.text)
-          : reflowCard(card.content, edit.layout),
-    };
-  }
-  if (JSON.stringify(updated) === JSON.stringify(card))
-    return { message: t("aISuggestedNoChanges"), draft };
-  return { message, draft: { original, card: updated } };
-}
-
 export function PresentationAgentPanel() {
+  const id = usePresentationState((s) => s.currentPresentationId);
+  return id ? <AgentSession key={id} presentationId={id} /> : null;
+}
+function AgentSession({ presentationId }: { presentationId: string }) {
   const t = useTranslations("editor");
   const aiEnabled = useSession().data?.user.aiEnabled;
   const request = usePresentationState((s) => s.cardEditRequest);
-  const [presentationId] = useState(() => getState().currentPresentationId);
   const currentId = usePresentationState((s) => s.currentSlideId);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [mode, setMode] = useState(request?.mode ?? "slide");
+  const [focus, setFocus] = useState(request?.slideId ?? currentId);
+  const [ignored, setIgnored] = useState(new Set<string>());
+  const [previewId, setPreviewId] = useState<string>();
+  const [copilotRun, setCopilotRun] = useState<CopilotRun>();
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [loadedSkills, setLoadedSkills] = useState<string[]>([]);
+  const [warning, setWarning] = useState("");
+  const running = useRef<AbortController | null>(null);
+  const selected = useMemo(
+    () => draft?.groups.filter((g) => !ignored.has(g.id)) ?? [],
+    [draft, ignored],
+  );
+  const pending = useMemo(
+    () => (draft ? project(draft.base, selected) : null),
+    [draft, selected],
+  );
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
@@ -136,13 +70,27 @@ export function PresentationAgentPanel() {
   const scroll = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const ending = useRef(false);
-  const target = draft?.card.id ?? request?.slideId ?? currentId;
+  // Only the excluded IDs are tab-local. Draft content lives on the server.
+  useEffect(() => {
+    if (!draft || !copilotRun || copilotRun.mode !== "deck") return;
+    try {
+      const key = "copilot:excluded:" + copilotRun.id;
+      if (ignored.size)
+        sessionStorage.setItem(key, JSON.stringify([...ignored]));
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* A disabled storage area must not block manual review. */
+    }
+  }, [draft, copilotRun, ignored]);
+  const target = draft ? focus : (request?.slideId ?? currentId ?? focus);
   const page = usePresentationState(
     (s) => s.slides.findIndex((slide) => slide.id === target) + 1,
   );
   const count = usePresentationState((s) => s.slides.length);
-  const editor = useEditorRef(target ?? undefined);
-  const busy = !!request && !!aiEnabled;
+  const editor = useEditorRef(
+    (mode === "deck" ? currentId : target) ?? undefined,
+  );
+  const busy = !!(request?.prompt || request?.resume) && !!aiEnabled;
   const lastTarget = useRef(target);
   const selection = useRef(request?.selection);
   const [scope, setScope] = useState(request?.selection);
@@ -163,12 +111,29 @@ export function PresentationAgentPanel() {
       presentationId !== getState().currentPresentationId
     )
       return;
-    if (draft && request.slideId !== draft.card.id) {
+    if (
+      draft &&
+      ((mode === "slide" && request.slideId !== focus) ||
+        (request.mode ?? "slide") !== mode)
+    ) {
       getState().setCardEditRequest(null);
       setConfirm(true);
       return;
     }
+    setMode(request.mode ?? "slide");
+    setFocus(request.slideId);
+    if (!draft) setPreviewId(undefined);
+    if (!request.prompt && !request.resume) {
+      selection.current = null;
+      setScope(null);
+      getState().setCardEditRequest(null);
+      return;
+    }
     const controller = new AbortController();
+    running.current = controller;
+    setProgress("");
+    setLoadedSkills([]);
+    setWarning("");
     const { signal } = controller;
     const active = () =>
       !signal.aborted &&
@@ -178,22 +143,78 @@ export function PresentationAgentPanel() {
     setError("");
     selection.current = request.selection;
     setScope(request.selection);
-    const requestPage =
-      getState().slides.findIndex((s) => s.id === request.slideId) + 1;
     // A mount can be cancelled before the first effect finishes (Strict Mode).
     void Promise.resolve()
       .then(async () => {
         if (!active()) return;
-        const result = await requestTurn(request, history, draft, signal, t);
+        const run = await runCopilot(
+          presentationId,
+          request,
+          history,
+          draft ? copilotRun : undefined,
+          selected,
+          signal,
+          (p) => {
+            if (!active()) return;
+            setLoadedSkills(p?.skills ?? []);
+            setProgress(p?.tool ?? "");
+          },
+        );
         if (!active()) return;
-        getState().setCardEditRequest(null);
+        if (run.status === "failed") {
+          setError(t("piFailed"));
+          setInput(run.prompt);
+          getState().setCardEditRequest(null);
+          void changeRun(run.id, "discard").catch(() => undefined);
+          return;
+        }
+        if (copilotRun?.status === "answered")
+          void changeRun(copilotRun.id, "discard").catch(() => undefined);
+        setCopilotRun(run);
         setHistory([
-          ...history,
-          { role: "user", content: request.prompt, page: requestPage },
-          { role: "assistant", content: result.message, page: requestPage },
+          ...run.history,
+          { role: "user", content: run.prompt, page: run.page },
+          {
+            role: "assistant",
+            content: run.answer || t("copilotPreviewReady"),
+            page: run.page,
+          },
         ]);
-        setDraft(result.draft);
-        setShowOriginal(false);
+        selection.current = run.selection;
+        setScope(run.selection);
+        if (run.groups.length) {
+          const { base, groups } = run;
+          project(base, groups);
+          setDraft({ base, groups });
+          let excluded: string[] = [];
+          if (run.mode === "deck" && request.resume) {
+            try {
+              const ids: unknown = JSON.parse(
+                sessionStorage.getItem("copilot:excluded:" + run.id) ?? "[]",
+              );
+              if (Array.isArray(ids))
+                excluded = groups
+                  .map((g) => g.id)
+                  .filter((id) => ids.includes(id));
+            } catch {
+              /* Storage is optional. */
+            }
+          }
+          setIgnored(new Set(excluded));
+          setShowOriginal(false);
+          const latest = groups.at(-1)?.changes.at(-1);
+          setPreviewId(
+            latest?.op === "insert"
+              ? latest.page.id
+              : latest && latest.op !== "theme"
+                ? latest.id
+                : run.slideId,
+          );
+        } else {
+          setDraft(null);
+          setIgnored(new Set());
+        }
+        getState().setCardEditRequest(null);
       })
       .catch((reason: unknown) => {
         if (!active()) return;
@@ -201,73 +222,90 @@ export function PresentationAgentPanel() {
         setError(
           reason instanceof CardEditError
             ? t(reason.key)
-            : reason instanceof Error
-              ? reason.message
+            : reason instanceof Error && reason.message === "copilotBusy"
+              ? t("piBusy")
               : t("aIEditingFailedTryAgain"),
         );
         setInput(request.prompt);
       });
-    return () => controller.abort();
-  }, [request, aiEnabled, presentationId, draft, history]);
+    return () => {
+      controller.abort();
+      if (
+        getState().activeRightPanel !== "agent" &&
+        getState().cardEditRequest?.id === request.id
+      )
+        getState().setCardEditRequest(null);
+    };
+  }, [request, aiEnabled, presentationId]);
 
   useEffect(() => {
     if (!busy) composer.current?.focus();
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [busy]);
 
-  useEffect(() => {
-    if (!draft) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = true;
-    };
-    const intercept = (event: MouseEvent) => {
-      if (
-        event.target instanceof Element &&
-        event.target.closest(
-          'a[href]:not([target="_blank"]), [data-leaves-editor]',
-        ) &&
-        !event.metaKey &&
-        !event.ctrlKey
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-        setConfirm(true);
-      }
-    };
-    window.addEventListener("beforeunload", warn);
-    document.addEventListener("click", intercept, true);
-    const unsubscribe = usePresentationState.subscribe((state, prev) => {
-      if (ending.current || state.currentPresentationId !== presentationId)
-        return;
-      if (
-        prev.activeRightPanel === "agent" &&
-        state.activeRightPanel !== "agent"
-      ) {
-        state.setActiveRightPanel("agent");
-        setConfirm(true);
-      }
-    });
-    return () => {
-      unsubscribe();
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("click", intercept, true);
-    };
-  }, [draft, presentationId]);
-
   function finish() {
     ending.current = true;
     getState().setCardEditRequest(null);
     getState().setActiveRightPanel(null);
   }
-  function apply() {
-    if (!draft || busy || ending.current) return;
+  async function discard() {
+    if (saving) return;
+    try {
+      if (copilotRun) {
+        setSaving(true);
+        await changeRun(copilotRun.id, "discard");
+      }
+      finish();
+    } catch {
+      setError(t("copilotApplyFailed"));
+    } finally {
+      setSaving(false);
+      setConfirm(false);
+    }
+  }
+  async function apply() {
+    if (!draft || busy || saving || ending.current) return;
     setConfirm(false);
     try {
       const state = getState();
       if (!aiEnabled || state.currentPresentationId !== presentationId)
         throw new Error(t("copilotUnavailable"));
-      state.setSlides(commitDraft(state.slides, draft.original, draft.card));
+      if (
+        !selected.length ||
+        state.isReadOnly ||
+        state.isGeneratingPresentation
+      )
+        throw new Error("Unavailable");
+      if (!copilotRun || !pending) return;
+      setSaving(true);
+      const version = await confirmedVersion(presentationId);
+      if (!version) throw new CardEditError("copilotStale");
+      const saved = await changeRun(
+        copilotRun.id,
+        "apply",
+        mode === "deck"
+          ? {
+              baseVersion: version,
+              groupIds: selected.map((g) => g.id),
+            }
+          : undefined,
+      );
+      const latest = getState();
+      if (latest.currentPresentationId !== presentationId) return;
+      if (!acceptSavedVersion(presentationId, version, saved.version))
+        throw new CardEditError("copilotStale");
+      const result = saved.deck ?? pending;
+      latest.applyDeck(
+        {
+          slides: result.slides,
+          theme: saved.deck ? result.theme : latest.theme,
+          customThemeData: saved.deck
+            ? result.customThemeData
+            : latest.customThemeData,
+          currentSlideId: latest.currentSlideId,
+        },
+        "saved",
+      );
       finish();
     } catch (reason) {
       setError(
@@ -275,24 +313,53 @@ export function PresentationAgentPanel() {
           ? t(reason.key)
           : t("copilotApplyFailed"),
       );
+    } finally {
+      setSaving(false);
     }
   }
   function send() {
     if (!input.trim() || busy || !target) return;
-    if (draft && currentId && currentId !== target) {
+    if (mode === "slide" && draft && currentId && currentId !== target) {
       setConfirm(true);
       return;
     }
     getState().setCardEditRequest({
       id: crypto.randomUUID(),
-      slideId: target,
+      mode,
+      slideId:
+        mode === "deck" && pending
+          ? (
+              pending.slides.find((s) => s.id === (previewId ?? target)) ??
+              pending.slides[0]!
+            ).id
+          : target,
       operation: "conversation",
       prompt: input.trim(),
-      selection: selection.current,
+      selection: mode === "slide" ? selection.current : null,
     });
     setInput("");
   }
-  const preview = draft && (showOriginal ? draft.original : draft.card);
+  const oldPage = draft?.base.slides.find(
+    (s) => s.id === (previewId ?? target),
+  );
+  const newPage = pending?.slides.find((s) => s.id === (previewId ?? target));
+  const original = !!oldPage && (showOriginal || !newPage);
+  const preview = (original ? oldPage : newPage) ?? pending?.slides[0];
+  const previewDeck = original ? draft?.base : pending;
+  const previewNumber =
+    previewDeck && preview ? previewDeck.slides.indexOf(preview) + 1 : page;
+  const deckMode = mode === "deck";
+  const exitText = deckMode ? t("agentExit") : t("copilotExit", { page });
+  const activity = progress.startsWith("read")
+    ? t("agentRead")
+    : progress === "get_component_docs"
+      ? t("agentDocs")
+      : progress
+        ? t("agentEdit")
+        : t("copilotWorking");
+  const applyLabel = deckMode
+    ? t("piApplySelected", { count: selected.length })
+    : t("copilotApply");
   return (
     <section
       data-card-copilot=""
@@ -303,21 +370,28 @@ export function PresentationAgentPanel() {
         <Sparkles className="size-4 text-primary" />
         <h2 className="font-semibold">Copilot</h2>
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {page ? t("copilotPage", { page, count }) : t("copilotNoCard")}
-          {first
-            ? " · " +
-              (scope?.cells && scope.cells.length > 1
-                ? t("copilotRange", { count: scope.cells.length })
-                : t("copilotCell", { row: first[0] + 1, col: first[1] + 1 }))
-            : scope?.ancestors?.length
-              ? ` · ${scope.ancestors.at(-1)}`
-              : ""}
+          {deckMode
+            ? t("agentDeck", { count })
+            : page
+              ? t("copilotPage", { page, count })
+              : t("copilotNoCard")}
+          {!deckMode &&
+            (first
+              ? " · " +
+                (scope?.cells && scope.cells.length > 1
+                  ? t("copilotRange", { count: scope.cells.length })
+                  : t("copilotCell", { row: first[0] + 1, col: first[1] + 1 }))
+              : scope?.ancestors?.length
+                ? ` · ${scope.ancestors.at(-1)}`
+                : "")}
         </span>
         <Button
           variant="ghost"
           size="icon"
           aria-label={t("closeCardAIEditor")}
-          onClick={() => (draft ? setConfirm(true) : finish())}
+          onClick={() =>
+            busy ? finish() : draft ? setConfirm(true) : void discard()
+          }
         >
           <X className="size-4" />
         </Button>
@@ -342,55 +416,99 @@ export function PresentationAgentPanel() {
         {busy && (
           <>
             <div className="ml-auto w-fit max-w-[90%] wrap-anywhere rounded-xl bg-muted px-3 py-2">
-              {request.prompt}
+              {request.resume ? t("piLoading") : request.prompt}
             </div>
             <p
               role="status"
               className="flex items-center gap-2 text-muted-foreground"
             >
               <Loader2 className="size-4 animate-spin" />
-              {t("copilotWorking")}
+              {activity}
+              <button
+                type="button"
+                className="ml-auto underline"
+                onClick={() => {
+                  void changeRun(request.id, "cancel").catch(() =>
+                    setError(t("copilotApplyFailed")),
+                  );
+                  running.current?.abort();
+                  getState().setCardEditRequest(null);
+                  setInput(request.prompt);
+                  setWarning(t("agentStopped"));
+                }}
+              >
+                {t("agentStop")}
+              </button>
             </p>
           </>
+        )}
+        {deckMode && !busy && !history.length && !draft && (
+          <p className="text-muted-foreground">{t("agentIntro")}</p>
         )}
         {aiEnabled === false && (
           <p>{t("aIEditingIsUnavailableForThisAccount")}</p>
         )}
       </div>
-      {draft && preview && (
-        <div className="max-h-[48%] overflow-y-auto border-t px-4 py-3">
-          <div className="mb-2 flex items-center justify-between">
-            <strong>
-              {showOriginal ? t("copilotOriginal") : t("copilotPreview")}
-            </strong>
-            <button
-              type="button"
-              className="text-xs text-muted-foreground hover:underline"
-              onClick={() => setShowOriginal(!showOriginal)}
-            >
-              {showOriginal ? t("copilotBack") : t("copilotCompare")}
-            </button>
-          </div>
-          <SlideThumbnail
-            className="block w-full text-left"
-            aria-label={t("copilotZoom")}
-            isActive={false}
-            widthSize={preview.width}
-            formatCategory={preview.formatCategory}
-            aspectRatio={preview.aspectRatio}
-            onClick={() => setExpanded(true)}
-          >
-            <StaticPresentationEditor
-              initialContent={preview}
-              id={`preview-${preview.id}`}
-              className="min-h-75"
+      {loadedSkills.length > 0 && (
+        <p className="px-4 py-1 text-xs text-muted-foreground">
+          {t("agentSkills", { names: loadedSkills.join(", ") })}
+        </p>
+      )}
+      {warning && (
+        <p role="status" className="px-4 py-1 text-xs text-muted-foreground">
+          {warning}
+        </p>
+      )}
+      {draft && pending && (
+        <div className="max-h-[58%] overflow-y-auto border-t px-4 py-3">
+          {deckMode && (
+            <ChangeReview
+              draft={draft}
+              pending={pending}
+              ignored={ignored}
+              setIgnored={setIgnored}
+              busy={busy}
+              previewId={original ? undefined : preview?.id}
+              onPreview={(id) => {
+                setPreviewId(id);
+                setShowOriginal(false);
+              }}
             />
-          </SlideThumbnail>
-          <div className="mt-3 flex gap-2">
-            <Button disabled={busy} onClick={apply}>
-              {t("copilotApply")}
+          )}
+          {preview && previewDeck && (
+            <>
+              <div className="mb-2 flex items-center justify-between">
+                <strong>
+                  {original ? t("copilotOriginal") : t("copilotPreview")}
+                </strong>
+                {oldPage && newPage && (
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground hover:underline"
+                    onClick={() => setShowOriginal(!showOriginal)}
+                  >
+                    {showOriginal ? t("copilotBack") : t("copilotCompare")}
+                  </button>
+                )}
+              </div>
+              <SlideThumbnail
+                className="block w-full text-left"
+                aria-label={t("copilotZoom")}
+                isActive={false}
+                widthSize={preview.width}
+                formatCategory={preview.formatCategory}
+                aspectRatio={preview.aspectRatio}
+                onClick={() => setExpanded(true)}
+              >
+                <DraftPage deck={previewDeck} page={preview} prefix="preview" />
+              </SlideThumbnail>
+            </>
+          )}
+          <div className="sticky bottom-0 mt-3 flex gap-2 bg-background py-1">
+            <Button disabled={busy || !selected.length} onClick={apply}>
+              {applyLabel}
             </Button>
-            <Button variant="outline" onClick={finish}>
+            <Button disabled={busy} variant="outline" onClick={discard}>
               {t("copilotDiscard")}
             </Button>
           </div>
@@ -408,6 +526,7 @@ export function PresentationAgentPanel() {
         <div className="m-3 flex items-end gap-2 rounded-xl border p-2 focus-within:border-primary">
           <textarea
             ref={composer}
+            disabled={busy}
             aria-label={t("copilotAsk")}
             rows={2}
             maxLength={4000}
@@ -416,7 +535,7 @@ export function PresentationAgentPanel() {
             placeholder={draft ? t("copilotAdjust") : t("copilotAskOrEdit")}
             onChange={(event) => setInput(event.target.value)}
             onPointerDown={() => {
-              if (currentId === target) {
+              if (!deckMode && currentId === target) {
                 const next = readCardSelection(editor);
                 if (next) {
                   selection.current = next;
@@ -438,7 +557,7 @@ export function PresentationAgentPanel() {
           <Button
             size="icon"
             aria-label={t("copilotSend")}
-            disabled={!input.trim() || busy || !page}
+            disabled={!input.trim() || busy || (!deckMode && !page)}
             onClick={send}
           >
             <ArrowUp className="size-4" />
@@ -448,44 +567,52 @@ export function PresentationAgentPanel() {
       <AlertDialog
         open={confirm}
         onOpenChange={(open) => {
-          if (!open && draft) getState().setCurrentSlideId(draft.card.id);
+          if (!open && draft && focus && !deckMode)
+            getState().setCurrentSlideId(focus);
           setConfirm(open);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("copilotPending")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("copilotExit", { page })}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{exitText}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("copilotContinue")}</AlertDialogCancel>
-            <Button variant="outline" onClick={finish}>
+            {copilotRun && (
+              <Button variant="outline" onClick={finish}>
+                {t("piKeep")}
+              </Button>
+            )}
+            <Button disabled={busy} variant="outline" onClick={discard}>
               {t("copilotDiscard")}
             </Button>
-            <Button disabled={busy} onClick={apply}>
-              {t("copilotApply")}
+            <Button disabled={busy || !selected.length} onClick={apply}>
+              {applyLabel}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {preview && (
+      <AlertDialog open={saving}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("piApplying")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            <Loader2 className="animate-spin" />
+          </AlertDialogDescription>
+        </AlertDialogContent>
+      </AlertDialog>
+      {preview && previewDeck && (
         <AlertDialog open={expanded} onOpenChange={setExpanded}>
           <AlertDialogContent className="max-h-[90vh] overflow-auto sm:max-w-5xl">
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {showOriginal ? t("copilotOriginal") : t("copilotPreview")}
+                {original ? t("copilotOriginal") : t("copilotPreview")}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {t("copilotReadOnly", { page })}
+                {t("copilotReadOnly", { page: previewNumber })}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <StaticPresentationEditor
-              initialContent={preview}
-              id={`expanded-${preview.id}`}
-              className="min-h-75 border"
-            />
+            <DraftPage deck={previewDeck} page={preview} prefix="expanded" />
             <AlertDialogCancel>{t("copilotReturn")}</AlertDialogCancel>
           </AlertDialogContent>
         </AlertDialog>

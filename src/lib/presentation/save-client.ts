@@ -251,6 +251,22 @@ export function reloadLatest(id: string) {
   location.reload();
 }
 
+// Hand the worker a confirmed base, without creating an empty revision.
+export async function confirmedVersion(id: string) {
+  const s = sessions.get(id);
+  if (!s || s.blocked) return;
+  if (s.running || s.journal.flight || s.journal.next) await flush(s);
+  if (!s.blocked && !s.journal.flight && !s.journal.next) return s.journal.version;
+}
+
+export function acceptSavedVersion(id: string, expected: string, version: string) {
+  const s = sessions.get(id);
+  if (!s || s.blocked || s.running || s.journal.flight || s.journal.next || s.journal.version !== expected) return false;
+  s.journal.version = version;
+  status(s, "saved");
+  return true;
+}
+
 export function retrySave(id: string) {
   const s = sessions.get(id);
   if (s) return flush(s);

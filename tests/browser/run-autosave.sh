@@ -6,8 +6,12 @@ fixture=$(mktemp -d)
 export AUTOSAVE_TEST_DB="presentation-save-test-${fixture##*.}"
 store="$AUTOSAVE_TEST_DB-store"
 server_pid=
+model_pid=
+worker_pid=
 cleanup() {
+  if [[ -n "$worker_pid" ]]; then kill "$worker_pid" 2>/dev/null || true; fi
   if [[ -n "$server_pid" ]]; then kill "$server_pid" 2>/dev/null || true; fi
+  if [[ -n "$model_pid" ]]; then kill "$model_pid" 2>/dev/null || true; fi
   docker rm -f "$store" "$AUTOSAVE_TEST_DB" >/dev/null 2>&1 || true
   find "$fixture" -depth -delete
 }
@@ -79,6 +83,22 @@ SELECT 'test-follow', jsonb_build_object('slides', jsonb_agg(jsonb_build_object(
   ))) ORDER BY n)), '{}' FROM generate_series(1,26) n;
 SQL
 echo local-only-test-password | node scripts/set-password.js test@example.test
+# Exercise Pi tools, PostgreSQL recovery and selective application with a local model fixture.
+node tests/browser/copilot-model.mjs > "$fixture/model-port" &
+model_pid=$!
+for i in $(seq 1 30); do [[ -s "$fixture/model-port" ]] && break; sleep 0.1; done
+model_port=$(cat "$fixture/model-port")
+[[ "$model_port" =~ ^[0-9]+$ ]]
+export OPENAI_BASE_URL="http://127.0.0.1:$model_port/v1" OPENAI_API_KEY=local-only-test ARK_DEEPSEEK_MODEL=""
+mkdir "$fixture/slides-author"
+printf '%s\n' '---' 'name: slides-author' 'description: Example skill' '---' 'fixture instructions' > "$fixture/slides-author/SKILL.md"
+node scripts/copilot/build.mjs
+psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
+COPILOT_SKILL_PATHS="$fixture/slides-author" node build/copilot.mjs --check
+node tests/browser/copilot-recovery.mjs
+psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=false WHERE id='test-owner'"
+COPILOT_SKILL_PATHS="$fixture/slides-author" node build/copilot.mjs > "$fixture/worker.log" 2>&1 &
+worker_pid=$!
 # Exercise the compiled app when a local production build is available.
 if [[ -f .next/BUILD_ID ]]; then
   LOCAL_PRODUCTION=1 node_modules/.bin/next start --hostname 127.0.0.1 --port "$port" >"$fixture/server.log" 2>&1 &
@@ -90,7 +110,8 @@ for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/nul
 PORT="$port" node scripts/release-smoke.mjs || { tail -30 "$fixture/server.log"; exit 1; }
 node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
-node tests/browser/card-copilot.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+node tests/browser/copilot-deck.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+node tests/browser/card-copilot.mjs || { tail -30 "$fixture/worker.log"; tail -60 "$fixture/server.log"; exit 1; }
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=false WHERE id='test-owner'"
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 revision=$(psql_test -Atc "SELECT \"requestId\" FROM \"PresentationRevision\" WHERE \"documentId\"='test-2' ORDER BY \"committedAt\" LIMIT 1")

@@ -54,7 +54,11 @@ check_http() {
 }
 
 start_live() {
-  "${compose[@]}" up --detach --no-deps --no-build --pull never --wait --wait-timeout 30 app
+  local services=(app)
+  if grep -q '^  worker:' "$override" 2>/dev/null; then
+    services+=(worker)
+  fi
+  "${compose[@]}" up --detach --no-deps --no-build --pull never --wait --wait-timeout 30 "${services[@]}"
 }
 
 check_live() {
@@ -77,6 +81,10 @@ cleanup() {
   fi
   if (( rollout_started )); then
     echo 'Release failed. Restoring the previous application.' >&2
+    # The previous override may have no worker service at all.
+    if ! grep -q '^  worker:' "$work/restore.yaml" 2>/dev/null && grep -q '^  worker:' "$override"; then
+      "${compose[@]}" stop worker || result=1
+    fi
     if [[ -f "$work/restore.yaml" ]]; then
       mv "$work/restore.yaml" "$override"
     else
@@ -142,7 +150,37 @@ services:
     pull_policy: never
     working_dir: /app
     volumes: !reset []
+  worker:
+    image: $image
+    pull_policy: never
+    working_dir: /app
+    init: true
+    command: ["node", "build/copilot.mjs"]
+    restart: unless-stopped
+    environment:
 EOF
+# The host has its own Compose file. Pass only the worker's runtime settings.
+cat >> "$work/release.yaml" <<'ENV'
+      NODE_ENV: production
+      DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL}"
+      ARK_DEEPSEEK_MODEL: "${ARK_DEEPSEEK_MODEL:-}"
+      ARK_API_KEY: "${ARK_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-}"
+      S3_BUCKET: "${S3_BUCKET:-}"
+      S3_REGION: "${S3_REGION:-}"
+      S3_FORCE_PATH_STYLE: "${S3_FORCE_PATH_STYLE:-}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
+ENV
+if [[ -d copilot-skills/slides-author ]]; then
+  cat >> "$work/release.yaml" <<'SKILL'
+      COPILOT_SKILL_PATHS: /run/copilot-skills/slides-author
+    volumes:
+      - ./copilot-skills/slides-author:/run/copilot-skills/slides-author:ro
+SKILL
+fi
 trial=( "${base[@]}" -f "$work/release.yaml" )
 "${trial[@]}" config --quiet
 
@@ -158,6 +196,8 @@ elif [[ "$plan" != safe ]]; then
   exit 1
 fi
 release_db migrate "$plan"
+# Check the candidate without claiming any queued production work.
+"${trial[@]}" run --rm --no-deps -T worker node build/copilot.mjs --check
 
 # Exercise the new image with the existing database before changing Caddy's upstream.
 if docker container inspect "$candidate" >/dev/null 2>&1; then
@@ -192,6 +232,7 @@ rollout_started=1
 mv "$work/release.yaml" "$override"
 start_live
 check_live
+"${compose[@]}" exec -T worker node build/copilot.mjs --check
 "${compose[@]}" exec -T app node /app/scripts/release-smoke.mjs
 rollout_started=0
 

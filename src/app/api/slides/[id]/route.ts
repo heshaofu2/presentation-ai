@@ -1,3 +1,4 @@
+import { componentDocs } from "@/components/notebook/presentation/editor/component-dsl";
 import { SlideInputError } from "@/lib/presentation/import-dsl";
 import {
   describeSlide,
@@ -85,7 +86,7 @@ export async function GET(request: Request, { params }: Context) {
     };
     const slideId = new URL(request.url).searchParams.get("slide");
     if (slideId === null)
-      return json({ ...info, slides: slides.map(slideSummary) });
+      return json({ ...info, slides: slides.map(slideSummary), dsl: componentDocs() });
     const index = slides.findIndex((s) => s.id === slideId);
     const slide = slides[index];
     if (!slide)

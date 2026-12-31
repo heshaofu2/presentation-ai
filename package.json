@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build --turbo",
+    "build": "node scripts/copilot/build.mjs && next build --turbo",
+    "build:worker": "node scripts/copilot/build.mjs",
+    "copilot:worker": "node build/copilot.mjs",
     "db:push": "prisma generate && prisma db push",
     "db:set-password": "node scripts/set-password.js",
     "db:studio": "prisma studio",
@@ -46,7 +48,6 @@
     "@hookform/resolvers": "^3.10.0",
     "@langchain/core": "1.1.42",
     "@langchain/langgraph": "^1.2.3",
-    "@langchain/langgraph-checkpoint-postgres": "^1.0.1",
     "@langchain/openai": "1.4.5",
     "@langchain/pinecone": "1.0.1",
     "@pinecone-database/pinecone": "5.0.2",
@@ -194,11 +195,14 @@
     "uploadthing": "^7.7.2",
     "use-file-picker": "^2.1.2",
     "vaul": "^1.1.2",
+    "yaml": "^2.9.1",
     "zod": "^3.25.76",
     "zustand": "^4.5.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.5",
+    "@earendil-works/pi-agent-core": "1.12.0",
+    "@earendil-works/pi-ai": "1.12.0",
     "@tailwindcss/container-queries": "^0.1.1",
     "@tailwindcss/postcss": "^4.2.2",
     "@tailwindcss/typography": "^0.5.16",
@@ -208,6 +212,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/webpack": "^5.28.5",
+    "esbuild": "^0.27.7",
     "jiti": "2.6.1",
     "playwright-core": "1.65.2",
     "postcss": "^8.5.3",
@@ -221,7 +226,8 @@
     "tailwindcss-animate": "^1.0.7",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2",
-    "webpack": "^5.97.1"
+    "webpack": "^5.97.1",
+    "zod-to-json-schema": "3.25.1"
   },
   "packageManager": "pnpm@11.1.3"
 }

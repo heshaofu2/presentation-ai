@@ -4,7 +4,7 @@ import { create } from "zustand";
 
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { type ThemeProperties, type Themes } from "@/lib/presentation/themes";
-import { usePresentationState } from "./presentation-state";
+import { type DeckSnapshot, usePresentationState } from "./presentation-state";
 
 // Maximum number of history entries to keep
 const MAX_HISTORY_SIZE = 50;
@@ -31,6 +31,7 @@ export interface HistoryEntry {
 
   // For 'full' change (fallback for reordering or bulk updates)
   slides?: PlateSlide[];
+  currentSlideId?: string | null;
 }
 
 /**
@@ -56,6 +57,7 @@ interface PresentationHistoryState {
     changedSlideId?: string,
     changeType?: "slide" | "theme" | "full",
     previousSlides?: PlateSlide[],
+    previousDeck?: DeckSnapshot,
   ) => void;
   undo: () => void;
   redo: () => void;
@@ -87,6 +89,7 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       changedSlideId?: string,
       changeType: "slide" | "theme" | "full" = "full",
       previousSlides?: PlateSlide[],
+      previousDeck?: DeckSnapshot,
     ) => {
       const state = get();
 
@@ -169,6 +172,8 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
       else {
         if (
           state.history.present?.slides &&
+          state.history.present.theme === theme &&
+          JSON.stringify(state.history.present.customThemeData) === JSON.stringify(customThemeData) &&
           JSON.stringify(slides) ===
             JSON.stringify(state.history.present.slides)
         ) {
@@ -178,6 +183,7 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         newEntry = {
           timestamp: now,
           changeType: "full",
+          currentSlideId: usePresentationState.getState().currentSlideId,
           slides: JSON.parse(JSON.stringify(slides)),
           theme,
           customThemeData,
@@ -213,8 +219,9 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
 
       // Undoing a bulk change must restore all affected slides, even when
       // the preceding history entry only recorded an edit to one slide.
-      const previous =
-        previousSlides && !state.history.present.slides
+      const previous = previousDeck
+        ? { ...state.history.present, ...structuredClone(previousDeck), changeType: "full" as const }
+        : previousSlides && !state.history.present.slides
           ? {
               ...state.history.present,
               changeType: "full" as const,
@@ -262,11 +269,17 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         lastPushedSlideId: null,
       });
 
-      const { slides, updateSlide, setSlides, setTheme } =
+      const { slides, updateSlide, applyDeck, setTheme, currentSlideId, theme } =
         usePresentationState.getState();
 
       if (previous.changeType === "full" && previous.slides) {
-        setSlides(previous.slides, "history");
+        applyDeck({
+          slides: previous.slides,
+          theme: previous.theme ?? theme,
+          customThemeData: previous.customThemeData ?? null,
+          currentSlideId: previous.currentSlideId ?? currentSlideId,
+        }, "history");
+        return;
       } else if (
         previous.changeType === "slide" &&
         previous.slide &&
@@ -312,11 +325,17 @@ export const usePresentationHistoryState = create<PresentationHistoryState>(
         lastPushedSlideId: null,
       });
 
-      const { slides, updateSlide, setSlides, setTheme } =
+      const { slides, updateSlide, applyDeck, setTheme, currentSlideId, theme } =
         usePresentationState.getState();
 
       if (next.changeType === "full" && next.slides) {
-        setSlides(next.slides, "history");
+        applyDeck({
+          slides: next.slides,
+          theme: next.theme ?? theme,
+          customThemeData: next.customThemeData ?? null,
+          currentSlideId: next.currentSlideId ?? currentSlideId,
+        }, "history");
+        return;
       } else if (next.changeType === "slide" && next.slide && next.slideId) {
         const slideExists = slides.some((s) => s.id === next.slideId);
         if (slideExists) {

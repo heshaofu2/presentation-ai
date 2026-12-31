@@ -6,9 +6,9 @@ import { type PlateSlide } from "@/components/notebook/presentation/utils/parser
 import { usePresentationTheme } from "@/components/presentation/providers/PresentationThemeProvider";
 import {
   applyPageBackgroundToConfig,
-  buildPresentationCustomization,
   getPresentationCustomization,
   getPresentationThemeCustomization,
+  getPresentationThemeDataByTheme,
 } from "@/lib/presentation/customization";
 import { loadCustomFonts } from "@/lib/presentation/loadCustomFont";
 import { getPresentationThumbnailUrl } from "@/lib/presentation/thumbnail";
@@ -20,11 +20,11 @@ import {
 import { usePresentationHistoryState } from "@/states/presentation-history-state";
 import { usePresentationState } from "@/states/presentation-state";
 import { useQuery } from "@tanstack/react-query";
-import debounce from "lodash.debounce";
 import { nanoid } from "nanoid";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
+import { saveCurrentSlides } from "./useDebouncedSave";
 
 export function usePresentationData(id: string, forcedReadOnly = false) {
   const t = useTranslations("editor");
@@ -66,37 +66,18 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
   const dbThemeRef = useRef<string | null>(null);
   const canPersistThumbnailRef = useRef(false);
 
-  // Create a debounced function to update the theme in the database
-  const debouncedThemeUpdate = useCallback(
-    debounce((presentationId: string, newTheme: string) => {
-      const state = usePresentationState.getState();
-      updatePresentation({
-        id: presentationId,
-        theme: newTheme,
-        customization: buildPresentationCustomization({
-          customThemeData: state.customThemeData,
-          pageStyle: state.pageStyle,
-          presentationStyle: state.presentationStyle,
-          generationAspectRatio: state.generationAspectRatio,
-          textContent: state.textContent,
-          tone: state.tone,
-          audience: state.audience,
-          scenario: state.scenario,
-          pageBackground: state.pageBackground,
-        }),
-      })
-        .then((result) => {
-          if (result.success) {
-            // Theme updated in database
-          } else {
-            console.error("Failed to update theme:", result.message);
-          }
-        })
-        .catch((error) => {
-          console.error("Error updating theme:", error);
-        });
-    }, 600),
-    [],
+  // A single deck update already queues the full theme and content together.
+  useLayoutEffect(
+    () => usePresentationState.subscribe((next, prev) => {
+      if (
+        next.currentPresentationId === id &&
+        next.slides !== prev.slides &&
+        next.theme !== prev.theme
+      ) {
+        dbThemeRef.current = next.theme;
+      }
+    }),
+    [id],
   );
   const router = useRouter();
 
@@ -136,6 +117,7 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
       const customization = getPresentationCustomization(
         presentationData.presentation?.customization,
       );
+      usePresentationState.getState().setThemeDataByTheme(getPresentationThemeDataByTheme(customization));
       const customizationThemeId = presentationData.presentation?.theme ?? null;
       // Record the theme as it exists in the DB so initial hydration doesn't trigger a save
       dbThemeRef.current = customizationThemeId;
@@ -313,8 +295,8 @@ export function usePresentationData(id: string, forcedReadOnly = false) {
 
     // Persist the new theme and update our DB baseline to prevent repeat writes
     dbThemeRef.current = theme as string;
-    debouncedThemeUpdate(id, theme as string);
-  }, [theme, id, debouncedThemeUpdate, isLoading]);
+    void saveCurrentSlides(600);
+  }, [theme, id, isLoading]);
 
   // Set theme variables when theme changes
   useEffect(() => {

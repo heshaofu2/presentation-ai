@@ -1039,6 +1039,7 @@ try {
   const cliWrite = (data, url = cliUrl) =>
     ctx.request.patch(url, { headers, data });
   const detail = await (await cliRead(cliUrl + "?slide=a")).json();
+  assert.equal(detail.dsl, undefined);
   const heading = detail.fields.find((field) => field.block === "h1");
   const editTitle = {
     slideId: "a",
@@ -1061,6 +1062,7 @@ try {
   const { version: expected } = await saved.json();
   assert.equal((await (await cliWrite(editTitle)).json()).version, expected);
   const summary = await (await cliRead()).json();
+  assert.deepEqual(summary.dsl.components.STEPS.attributes.variant, ["arrow", "box"]);
   assert.equal(summary.slides[0].title, "CLI title");
   assert.equal(summary.version, expected);
   const replacePage = {

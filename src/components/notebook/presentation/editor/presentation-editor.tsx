@@ -101,7 +101,11 @@ const PresentationEditor = React.memo(
         updateFontsFromEditor(editor);
         const slideId = initialContent?.id ?? id;
         if (slideId) {
-          lastContentRef.current = JSON.stringify(value);
+          // setValue echoes a server-applied draft through onValueChange.
+          // An identical echo must not queue a second save or undo entry.
+          const content = JSON.stringify(value);
+          if (content === lastContentRef.current) return;
+          lastContentRef.current = content;
           usePresentationState.getState().updateSlide(slideId, {
             content: value as PlateNode[],
           });

@@ -57,6 +57,14 @@ import {
   updateSiblingsAfterDrop,
   updateSiblingsForcefully,
 } from "./dnd/utils/updateSiblingsForcefully";
+import {
+  alignments,
+  calloutVariants,
+  directions,
+  iconDirections,
+  sides,
+  stepVariants,
+} from "./component-options";
 import { PALETTE_DROP_MUTABLE_KEY } from "./utils/paletteDrop";
 
 import {
@@ -511,29 +519,29 @@ export const ELEMENT_CAPABILITIES: Record<
   }
 > = {
   [TIMELINE_GROUP]: {
-    orientation: ["vertical", "horizontal"] as const,
-    sidedness: ["single", "double"] as const,
+    orientation: directions,
+    sidedness: sides,
     numbered: true,
     showLine: true,
     alignment: ["left", "right"] as readonly ("left" | "right")[],
     variant: ["default", "boxes"] as const,
   },
   [ARROW_LIST]: {
-    orientation: ["vertical", "horizontal"] as const,
-    alignment: ["left", "center", "right"] as const,
+    orientation: directions,
+    alignment: alignments,
   },
   [SEQUENCE_ARROW_GROUP]: {
-    orientation: ["vertical", "horizontal"] as const,
+    orientation: directions,
   },
   [STEPS_GROUP]: {
-    variant: ["default", "arrow", "box"] as const,
+    variant: ["default", ...stepVariants],
     columnSize: ["sm", "md", "lg", "xl"] as const,
   },
   [FLEX_BOX]: {
     columnSize: ["sm", "md", "lg", "xl"] as const,
   },
   [BOX_GROUP]: {
-    orientation: ["vertical", "horizontal"] as const,
+    orientation: directions,
     columnSize: ["sm", "md", "lg", "xl"] as const,
   },
   [BULLET_GROUP]: {
@@ -543,19 +551,19 @@ export const ELEMENT_CAPABILITIES: Record<
     columnSize: ["sm", "md", "lg", "xl"] as const,
   },
   [SLOPE_GROUP]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [CONNECTED_CIRCLES_GROUP]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [CIRCULAR_GRID_GROUP]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [SNAKE_GROUP]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [ICON_LIST]: {
-    orientation: ["side", "top"] as const,
+    orientation: iconDirections,
     columnSize: ["sm", "md", "lg", "xl"] as const,
     variant: ["icon", "image"] as const,
   },
@@ -574,27 +582,20 @@ export const ELEMENT_CAPABILITIES: Record<
     variant: ["default", "inside"] as const,
   },
   [KEYS.callout]: {
-    alignment: ["left", "center", "right"] as const,
-    variant: [
-      "note",
-      "info",
-      "warning",
-      "caution",
-      "success",
-      "question",
-    ] as const,
+    alignment: alignments,
+    variant: calloutVariants,
   },
   [BUTTON_ELEMENT]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [CONTRIBUTOR_ELEMENT]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [LABEL_ELEMENT]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
   },
   [PRESENTATION_TITLE_ELEMENT]: {
-    alignment: ["left", "center", "right"] as const,
+    alignment: alignments,
     variant: ["title", "display", "humongous"] as const,
   },
 };

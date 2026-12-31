@@ -1,3 +1,7 @@
+import {
+  componentRule,
+  MAX_IMPORT_PAGES,
+} from "@/components/notebook/presentation/editor/component-dsl";
 import { MIN_COLUMN_WIDTH_PERCENT } from "@/components/notebook/presentation/utils/normalizePresentationSlate";
 import {
   SlideParser,
@@ -5,133 +9,7 @@ import {
   type XMLNode,
 } from "@/components/notebook/presentation/utils/parser";
 import { SaxesParser } from "saxes";
-import {
-  getSlideImageUrl,
-  slideImageId,
-  slideImageOwnerId,
-} from "./slide-image";
-
-const headings = ["H1", "H2", "H3", "H4", "H5", "H6"];
-const textBlocks = [...headings, "P"];
-const textTags = [
-  "TITLE",
-  ...textBlocks,
-  "LABEL",
-  "QUOTE",
-  "BLOCKQUOTE",
-  "CALLOUT",
-  "CODE",
-  "LI",
-  "TD",
-  "TH",
-  "CHART",
-];
-const repeatedLayouts = [
-  "COLUMNS",
-  "BULLETS",
-  "ICONS",
-  "BOXES",
-  "ARROWS",
-  "STEPS",
-  "ARROW-SEQUENCE",
-  "TIMELINE",
-  "STAIRCASE",
-  "CYCLE",
-  "PYRAMID",
-  "SNAKE",
-  "SLOPE",
-  "CIRCULAR-GRID",
-  "CONNECTED-CIRCLES",
-  "COMPARE",
-  "BEFORE-AFTER",
-  "STATS",
-];
-const structure: Record<string, string[]> = {
-  PRESENTATION: ["SECTION"],
-  SECTION: [
-    "TITLE",
-    ...textBlocks,
-    "LABEL",
-    "QUOTE",
-    "BLOCKQUOTE",
-    "CALLOUT",
-    "CODE",
-    ...repeatedLayouts,
-    "PROS-CONS",
-    "TABLE",
-    "CHART",
-    "IMG",
-  ],
-  ...Object.fromEntries(repeatedLayouts.map((tag) => [tag, ["DIV"]])),
-  DIV: [...textBlocks, "LI"],
-  "PROS-CONS": ["PROS", "CONS"],
-  PROS: [...textBlocks, "LI"],
-  CONS: [...textBlocks, "LI"],
-  TABLE: ["TR"],
-  TR: ["TD", "TH"],
-  IMG: [],
-};
-
-const alignment = /^(left|center|right)$/;
-const orientation = /^(vertical|horizontal)$/;
-const attributes: Record<string, Record<string, RegExp>> = {
-  SECTION: { id: /^[a-zA-Z0-9_-]{1,100}$/, layout: /^(left|right|vertical)$/ },
-  TITLE: { alignment },
-  LABEL: { alignment },
-  QUOTE: {
-    variant: /^(large|sidequote|sidequote-icon)$/,
-    author: /^.{1,120}$/,
-  },
-  CALLOUT: { variant: /^(note|info|warning|caution|success|question)$/ },
-  CODE: { language: /^[\w+#-]{1,30}$/ },
-  BULLETS: { bulletType: /^(basic|numbered|arrow)$/ },
-  ICONS: { variant: /^icon$/, orientation: /^(side|top)$/ },
-  BOXES: {
-    boxType:
-      /^(outline|icon|solid|sideline|side-label|top-label|top-circle|joined|joined-icon|leaf|labeled|alternating|quote-box|speech-bubble)$/,
-    orientation,
-  },
-  ARROWS: {
-    orientation,
-    svgType: /^(arrow|pill|parallelogram)$/,
-    showIcon: /^true$/,
-  },
-  "ARROW-SEQUENCE": { orientation },
-  STEPS: { variant: /^(arrow|box)$/ },
-  STAIRCASE: { variant: /^inside$/ },
-  CYCLE: { variant: /^(flower|ring|circle)$/ },
-  PYRAMID: { variant: /^inside$/, isFunnel: /^true$/ },
-  STATS: {
-    statstype: /^(plain|circle|circle-bold|bar|dot-grid|dot-line|star)$/,
-  },
-  "CIRCULAR-GRID": { centerText: /^.{1,60}$/ },
-  CHART: { charttype: /^(bar|line|area|pie)$/ },
-  IMG: { asset: slideImageId, alt: /^.{1,160}$/ },
-  TIMELINE: {
-    orientation,
-    sidedness: /^(single|double)$/,
-    numbered: /^(true|false)$/,
-    showLine: /^(true|false)$/,
-  },
-};
-
-const itemAttributes: Record<string, Record<string, RegExp>> = {
-  COLUMNS: { width: /^\d{1,3}(?:\.\d{1,2})?$/ },
-  ...Object.fromEntries(
-    [
-      "BULLETS",
-      "ICONS",
-      "ARROWS",
-      "STEPS",
-      "TIMELINE",
-      "STAIRCASE",
-      "CYCLE",
-      "PYRAMID",
-      "SLOPE",
-    ].map((tag) => [tag, { icon: /^[a-z][a-z0-9-]{1,49}$/ }]),
-  ),
-  STATS: { stat: /^-?\d+(?:\.\d+)?%?$/ },
-};
+import { getSlideImageUrl, slideImageOwnerId } from "./slide-image";
 
 export class SlideInputError extends Error {
   constructor(
@@ -174,29 +52,41 @@ export function importSlideXml(
     const tag = element.name;
     const parent = stack.at(-1);
     if (tag === "SECTION" && parent?.tag === "PRESENTATION") page++;
-    if (page > 100) fail("PAGE_LIMIT", "Use up to 100 slides.");
-    if (!Object.hasOwn(structure, tag) && !textTags.includes(tag)) {
+    if (page > MAX_IMPORT_PAGES)
+      fail("PAGE_LIMIT", `Use up to ${MAX_IMPORT_PAGES} slides.`);
+    const rule = componentRule(tag);
+    if (!rule) {
       fail("UNSUPPORTED_TAG", "Unsupported slide tag: " + tag, tag);
     }
-    const layout = stack.at(-2)?.tag;
+    const layout = componentRule(stack.at(-2)?.tag ?? "");
     const allowed = !parent
       ? ["PRESENTATION"]
-      : parent.tag === "DIV" && layout === "SLOPE"
-        ? ["H4"]
-        : parent.tag === "DIV" && layout === "COLUMNS"
-          ? [...structure.DIV!, "IMG"]
-          : (structure[parent.tag] ?? []);
-    if (!allowed.includes(tag))
+      : (parent.tag === "DIV" && layout?.itemChildren) ||
+        componentRule(parent.tag)?.children;
+    if (!allowed || allowed === "text" || !allowed.includes(tag))
       fail(
         "INVALID_NESTING",
-        "Expected " + (allowed.join(", ") || "plain text") + ".",
+        "Expected " +
+          (Array.isArray(allowed) && allowed.length
+            ? allowed.join(", ")
+            : "plain text") +
+          ".",
         tag,
       );
     const attrs = element.attributes;
     const rules =
-      tag === "DIV" ? itemAttributes[parent?.tag ?? ""] : attributes[tag];
+      tag === "DIV"
+        ? componentRule(parent?.tag ?? "")?.itemAttributes
+        : rule.attributes;
     for (const [name, value] of Object.entries(attrs)) {
-      if (!rules || !Object.hasOwn(rules, name) || !rules[name]!.test(value)) {
+      const attr =
+        rules && Object.hasOwn(rules, name) ? rules[name] : undefined;
+      if (
+        !attr ||
+        !("pattern" in attr
+          ? new RegExp(attr.pattern).test(value)
+          : attr.includes(value))
+      ) {
         fail(
           "INVALID_ATTRIBUTE",
           "Unsupported attribute or value: " + name,
@@ -241,7 +131,7 @@ export function importSlideXml(
   });
   function appendText(value: string) {
     const node = stack.at(-1);
-    if (!node || Object.hasOwn(structure, node.tag)) {
+    if (!node || componentRule(node.tag)?.children !== "text") {
       if (value.trim())
         fail("INVALID_TEXT", "Place text inside a text element.");
       return;
@@ -277,7 +167,9 @@ export function importSlideXml(
         "tag" in child ? [child.attributes.width] : [],
       );
       if (widths.some((width) => width !== undefined)) {
-        const hundredths = widths.map((width) => Math.round(Number(width) * 100));
+        const hundredths = widths.map((width) =>
+          Math.round(Number(width) * 100),
+        );
         const total = hundredths.reduce((sum, width) => sum + width, 0);
         const roundingTolerance = Math.floor(hundredths.length / 2);
         if (
@@ -296,12 +188,17 @@ export function importSlideXml(
         }
       }
     }
-    if (
-      (tag === "COMPARE" || tag === "BEFORE-AFTER") &&
-      children.length !== 2
-    ) {
-      fail("INVALID_NESTING", tag + " requires two sides.");
-    }
+    const rule = componentRule(tag)!;
+    if (rule.childCount !== undefined && children.length !== rule.childCount)
+      fail(
+        "INVALID_NESTING",
+        tag + " requires " + rule.childCount + " children.",
+      );
+    if (rule.maxChildren !== undefined && children.length > rule.maxChildren)
+      fail(
+        "INVALID_NESTING",
+        tag + " accepts up to " + rule.maxChildren + " children.",
+      );
     if (
       tag === "PROS-CONS" &&
       (children.length !== 2 ||
@@ -315,9 +212,6 @@ export function importSlideXml(
       children.length !== 1
     ) {
       fail("INVALID_NESTING", "A SLOPE item requires one H4.");
-    }
-    if (tag === "CIRCULAR-GRID" && children.length > 6) {
-      fail("INVALID_NESTING", "A CIRCULAR-GRID accepts up to six items.");
     }
     if (tag === "CIRCULAR-GRID" && !node.attributes.centerText) {
       fail("INVALID_ATTRIBUTE", "Provide the central label in centerText.");

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AccountMenu } from "@/components/account/AccountMenu";
-import { ArrowLeft, Palette } from "lucide-react";
+import { ArrowLeft, Palette, Sparkles } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { ExportButton } from "@/components/presentation/buttons/ExportButton";
 import { PresentButton } from "@/components/presentation/buttons/PresentButton";
 import { ShareButton } from "@/components/presentation/buttons/ShareButton";
 import { PresentationMenu } from "@/components/presentation/controls/PresentationMenu";
+import { PendingCopilotRun } from "@/components/presentation/agent/PendingCopilotRun";
 import { PresentationSavingIndicator } from "@/components/presentation/core/PresentationSavingIndicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
     (s) => s.setActiveRightPanel,
   );
 
-  const { status } = useSession();
+  const { status, data: session } = useSession();
 
   const [presentationTitle, setPresentationTitle] = useState<string>(
     t("presentation"),
@@ -148,6 +149,32 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
         {/* Saving indicator - Placed right before Theme button */}
         {showPresentationTitle && !isPresenting && !isReadOnly && (
           <PresentationSavingIndicator />
+        )}
+
+        {id && id === currentPresentationId && isPresentationPage && !isPresenting && !isReadOnly && session?.user.aiEnabled && (
+          <PendingCopilotRun id={id} />
+        )}
+        {id && isPresentationPage && !isPresenting && !isReadOnly && session?.user.aiEnabled && (
+          <Button
+            variant="ghost"
+            className="h-9 gap-1.5"
+            aria-label={t("agentOpen")}
+            onClick={() => {
+              const state = usePresentationState.getState();
+              const slideId = state.currentSlideId ?? state.slides[0]?.id;
+              if (!slideId || state.cardEditRequest) return;
+              state.setCardEditRequest({
+                id: crypto.randomUUID(),
+                mode: "deck",
+                slideId,
+                operation: "conversation",
+                prompt: "",
+              });
+              setActiveRightPanel("agent");
+            }}
+          >
+            <Sparkles className="size-4" /> Copilot
+          </Button>
         )}
 
         {/* Theme button - Only in presentation page, not outline or present mode */}
