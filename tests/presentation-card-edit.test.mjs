@@ -7,8 +7,13 @@ const load = createJiti(import.meta.url, {
   alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },
   jsx: { runtime: "automatic" },
 });
-const { describeCardLayout, getCardText, reflowCard, rewriteCardText } =
-  await load.import("@/lib/presentation/card-edit");
+const { stage, project } = await load.import(
+  "@/lib/presentation/copilot-draft",
+);
+const { compileChanges } = await load.import("@/lib/presentation/compile-changes");
+const { applyOperations } = await load.import(
+  "@/lib/presentation/card-copilot",
+);
 
 const block = (type, id, text) => ({ type, id, children: [{ text }] });
 
@@ -38,12 +43,11 @@ test("card rewriting preserves rich-text marks, links, block IDs, and media", ()
     code,
   ];
 
-  assert.deepEqual(getCardText(content), [
-    "Status",
-    "We are currently ",
-    "reviewing",
-  ]);
-  const updated = rewriteCardText(content, ["Progress", "We are", "checking"]);
+  const updated = applyOperations({ id: "page", content }, [
+    { op: "text", path: [0, 0], value: "Progress" },
+    { op: "text", path: [1, 0], value: "We are " },
+    { op: "text", path: [1, 1, 0], value: "checking" },
+  ]).content;
   assert.deepEqual(updated[0], {
     ...content[0],
     children: [{ text: "Progress" }],
@@ -57,40 +61,55 @@ test("card rewriting preserves rich-text marks, links, block IDs, and media", ()
     },
   ]);
   assert.deepEqual(updated.slice(2), [image, code]);
-  assert.throws(() => rewriteCardText(content, ["Missing segments"]));
+  assert.throws(() =>
+    applyOperations({ id: "page", content }, [
+      { op: "text", path: [50], value: "bad" },
+    ]),
+  );
 });
 
-test("layout moves text into editable boxes without rebuilding the source blocks", () => {
-  const title = block("h1", "heading", "Title");
-  const first = block("p", "first", "First");
-  const second = block("p", "second", "Second");
-  const image = {
-    ...block("img", "image", ""),
-    url: "https://example.test/picture.png",
+test("partial DSL keeps neighboring blocks and media, full rewrite cannot silently remove media", async () => {
+  const scope = { slideId: "page", mode: "slide" };
+  const img = { ...block("img", "img", ""), url: "/image" };
+  const deck = {
+    slides: [
+      {
+        id: "page",
+        content: [
+          block("h1", "head", "Title"),
+          block("p", "a", "A"),
+          block("p", "b", "B"),
+          img,
+        ],
+      },
+    ],
+    theme: "mystique",
   };
-  const content = [title, first, second, image];
-
-  assert.deepEqual(describeCardLayout(content), [
-    { text: "First" },
-    { text: "Second" },
-  ]);
-  const [heading, box, media] = reflowCard(content, {
-    orientation: "horizontal",
-    boxType: "outline",
-  });
-  assert.equal(heading, title);
-  assert.equal(media, image);
-  assert.equal(box.type, "boxes");
-  assert.equal(box.orientation, "horizontal");
-  assert.deepEqual(
-    box.children.map((item) => item.children),
-    [[first], [second]],
+  const xml =
+    '<BOXES orientation="vertical"><DIV><H2>A</H2><P>B</P></DIV></BOXES>';
+  const changes = await compileChanges(
+    [{ op: "rewrite", id: "page", index: 1, count: 2, xml }],
+    scope,
+    "me",
   );
-  const [, restyled] = reflowCard([heading, box, media], {
-    orientation: "vertical",
-    boxType: "sideline",
-  });
-  assert.equal(restyled.id, box.id);
-  assert.equal(restyled.children, box.children);
-  assert.equal(restyled.orientation, "vertical");
+  const result = project(
+    deck,
+    stage(deck, [], { title: "layout", changes }, scope),
+  );
+  const [heading, box, media] = result.slides[0].content;
+  assert.equal(heading.id, "head");
+  assert.equal(box.orientation, "vertical");
+  assert.deepEqual(
+    box.children[0].children.map((n) => n.type),
+    ["h2", "p"],
+  );
+  assert.equal(media, img);
+  const full = await compileChanges(
+    [{ op: "rewrite", id: "page", xml: "<H1>Title</H1>" + xml }],
+    scope,
+    "me",
+  );
+  assert.throws(() =>
+    stage(deck, [], { title: "replace", changes: full }, scope),
+  );
 });

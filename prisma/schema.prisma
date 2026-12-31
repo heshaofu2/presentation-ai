@@ -131,11 +131,39 @@ model BaseDocument {
   editedAt     DateTime @default(now())
   trashExpiresAt DateTime? @db.Timestamptz(3)
   revisions    PresentationRevision[]
+  copilotRuns  CopilotRun[]
   slideImport   SlideImport?
   presentation Presentation?
   favorites    FavoriteDocument[]
 
   @@index([trashExpiresAt])
+}
+
+model CopilotRun {
+  id           String       @id
+  ownerId      String
+  documentId   String
+  document     BaseDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  slideId      String
+  mode         String       @default("slide")
+  parentId     String?
+  fingerprint  String
+  baseVersion  DateTime
+  status       String       @default("queued")
+  snapshot     Json
+  checkpoint   Json?
+  result       Json?
+  progress     Json?
+  attempts     Int          @default(0)
+  lease        String?
+  leaseUntil   DateTime?    @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt    DateTime     @db.Timestamptz(3)
+  appliedAt    DateTime?
+
+  @@index([ownerId, documentId, createdAt])
+  @@index([status, leaseUntil, createdAt])
+  @@index([expiresAt])
 }
 
 model PresentationRevision {

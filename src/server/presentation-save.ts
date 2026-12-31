@@ -1,3 +1,4 @@
+import { type Prisma } from "@/prisma/client";
 import { db } from "@/server/db";
 import { type InputJsonValue } from "@prisma/client/runtime/client";
 import { createHash } from "node:crypto";
@@ -48,11 +49,12 @@ export async function savePresentationVersion(
   requestId: string,
   input: unknown,
   resolvePatch: (content: unknown) => z.infer<typeof patchSchema>,
+  transaction?: Prisma.TransactionClient,
 ) {
   const fingerprint = createHash("sha256")
     .update(JSON.stringify([expected, input]))
     .digest("hex");
-  return await db.$transaction(async (tx) => {
+  const commit = async (tx: Prisma.TransactionClient) => {
     const rows = await tx.$queryRaw<{ editedAt: Date }[]>`
         SELECT "editedAt" FROM "BaseDocument" WHERE id = ${id} AND "userId" = ${userId}
           AND "trashExpiresAt" IS NULL FOR UPDATE
@@ -133,5 +135,6 @@ export async function savePresentationVersion(
       },
     });
     return { status: 200, version, current: version };
-  });
+  };
+  return transaction ? commit(transaction) : db.$transaction(commit);
 }

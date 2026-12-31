@@ -1,3 +1,4 @@
+import { componentDocs, MAX_IMPORT_PAGES } from "@/components/notebook/presentation/editor/component-dsl";
 import { importSlideXml, SlideInputError } from "@/lib/presentation/import-dsl";
 import { createUserPresentation } from "@/server/create-presentation";
 import { db } from "@/server/db";
@@ -15,7 +16,7 @@ const sha256 = (value: string) =>
 const validation = z
   .object({
     xml: z.string().min(1),
-    pages: z.number().int().min(1).max(100).optional(),
+    pages: z.number().int().min(1).max(MAX_IMPORT_PAGES).optional(),
     requireH1: z.boolean().optional(),
   })
   .strict();
@@ -75,7 +76,8 @@ export async function slideImport(request: Request, create: boolean) {
       }),
     );
     const slideIds = slides.map((slide) => slide.id);
-    if (!create) return Response.json({ pageCount: slides.length, slideIds });
+    if (!create)
+      return Response.json({ pageCount: slides.length, slideIds, dsl: componentDocs() });
     const { title, language, theme } = creation.parse(raw);
     const requestKey = request.headers.get("idempotency-key") ?? "";
     if (!/^[\w-]{1,128}$/.test(requestKey))
@@ -145,6 +147,7 @@ export async function slideImport(request: Request, create: boolean) {
           message: cause.message,
           slide: cause.slide || undefined,
           path: cause.path || undefined,
+          dsl: create ? undefined : componentDocs(cause.path.split("/").filter(Boolean)),
         },
         { status: cause.code === "BODY_LIMIT" ? 413 : 422 },
       );

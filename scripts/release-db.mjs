@@ -38,6 +38,7 @@ async function verify(client) {
     LEFT JOIN "PresentationRevision" r ON r."documentId"=b.id
     LEFT JOIN "FavoriteDocument" f ON f."documentId"=b.id LIMIT 0
   `);
+  await client.query('SELECT status, mode, snapshot, "leaseUntil" FROM "CopilotRun" LIMIT 0');
   const index = await client.query(`
     SELECT 1 FROM pg_index
     WHERE indexrelid='"BaseDocument_presentationShareId_key"'::regclass

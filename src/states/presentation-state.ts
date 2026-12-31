@@ -68,6 +68,10 @@ function normalizeSlideUpdates(
 }
 
 export type HistoryType = "history";
+export type DeckSnapshot = Pick<
+  PresentationState,
+  "slides" | "theme" | "customThemeData" | "currentSlideId"
+>;
 
 export type ImageEditorMode =
   | "generate"
@@ -209,6 +213,7 @@ interface PresentationState {
   setIsSidebarCollapsed: (update: boolean) => void;
   isRightPanelCollapsed: boolean;
   setIsRightPanelCollapsed: (update: boolean) => void;
+  applyDeck: (deck: DeckSnapshot, type?: HistoryType | "saved") => void;
   hydrateSlides: (slides: PlateSlide[]) => void;
   setSlides: (
     slides: PlateSlide[] | ((slides: PlateSlide[]) => PlateSlide[]),
@@ -745,6 +750,34 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
       pendingCreateRequest: null,
 
       hydrateSlides: (slides) => set(state => ({slides: normalizePresentationSlides(slides), contentVersion: state.contentVersion + 1})),
+      applyDeck: (deck, type) => {
+        const { slides, theme, customThemeData, currentSlideId } = get();
+        const normalized = normalizePresentationSlides(deck.slides);
+        const focus = normalized.some((s) => s.id === deck.currentSlideId)
+          ? deck.currentSlideId
+          : normalized[
+              Math.min(
+                normalized.length - 1,
+                Math.max(0, slides.findIndex((s) => s.id === currentSlideId)),
+              )
+            ]?.id ?? null;
+        set({
+          slides: normalized,
+          ...(type === "saved" && {contentVersion: get().contentVersion + 1}),
+          theme: deck.theme,
+          customThemeData: deck.customThemeData,
+          currentSlideId: focus,
+        });
+        const history = usePresentationHistoryState.getState();
+        if (type !== "history" && history.history.present) {
+          history.pushSnapshot(undefined, "full", slides, {
+            slides,
+            theme,
+            customThemeData,
+            currentSlideId,
+          });
+        }
+      },
       setSlides: (slides, type) => {
         const previousSlides = get().slides;
         set((state) => ({

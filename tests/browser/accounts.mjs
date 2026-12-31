@@ -157,10 +157,10 @@ try {
     console.log("PASS private, public and system theme visibility");
     for (const path of [
       "ai/command",
+      "copilot/runs",
       "agent/presentation/search",
       ...[
         "generate",
-        "edit-card",
         "generate-slide",
         "generate-image-slides",
         "edit-diagram",
@@ -190,7 +190,15 @@ try {
     const headers = { Authorization: "Bearer " + token, "Idempotency-Key": "own-test" };
     const validate = async () =>
       (await api.post("/api/slides/validate", { headers, data: { xml } })).status();
-    assert.equal(await validate(), 200);
+    const validation = await api.post("/api/slides/validate", { headers, data: { xml } });
+    assert.equal(validation.status(), 200);
+    const { dsl } = await validation.json();
+    assert.deepEqual(dsl.components.STEPS.attributes.variant, ["arrow", "box"]);
+    const invalid = await api.post("/api/slides/validate", {
+      headers, data: { xml: "<PRESENTATION><SECTION><STEPS variant='bad'/></SECTION></PRESENTATION>" },
+    });
+    assert.equal(invalid.status(), 422);
+    assert.deepEqual((await invalid.json()).dsl.components.STEPS, dsl.components.STEPS);
     const created = await api.post("/api/slides", {
       headers,
       data: { xml, title: "Imported" },
@@ -210,7 +218,9 @@ try {
     assert.equal((await session()).user.aiEnabled, true);
     assert.equal(
       (
-        await api.post("/api/agent/presentation", { data: { id: "original", messages: [] } })
+        await api.post("/api/copilot/runs/unknown/cancel", {
+          data: {},
+        })
       ).status(),
       404,
     );
