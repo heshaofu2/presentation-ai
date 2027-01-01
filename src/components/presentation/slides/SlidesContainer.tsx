@@ -18,7 +18,7 @@ import { type ThumbnailStorage } from "@/lib/presentation/thumbnail";
 import { usePresentationState } from "@/states/presentation-state";
 import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
-import { PresentModeControls } from "../present-mode/PresentModeControls";
+import { ReadingViewport } from "../present-mode/ReadingViewport";
 import { PresentationThumbnailCaptureManager } from "./PresentationThumbnailCaptureManager";
 import { SlideItem } from "./SlideItem";
 
@@ -147,17 +147,17 @@ export const SlidesContainer = ({
               </div>
             </div>
           )}
-        {slideIds.map((slideId) => (
-          <SlideItem
-            key={slideId}
-            slideId={slideId}
-            isGeneratingPresentation={isGeneratingPresentation}
-            slidesCount={slidesCount}
-            isReadOnly={isReadOnly}
-          />
-        ))}
-
-        <PresentModeControls slideIds={slideIds} />
+        <ReadingViewport slideIds={slideIds}>
+          {slideIds.map((slideId) => (
+            <SlideItem
+              key={slideId}
+              slideId={slideId}
+              isGeneratingPresentation={isGeneratingPresentation}
+              slidesCount={slidesCount}
+              isReadOnly={isReadOnly}
+            />
+          ))}
+        </ReadingViewport>
       </SortableContext>
     </DndContext>
   );

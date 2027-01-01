@@ -6,14 +6,15 @@ import { usePresentationState } from "@/states/presentation-state";
 
 interface PresentModeProgressBarProps {
   slideIds: string[];
+  onNavigate: (id: string) => void;
 }
 
 export function PresentModeProgressBar({
   slideIds,
+  onNavigate,
 }: PresentModeProgressBarProps) {
   const t = useTranslations("sharing");
   const currentSlideId = usePresentationState((s) => s.currentSlideId);
-  const setCurrentSlideId = usePresentationState((s) => s.setCurrentSlideId);
 
   if (slideIds.length === 0) return null;
 
@@ -30,7 +31,8 @@ export function PresentModeProgressBar({
                 ? "bg-primary shadow-xs"
                 : "bg-white/20 hover:bg-white/40",
             )}
-            onClick={() => setCurrentSlideId(slideId)}
+            aria-current={slideId === currentSlideId ? "page" : undefined}
+            onClick={() => onNavigate(slideId)}
             aria-label={t("goToSlide", { number: index + 1 })}
           />
         ))}

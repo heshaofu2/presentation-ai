@@ -109,7 +109,9 @@ export const useDndNode = ({
 
   // Handle preview based on options and whether we're dragging multiple nodes
   if (previewOptions.disable) {
-    preview(getEmptyImage(), { captureDraggingState: true });
+    if (typeof window !== "undefined") {
+      preview(getEmptyImage(), { captureDraggingState: true });
+    }
   } else if (previewOptions.ref) {
     preview(previewOptions.ref);
   } else {

@@ -1,0 +1,45 @@
+[data-reading-mode="paged"] [data-slide-frame] {
+  touch-action: pan-y pinch-zoom;
+}
+
+[data-reading-mode="continuous"] .slide-wrapper + .slide-wrapper {
+  border-top: 1px solid
+    color-mix(in srgb, var(--presentation-text) 18%, transparent);
+}
+
+[data-reflow] [data-slate-editor] {
+  --presentation-h1-size: clamp(28px, 8vw, 32px);
+  --presentation-h2-size: 24px;
+  --presentation-h3-size: 21px;
+  --presentation-h4-size: 19px;
+  --presentation-h5-size: 17px;
+  --presentation-h6-size: 16px;
+  --presentation-p-size: 16px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+[data-reflow] [data-presentation-column-grid] {
+  display: flex;
+  flex-direction: column;
+  row-gap: 1rem;
+}
+
+[data-reflow] :is(.presentation-columns, [data-icon-list-grid]) > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+[data-reflow] .slate-label .text-xs {
+  font-size: 14px;
+}
+
+[data-reflow] img {
+  max-width: 100%;
+  /* biome-ignore lint/complexity/noImportantStyles: override inline desktop crops only while reading */
+  object-fit: contain !important;
+}
+
+[data-reflow] :is(pre, table) {
+  overflow-wrap: normal;
+}

@@ -2,7 +2,9 @@
 
 import { NodeApi, PathApi } from "platejs";
 import { PlateElement, type PlateElementProps } from "platejs/react";
+import { useContext } from "react";
 
+import { ReflowContext } from "@/components/presentation/present-mode/reading-layout";
 import { cn } from "@/lib/utils";
 import { type TCompareGroupElement } from "../plugins/compare-plugin";
 import { getAlignmentClasses, getDefaultColumnSize } from "../utils";
@@ -26,8 +28,8 @@ export const CompareSide = (props: PlateElementProps) => {
   const childCount = resolvedParentElement?.children?.length ?? 0;
   const columnSize =
     resolvedParentElement?.columnSize ?? getDefaultColumnSize(childCount);
-  const columns = getColumnCount(columnSize);
-  const isVertical = columnSize === "xl";
+  const isVertical = useContext(ReflowContext) || columnSize === "xl";
+  const columns = isVertical ? 1 : getColumnCount(columnSize);
   const showSeparator = shouldShowSeparator({
     columns,
     index,

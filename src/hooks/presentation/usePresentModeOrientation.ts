@@ -60,7 +60,7 @@ export function getPresentModeViewportDimensions() {
 
 export function usePresentModeOrientation(isPresenting: boolean) {
   const [viewportState, setViewportState] = useState<PresentModeViewportState>(
-    () => getPresentModeViewportState(),
+    { isPhoneViewport: false, isPortraitViewport: false },
   );
 
   useEffect(() => {

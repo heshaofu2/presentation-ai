@@ -68,6 +68,7 @@ function normalizeSlideUpdates(
   };
 }
 
+export type ReadingMode = "paged" | "continuous";
 export type HistoryType = "history";
 export type DeckSnapshot = Pick<
   PresentationState,
@@ -179,6 +180,8 @@ interface PresentationState {
     | "promotional-materials"
     | "public-speeches";
   savingStatus: "idle" | "saving" | "saved" | "conflict" | "error" | "login";
+  readingMode: ReadingMode;
+  setReadingMode: (mode: ReadingMode) => void;
   isPresenting: boolean;
   isPresentingLoading: boolean;
   presentingScaleLocks: Record<string, boolean>;
@@ -584,6 +587,8 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
       slides: [], // Now holds the new slide object structure
       rootImageGeneration: {},
       savingStatus: "idle",
+      readingMode: "paged",
+      setReadingMode: (readingMode) => set({ readingMode }),
       isPresenting: false,
       isPresentingLoading: false,
       presentingScaleLocks: {},

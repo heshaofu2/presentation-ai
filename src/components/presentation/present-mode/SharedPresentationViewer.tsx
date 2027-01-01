@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { PlateController } from "platejs/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import TouchAwareDndProvider from "@/components/globals/TouchAwareDndProvider";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
@@ -16,7 +16,7 @@ import {
   createPlaybackStore,
   PresentationStoreContext,
 } from "@/states/presentation-state";
-import { PresentModeControls } from "./PresentModeControls";
+import { ReadingViewport } from "./ReadingViewport";
 
 export function SharedPresentationViewer({
   presentation,
@@ -35,6 +35,7 @@ export function SharedPresentationViewer({
     }),
   );
   const slides = store.getInitialState().slides;
+  const slideIds = useMemo(() => slides.map((slide) => slide.id), [slides]);
 
   useEffect(() => {
     const fonts = themeData?.fonts;
@@ -65,19 +66,17 @@ export function SharedPresentationViewer({
                     {t("thisPresentationHasNoSlides")}
                   </p>
                 )}
-                {slides.map((slide) => (
-                  <SlideItem
-                    key={slide.id}
-                    slideId={slide.id}
-                    slidesCount={slides.length}
-                    isGeneratingPresentation={false}
-                    isReadOnly
-                  />
-                ))}
-                <PresentModeControls
-                  slideIds={slides.map((slide) => slide.id)}
-                  canExit={false}
-                />
+                <ReadingViewport slideIds={slideIds} canExit={false}>
+                  {slides.map((slide) => (
+                    <SlideItem
+                      key={slide.id}
+                      slideId={slide.id}
+                      slidesCount={slides.length}
+                      isGeneratingPresentation={false}
+                      isReadOnly
+                    />
+                  ))}
+                </ReadingViewport>
               </main>
             </PlateController>
           </TouchAwareDndProvider>

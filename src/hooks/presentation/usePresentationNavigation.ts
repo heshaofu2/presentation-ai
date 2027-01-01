@@ -123,7 +123,7 @@ function shouldLetSlideScroll(
     : false;
 }
 
-export function usePresentationNavigation(canExit = true) {
+export function usePresentationNavigation(canExit: boolean, continuous: boolean) {
   const store = usePresentationStore();
   const isPresenting = usePresentationState((s) => s.isPresenting);
   const nextSlide = usePresentationState((s) => s.nextSlide);
@@ -136,6 +136,10 @@ export function usePresentationNavigation(canExit = true) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!isPresenting) return;
+
+      if (event.key === "Tab") setShouldShowExitHeader(true);
+      if (continuous && event.key !== "Escape") return;
+      if (event.key === " " && event.target instanceof HTMLButtonElement) return;
 
       const keyScrollDirection =
         event.key === "ArrowDown" ||
@@ -176,15 +180,16 @@ export function usePresentationNavigation(canExit = true) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canExit, nextSlide, previousSlide, isPresenting, store]);
+  }, [canExit, continuous, nextSlide, previousSlide, isPresenting, setShouldShowExitHeader, store]);
 
   // Handle wheel navigation in presentation mode
   useEffect(() => {
+    if (continuous || !isPresenting) return;
     let accumulatedDelta = 0;
     let lastNavigationTime = 0;
 
     const handleWheel = (event: WheelEvent) => {
-      if (!isPresenting) return;
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
       const now = window.performance.now();
       if (now - lastNavigationTime < WHEEL_NAVIGATION_COOLDOWN_MS) {
@@ -219,7 +224,7 @@ export function usePresentationNavigation(canExit = true) {
 
     window.addEventListener("wheel", handleWheel, { passive: false });
     return () => window.removeEventListener("wheel", handleWheel);
-  }, [isPresenting, nextSlide, previousSlide, store]);
+  }, [continuous, isPresenting, nextSlide, previousSlide, store]);
 
   // Handle showing header on mouse move
   useEffect(() => {
