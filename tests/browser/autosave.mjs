@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
 import { chromium } from "playwright-core";
+import { checkCaret } from "./caret.mjs";
 import { checkEmbedSelection } from "./embed-selection.mjs";
 import { checkPresentSizing } from "./present-sizing.mjs";
 import { checkThumbnailFollow } from "./thumbnail-follow.mjs";
@@ -70,6 +71,9 @@ try {
     await p.keyboard.press(endOfLine);
     await p.keyboard.insertText(text);
   };
+
+  await checkCaret(open, query, endOfLine, until);
+  console.log("PASS rapid line breaks keep the caret in the edited paragraph or box");
 
   await checkPresentSizing(open, query, until);
   console.log("PASS fluid presentation scrolling and fixed slide scaling");
