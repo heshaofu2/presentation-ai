@@ -149,6 +149,23 @@ export async function consumeSms(
   return consumed.count === 1;
 }
 
+export function canLoginWithSms(user: {
+  id: string;
+  role: string;
+  hasAccess: boolean;
+  closedAt: Date | null;
+  phone: string | null;
+  phoneVerifiedAt: Date | null;
+}) {
+  return Boolean(
+    user.hasAccess &&
+      !user.closedAt &&
+      user.phone &&
+      user.phoneVerifiedAt &&
+      (user.role !== "ADMIN" || user.id === process.env.PRESENTATION_ADMIN_SMS_USER_ID),
+  );
+}
+
 export async function loginWithSms(input: Partial<Record<string, unknown>>) {
   const phone = normalizePhone(input.phone);
   if (!phone || input.policy !== policyVersion) return null;
@@ -160,21 +177,13 @@ export async function loginWithSms(input: Partial<Record<string, unknown>>) {
     hasAccess: true,
     role: true,
     sessionVersion: true,
+    phone: true,
     phoneVerifiedAt: true,
     closedAt: true,
   };
   const existing = await db.user.findUnique({ where: { phone }, select });
   if (!(await consumeSms(phone, "login", existing, input.challenge, input.code))) return null;
-  if (existing) {
-    if (
-      !existing.hasAccess ||
-      existing.closedAt ||
-      existing.role === "ADMIN" ||
-      !existing.phoneVerifiedAt
-    )
-      return null;
-    return existing;
-  }
+  if (existing) return canLoginWithSms(existing) ? existing : null;
   if (!publicSignup()) return null;
   const now = new Date();
   return db.user.create({

@@ -1,6 +1,6 @@
 import { maskedPhone } from "@/lib/account";
 import { smsEnabled } from "@/server/aliyun-sms";
-import { loginWithSms } from "@/server/sms";
+import { canLoginWithSms, loginWithSms } from "@/server/sms";
 import { env } from "@/env";
 import {
   releaseCredentialAttempt,
@@ -151,6 +151,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
           hasAccess: true,
           aiEnabled: true,
           phone: true,
+          phoneVerifiedAt: true,
           locale: true,
           closedAt: true,
           name: true,
@@ -163,7 +164,14 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       if ((user?.sessionVersion ?? token.sessionVersion ?? 0) !== current.sessionVersion)
         return null;
       const method = account?.provider ?? token.method;
-      if (current.role === "ADMIN" && method && method !== "credentials") return null;
+      if (
+        current.role === "ADMIN" &&
+        method &&
+        method !== "credentials" &&
+        !(method === "sms" && smsEnabled() && canLoginWithSms({ ...current, id }))
+      ) {
+        return null;
+      }
       token.id = id;
       token.method = method;
       token.sessionVersion = current.sessionVersion;

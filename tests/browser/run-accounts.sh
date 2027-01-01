@@ -30,6 +30,8 @@ INSERT INTO "Presentation" (id,content) VALUES ('original','{"slides":[]}');
 SQL
 node scripts/release-db.mjs migrate "$(node scripts/release-db.mjs plan)"
 echo local-only-test-password | node scripts/set-password.js test@example.test
+echo local-only-test-password | node scripts/set-password.js admin@example.test
+unset PRESENTATION_ADMIN_SMS_USER_ID
 start_app() {
   PRESENTATION_PUBLIC_SIGNUP="$1" node -r ./tests/browser/mock-sms.cjs node_modules/.bin/next start --hostname 127.0.0.1 --port "$port" >"$fixture/app.log" 2>&1 &
   server_pid=$!
@@ -44,5 +46,6 @@ fi
 kill "$server_pid"
 wait "$server_pid" || true
 server_pid=
+export PRESENTATION_ADMIN_SMS_USER_ID=admin
 start_app 0
 node tests/browser/accounts.mjs closed

@@ -107,10 +107,12 @@ GitHub 的 `production` environment 只允许 `main` 分支，使用以下凭据
 
 1. 先备份数据库与对象存储，并保留原有 `AUTH_SECRET` 或 `NEXTAUTH_SECRET`。按首次接入流程安装主机脚本。
 2. 新脚本在启动候选版本之前运行 `prisma/release/0002-phone-accounts.safe.sql`。它首次增加 `aiEnabled` 时保留存量用户的 AI 权限，随后将默认值置为关闭。重复执行不会改变已分配的权限。旧库必须先执行此迁移，不能先用 `db push` 添加字段。
-3. 初次切换保持 `PRESENTATION_PASSWORD_LOGIN=1`、`PRESENTATION_SMS_LOGIN=0`、`PRESENTATION_PUBLIC_SIGNUP=0`、`PRESENTATION_GOOGLE_LOGIN=0`。先用已有账号检查登录、文稿、图片和个人导入密钥。保留密码管理员，不给管理员开放仅凭短信登录的入口。
+3. 初次切换保持 `PRESENTATION_PASSWORD_LOGIN=1`、`PRESENTATION_SMS_LOGIN=0`、`PRESENTATION_PUBLIC_SIGNUP=0`、`PRESENTATION_GOOGLE_LOGIN=0`。先用已有账号检查登录、文稿、图片和个人导入密钥。保留管理员密码登录，默认关闭管理员短信登录。
 4. 在上线短信之前确认域名、HTTPS、`NEXTAUTH_URL`、备案和运营主体。通过 `PRESENTATION_ACCOUNT_CONTACT` 提供真实的运营主体与申诉联系方式。审核 `/auth/policy` 的中英文协议、数据保存及删除流程，协议变更时同步更新 `src/lib/account.ts` 中的版本。现有 `dataRegion=CN` 是账号归属标记，实际存储、模型及上传服务的数据流向需单独核实。
 5. 在服务器配置阿里云号码认证的最小权限凭据 `ALIYUN_SMS_ACCESS_KEY_ID`、`ALIYUN_SMS_ACCESS_KEY_SECRET`，仅授权 `SendSmsVerifyCode` 和 `CheckSmsVerifyCode`。使用配套的赠送签名 `ALIYUN_SMS_SIGN` 和含 `code`、`min` 变量的赠送模板 `ALIYUN_SMS_TEMPLATE`。密钥仅通过部署环境注入。仅当反向代理覆盖转发头且应用禁止直连时，设置 `PRESENTATION_TRUST_LOGIN_PROXY=1`，否则所有来源共用 IP 限额。
 6. 经授权后先单独开启 `PRESENTATION_SMS_LOGIN=1`，保持注册关闭。用指定普通邮箱测试账号验证密码及新手机号，绑定后用短信回登并核对原文稿。仅在验收通过后再开启 `PRESENTATION_PUBLIC_SIGNUP=1`。变更环境变量后重建应用容器，无需重建数据库。出现异常先关闭注册开关，存量手机号仍能登录。若关闭短信服务，纯手机账号将无法登录。旧镜像不执行新增的权限检查，不能用旧镜像继续对外提供注册后的服务。
+
+指定管理员需要短信登录时，在生产环境设置 `PRESENTATION_ADMIN_SMS_USER_ID` 为该账号的用户 ID，继续保留 `PRESENTATION_PASSWORD_LOGIN=1` 和 `PRESENTATION_SMS_LOGIN=1`，然后重建应用容器。账号需已绑定并验证手机号。短信登录沿用验证码和限额校验，邮件密码登录仍然可用。清空该 ID 并重建应用容器后，该管理员的短信登录及已有短信会话失效。
 
 ### 费用和验证
 
