@@ -149,7 +149,34 @@ services:
     image: $image
     pull_policy: never
     working_dir: /app
-    volumes: !reset []
+EOF
+# Web pins a revision at enqueue. The worker reads the same immutable bytes.
+registry=/opt/presentation-ai/copilot-plugins
+if [[ -d "$registry/versions" && ! -f "$registry/registry.json" ]]; then
+  echo 'Missing Copilot registry. Restore the known state before deploying.' >&2
+  exit 1
+fi
+if [[ -d copilot-skills/slides-author && ! -e "$registry/registry.json" ]]; then
+  install -d -m 0750 -o 1000 -g 1000 "$registry"
+  docker run --rm --network none --read-only --cap-drop ALL \
+    -v "$registry:/plugins:rw" -v "$PWD/copilot-skills/slides-author:/legacy:ro" \
+    -e COPILOT_PLUGIN_DIR=/plugins "$image" node build/plugin.mjs bootstrap
+fi
+mount_registry() {
+  cat >> "$work/release.yaml" <<'PLUGIN'
+      COPILOT_PLUGIN_DIR: /run/copilot-plugins
+      COPILOT_SKILL_PATHS: ""
+    volumes: !override
+      - ./copilot-plugins:/run/copilot-plugins:ro
+PLUGIN
+}
+if [[ -f "$registry/registry.json" ]]; then
+  echo '    environment:' >> "$work/release.yaml"
+  mount_registry
+else
+  echo '    volumes: !reset []' >> "$work/release.yaml"
+fi
+cat >> "$work/release.yaml" <<EOF
   worker:
     image: $image
     pull_policy: never
@@ -174,12 +201,8 @@ cat >> "$work/release.yaml" <<'ENV'
       S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:-}"
       S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:-}"
 ENV
-if [[ -d copilot-skills/slides-author ]]; then
-  cat >> "$work/release.yaml" <<'SKILL'
-      COPILOT_SKILL_PATHS: /run/copilot-skills/slides-author
-    volumes:
-      - ./copilot-skills/slides-author:/run/copilot-skills/slides-author:ro
-SKILL
+if [[ -f "$registry/registry.json" ]]; then
+  mount_registry
 fi
 trial=( "${base[@]}" -f "$work/release.yaml" )
 "${trial[@]}" config --quiet

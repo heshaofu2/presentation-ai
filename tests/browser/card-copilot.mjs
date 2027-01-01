@@ -126,6 +126,16 @@ try {
   assert.equal(requests.at(-1).history.length, 0);
   await button("Close card AI editor").click();
   await composer.waitFor({ state: "hidden" });
+  await ask("拆为三页");
+  await button("Apply selected (1)").waitFor();
+  const split = await (await api.get(runs + "/" + requests.at(-1).id)).json();
+  assert.equal(split.mode, "deck");
+  const [first, second, third] = split.groups[0].changes;
+  assert.equal(second.after, first.id);
+  assert.equal(third.after, second.page.id);
+  assert.equal(await table.getByText("Alpha", { exact: true }).count(), 1);
+  await button("Discard changes").click();
+  await composer.waitFor({ state: "hidden" });
   await ask("页面结构错误");
   await page
     .getByText("The generated layout failed validation.", { exact: false })
@@ -171,7 +181,7 @@ try {
   }
   assert.equal(task.status, "review");
   assert.deepEqual(task.progress.skills, ["slides-author"]);
-  assert.equal(task.progress.tokens, 1140);
+  assert.equal(task.progress.tokens, 855);
   assert.equal(task.groups.length, 1);
   const back = await browserContext.newPage();
   await back.goto(origin + "/presentation/test-12?lang=en");

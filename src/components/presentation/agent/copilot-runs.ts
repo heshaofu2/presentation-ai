@@ -12,6 +12,7 @@ export type RunSummary = {
   status: string;
 };
 type Progress = {
+  plugin?: string | null;
   tool?: string;
   skills: string[];
   stopReason?: string;
@@ -143,7 +144,8 @@ export async function runCopilot(
     const run: CopilotRun = await response.json();
     if (
       run.slideId !== request.slideId ||
-      run.mode !== (request.mode ?? "slide")
+      (run.mode !== (request.mode ?? "slide") &&
+        !(run.status === "review" && run.mode === "deck"))
     )
       throw Error("Wrong slide");
     progress(run.progress);

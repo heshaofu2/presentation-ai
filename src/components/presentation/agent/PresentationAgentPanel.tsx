@@ -49,8 +49,8 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   const [previewId, setPreviewId] = useState<string>();
   const [copilotRun, setCopilotRun] = useState<CopilotRun>();
   const [saving, setSaving] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [loadedSkills, setLoadedSkills] = useState<string[]>([]);
+  const [progress, setProgress] = useState<CopilotRun["progress"]>();
+  const loadedSkills = progress?.skills ?? [];
   const [warning, setWarning] = useState("");
   const running = useRef<AbortController | null>(null);
   const selected = useMemo(
@@ -131,8 +131,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
     }
     const controller = new AbortController();
     running.current = controller;
-    setProgress("");
-    setLoadedSkills([]);
+    setProgress(undefined);
     setWarning("");
     const { signal } = controller;
     const active = () =>
@@ -156,8 +155,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           signal,
           (p) => {
             if (!active()) return;
-            setLoadedSkills(p?.skills ?? []);
-            setProgress(p?.tool ?? "");
+            setProgress(p);
           },
         );
         if (!active()) return;
@@ -177,6 +175,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         }
         if (copilotRun?.status === "answered")
           void changeRun(copilotRun.id, "discard").catch(() => undefined);
+        setMode(run.mode);
         setCopilotRun(run);
         setHistory([
           ...run.history,
@@ -357,11 +356,11 @@ function AgentSession({ presentationId }: { presentationId: string }) {
     previewDeck && preview ? previewDeck.slides.indexOf(preview) + 1 : page;
   const deckMode = mode === "deck";
   const exitText = deckMode ? t("agentExit") : t("copilotExit", { page });
-  const activity = progress.startsWith("read")
+  const activity = progress?.tool?.startsWith("read")
     ? t("agentRead")
-    : progress === "get_component_docs"
+    : progress?.tool === "get_component_docs"
       ? t("agentDocs")
-      : progress
+      : progress?.tool
         ? t("agentEdit")
         : t("copilotWorking");
   const applyLabel = deckMode
@@ -459,6 +458,11 @@ function AgentSession({ presentationId }: { presentationId: string }) {
       {loadedSkills.length > 0 && (
         <p className="px-4 py-1 text-xs text-muted-foreground">
           {t("agentSkills", { names: loadedSkills.join(", ") })}
+          {progress?.plugin && (
+            <code className="ml-2" title={progress.plugin}>
+              {progress.plugin.slice(0, 7)}
+            </code>
+          )}
         </p>
       )}
       {warning && (

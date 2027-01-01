@@ -3,9 +3,13 @@ import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
 import * as editor from "./editor.ts";
 import { createRunner } from "./loop.mjs";
+import { pin, loadPinned } from "../../src/server/copilot-plugin.ts";
 import { traceFor } from "./trace.mjs";
 
 const run = createRunner(editor);
+const registry = process.env.COPILOT_PLUGIN_DIR;
+if (registry && process.env.COPILOT_SKILL_PATHS?.trim())
+  throw Error("Configure only one Copilot plugin source");
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   max: 3,
@@ -34,11 +38,12 @@ async function claim() {
    SELECT r.id FROM "CopilotRun" r
    WHERE (status='queued' OR (status='running' AND "leaseUntil"<now()))
    AND "expiresAt">now() AND ${allowed}
+   AND (snapshot->'plugin' IS NOT NULL)=$2
    ORDER BY "createdAt" LIMIT 1 FOR UPDATE SKIP LOCKED
  ) UPDATE "CopilotRun" r SET status='running', lease=$1,
     "leaseUntil"=now()+interval '60 seconds',attempts=attempts+1
  FROM candidate WHERE r.id=candidate.id RETURNING r.*`,
-    [randomUUID()],
+    [randomUUID(), Boolean(registry)],
   );
   return rows[0];
 }
@@ -48,7 +53,7 @@ async function execute(job) {
   const signal = AbortSignal.any([
     stopping.signal,
     controller.signal,
-    AbortSignal.timeout(job.mode === "deck" ? 480000 : 120000),
+    AbortSignal.timeout(480000),
   ]);
   const key = [job.id, job.lease];
   const guard = `r.id=$1 AND lease=$2 AND status='running' AND "leaseUntil">now() AND "expiresAt">now() AND ${allowed}`;
@@ -77,10 +82,16 @@ async function execute(job) {
   let progress = job.progress;
   try {
     if (job.attempts > 3) throw Error("Retries exhausted");
+    const ref = job.snapshot.plugin;
+    if (Boolean(registry) !== Boolean(ref))
+      throw Error("Missing plugin binding");
+    const plugin = registry ? await loadPinned(registry, ref) : null;
     const result = await run(
       { ...job.snapshot, mode: job.mode, slideId: job.slideId },
       {
         modelId,
+        skills: plugin?.skills,
+        permissions: plugin?.info.permissions,
         apiKey,
         openAIBase,
         owner: job.ownerId,
@@ -90,16 +101,15 @@ async function execute(job) {
         save: async (state) => {
           signal.throwIfAborted();
           const latest = state.rounds.at(-1);
-          const skills = state.rounds.flatMap((r) =>
-            r.tools.filter((t) => t.skill && t.ok).map((t) => t.skill),
-          );
           progress = {
             turn: state.rounds.length,
+            plugin: plugin?.info.commit,
+            pluginDigest: plugin?.info.id,
             stopReason: state.stopReason,
             stalledTurns: state.stalledTurns,
             tool: latest.tools.at(-1)?.name,
             errorCode: latest.tools.findLast((t) => t.errorCode)?.errorCode,
-            skills: [...new Set(skills)],
+            skills: state.loadedSkills,
             tokens: state.rounds.reduce((n, r) => n + r.total, 0),
           };
           await update("checkpoint=$3, progress=$4", [state, progress]);
@@ -126,13 +136,20 @@ async function execute(job) {
       stopReason: result.stopReason ?? result.status,
       groups: result.groups,
     };
+    // A focused request can produce a multi-page draft. Persist the review
+    // format atomically so a reopened task uses the same group controls.
+    const reviewMode = result.groups.some((g) =>
+      g.changes.some((c) => c.op !== "replace" || c.id !== job.slideId),
+    )
+      ? "deck"
+      : job.mode;
     const published = await pool.query(
       `WITH finished AS (
-     UPDATE "CopilotRun" r SET status=$3,result=$4,checkpoint=NULL,lease=NULL,"leaseUntil"=NULL
+     UPDATE "CopilotRun" r SET status=$3,result=$4,mode=$5,checkpoint=NULL,lease=NULL,"leaseUntil"=NULL
       WHERE ${guard} RETURNING "parentId"
    ) UPDATE "CopilotRun" SET status='superseded',snapshot='{}',result=NULL
      WHERE id IN (SELECT "parentId" FROM finished) AND status='review'`,
-      [...key, status, output],
+      [...key, status, output, reviewMode],
     );
     console.info("copilot.finished", {
       id: job.id,
@@ -164,6 +181,15 @@ if (checkOnly) {
     'SELECT mode, snapshot, checkpoint, "leaseUntil" FROM "CopilotRun" LIMIT 0',
   );
   if (ark && !apiKey) throw Error("Missing Ark credential");
+  if (registry) {
+    const plugin = await loadPinned(registry, await pin(registry));
+    console.info("copilot.plugin", plugin.info);
+    const old = await pool.query(`SELECT 1 FROM "CopilotRun"
+      WHERE status IN ('queued','running') AND "expiresAt">now()
+      AND snapshot->'plugin' IS NULL LIMIT 1`);
+    if (old.rowCount)
+      throw Error("Drain previous Copilot tasks before enabling plugins");
+  }
   if (process.env.COPILOT_SKILL_PATHS?.trim()) {
     const skills = await editor.discoverSkills();
     if (!skills.length) throw Error("No readable Copilot skills");

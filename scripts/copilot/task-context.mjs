@@ -68,25 +68,19 @@ function plainText(block) {
 export function rememberReference(state, call, text) {
   if (call.name === "load_skill") {
     const main = !call.arguments.reference;
-    let source = main ? JSON.parse(text).instructions : text;
-    if (main && call.arguments.name === "slides-author") {
-      source = source
-        .split("\n\n")
-        .filter(
-          (p) =>
-            !p.startsWith("#") &&
-            !p.includes("`slides ") &&
-            !p.includes("scripts/") &&
-            !p.includes("gamma.app/"),
-        )
-        .join("\n");
-    }
+    const source = main ? JSON.parse(text).instructions : text;
     const key =
       call.arguments.name + "/" + (call.arguments.reference ?? "SKILL.md");
     state.references = [
       ...state.references.filter((r) => r.key !== key),
-      { key, guidance: source.slice(0, 1400) },
+      { key, guidance: source },
     ].slice(-4);
+    // Keep complete references. The core guidance lives in the system prompt.
+    while (
+      state.references.length > 1 &&
+      state.references.reduce((n, r) => n + r.guidance.length, 0) > 12000
+    )
+      state.references.shift();
   }
   if (call.name === "get_component_docs") {
     const { components } = JSON.parse(text);

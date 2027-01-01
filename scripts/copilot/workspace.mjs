@@ -13,9 +13,7 @@ export function createWorkspace(editor, job, state, scope, owner) {
     project,
     targets,
   } = editor;
-  const { page, slides } = job;
   const base = draftBase(job);
-  const isDeck = scope.mode === "deck";
   let deck = project(base, state.groups);
   if (!state.rounds.length && !deck.slides.some((p) => p.id === scope.slideId))
     throw Error("Invalid focus");
@@ -136,7 +134,7 @@ export function createWorkspace(editor, job, state, scope, owner) {
         return {
           id,
           page: pos + 1,
-          ...(isDeck && touched.length <= 3
+          ...(touched.length <= 3
             ? {
                 blocks: card.content.slice(0, 10).map((b) => ({
                   type: b.type,
@@ -159,14 +157,7 @@ export function createWorkspace(editor, job, state, scope, owner) {
         theme: deck.theme,
         total: deck.slides.length,
         changed,
-        ...(isDeck
-          ? { applied: title }
-          : {
-              blocks: deck.slides[page - 1].content.slice(0, 100).map((b) => ({
-                type: b.type,
-                text: NodeApi.string(b).slice(0, 500),
-              })),
-            }),
+        applied: title,
       };
     };
 
@@ -198,13 +189,7 @@ export function createWorkspace(editor, job, state, scope, owner) {
       return { ...group, changes };
     });
     const result = project(base, groups);
-    if (
-      !isDeepStrictEqual(deck, result) ||
-      (!isDeck &&
-        result.slides.some(
-          (s, i) => i !== page - 1 && !isDeepStrictEqual(slides[i], s),
-        ))
-    )
+    if (!isDeepStrictEqual(deck, result))
       throw Error("Draft integrity failure");
     const serialized = state.assets.length ? JSON.stringify(groups) : "";
     return {
