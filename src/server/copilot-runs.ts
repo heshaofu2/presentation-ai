@@ -14,6 +14,7 @@ import {
 } from "@/lib/presentation/copilot-draft";
 import { getPresentationCustomization } from "@/lib/presentation/customization";
 import { aiForbidden, auth } from "@/server/auth";
+import { pin } from "./copilot-plugin";
 import { db } from "@/server/db";
 import { savePresentationVersion } from "@/server/presentation-save";
 import { readBoundedBody } from "@/server/slide-request";
@@ -219,7 +220,11 @@ export async function enqueue(req: Request, ownerId: string) {
     const page =
       project(base, groups).slides.findIndex((s) => s.id === slideId) + 1;
     if (!page) return fail();
+    const registry = process.env.COPILOT_PLUGIN_DIR;
+    const plugin = registry ? await pin(registry).catch(() => null) : undefined;
+    if (plugin === null) return fail(503);
     const snapshot = {
+      plugin,
       slides,
       page,
       theme: p.theme,

@@ -90,14 +90,14 @@ for i in $(seq 1 30); do [[ -s "$fixture/model-port" ]] && break; sleep 0.1; don
 model_port=$(cat "$fixture/model-port")
 [[ "$model_port" =~ ^[0-9]+$ ]]
 export OPENAI_BASE_URL="http://127.0.0.1:$model_port/v1" OPENAI_API_KEY=local-only-test ARK_DEEPSEEK_MODEL=""
-mkdir "$fixture/slides-author"
-printf '%s\n' '---' 'name: slides-author' 'description: Example skill' '---' 'fixture instructions' > "$fixture/slides-author/SKILL.md"
+export COPILOT_PLUGIN_DIR="$fixture/copilot" COPILOT_SKILL_PATHS=""
 node scripts/copilot/build.mjs
+node --input-type=module -e 'import {publish} from "./tests/browser/plugin-fixture.mjs"; publish(1)'
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
-COPILOT_SKILL_PATHS="$fixture/slides-author" node build/copilot.mjs --check
+node build/copilot.mjs --check
 node tests/browser/copilot-recovery.mjs
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=false WHERE id='test-owner'"
-COPILOT_SKILL_PATHS="$fixture/slides-author" node build/copilot.mjs > "$fixture/worker.log" 2>&1 &
+node build/copilot.mjs > "$fixture/worker.log" 2>&1 &
 worker_pid=$!
 # Exercise the compiled app when a local production build is available.
 if [[ -f .next/BUILD_ID ]]; then
@@ -111,6 +111,7 @@ PORT="$port" node scripts/release-smoke.mjs || { tail -30 "$fixture/server.log";
 node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
 node tests/browser/copilot-deck.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+node tests/browser/copilot-isolation.mjs || { tail -30 "$fixture/worker.log"; tail -40 "$fixture/server.log"; exit 1; }
 node tests/browser/card-copilot.mjs || { tail -30 "$fixture/worker.log"; tail -60 "$fixture/server.log"; exit 1; }
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=false WHERE id='test-owner'"
 node tests/browser/autosave.mjs || { tail -60 "$fixture/server.log"; exit 1; }

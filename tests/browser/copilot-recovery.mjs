@@ -1,3 +1,4 @@
+import { current, publish } from "./plugin-fixture.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -14,6 +15,7 @@ if (
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
 const snapshot = {
+  plugin: current(),
   slides: [
     { id: "one", content: [{ type: "h1", children: [{ text: "before" }] }] },
   ],
@@ -40,6 +42,7 @@ const server = http.createServer(async (req, res) => {
   const body = JSON.parse(Buffer.concat(raw));
   const last = body.messages.at(-1);
   count++;
+  assert.ok(body.messages[0].content.includes("fixture instructions 1"));
   if (count === 2) return;
   const tool = last.role === "user";
   const delta = tool
@@ -100,6 +103,7 @@ try {
   assert.equal(count, 2);
   child.kill("SIGKILL");
   await once(child, "exit");
+  publish(2);
   const prior = await read();
   assert.equal(prior.checkpoint.revision, 1);
   assert.equal(prior.result, null);
@@ -113,6 +117,8 @@ try {
   const after = await read();
   assert.equal(after.status, "review");
   assert.equal(after.attempts, 2);
+  assert.equal(after.progress.pluginDigest, snapshot.plugin.id);
+  console.log("PASS restarted worker uses pinned v1 after publishing v2");
   assert.equal(after.result.answer, "completed");
   assert.equal(after.result.groups.length, 1);
   assert.equal(after.result.groups[0].id, prior.checkpoint.groups[0].id);

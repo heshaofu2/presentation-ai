@@ -1,3 +1,4 @@
+import { publish } from "./plugin-fixture.mjs";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { chromium } from "playwright-core";
@@ -164,14 +165,23 @@ try {
   const second = await submit("整稿测试");
   await waitForReview();
   const previous = await (await api.get(second)).json();
+  assert.equal(previous.progress.plugin, "2".repeat(40));
+  const nextPlugin = publish(3);
+  await page.getByText("2222222", { exact: true }).waitFor();
   const added = previous.groups[0].changes[1].page.id;
   await boxes.nth(1).uncheck();
   await boxes.last().uncheck();
   await page.getByLabel("Preview slide").selectOption(added);
-  await submit("继续修改拆出的页面");
+  const nextUrl = await submit("继续修改拆出的页面");
   await page.getByText("仅保留拆页并改标题", { exact: true }).waitFor();
   assert.deepEqual(requests.at(-1).groupIds, [previous.groups[0].id]);
   assert.equal(requests.at(-1).slideId, added);
+  assert.equal(
+    (await (await api.get(nextUrl)).json()).progress.pluginDigest,
+    nextPlugin.id,
+  );
+  await page.getByText("3333333", { exact: true }).waitFor();
+  console.log("PASS new request on the same draft uses v3");
   assert.equal(await boxes.count(), 1);
   await apply(1);
   const continued = await check(before.theme, 3);

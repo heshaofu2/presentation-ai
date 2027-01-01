@@ -92,10 +92,10 @@ const rewrite = (id, xml) => ({
   args: { id, xml, title: "例子" },
 });
 const valid = rewrite("b", "<H1>示例</H1><P>前后对比</P>");
-test("Pi loop rejects out-of-scope and malformed XML and resumes a committed edit once", async () => {
+test("Pi loop rejects unknown pages and malformed XML and resumes a committed edit once", async () => {
   let checkpoint;
   const turns = [
-    rewrite("a", "<H1>越界</H1>"),
+    rewrite("missing", "<H1>越界</H1>"),
     rewrite("b", "<INVALID/>"),
     valid,
     {},
@@ -173,7 +173,7 @@ const recolor = {
   },
 };
 
-test("Pi uses deck-only tools and a fresh outline, preserving linked insert IDs on resume", async () => {
+test("Pi uses deck tools and a fresh outline, preserving linked insert IDs on resume", async () => {
   const deck = { ...job, mode: "deck" };
   const reqs = [];
   const server = chat([splitPage, recolor, {}]);
@@ -214,7 +214,7 @@ test("Pi uses deck-only tools and a fresh outline, preserving linked insert IDs 
   assert.notEqual(next.groups[0].id, first.groups[0].id);
 });
 
-test("Pi rejects failed group atomically, overlapping batch writes and tools outside single-page scope", async () => {
+test("Pi rejects failed group atomically and overlapping writes, allowing splits from a page", async () => {
   const bad = group([
     { op: "delete", id: "b" },
     { op: "delete", id: "a" },
@@ -229,8 +229,8 @@ test("Pi rejects failed group atomically, overlapping batch writes and tools out
     [false, true, false],
   );
   const single = await run(job, { ...options, fetch: chat([splitPage, {}]) });
-  assert.equal(single.revision, 0);
-  assert.equal(single.groups.length, 0);
+  assert.equal(single.revision, 1);
+  assert.equal(single.groups.length, 1);
 });
 
 test("deck feedback refreshes the outline and supplies editor examples on invalid nesting", async () => {
@@ -331,7 +331,7 @@ test("Pi advertises Skill metadata in both scopes and reads only requested sourc
   }
 });
 
-test("Pi changes order, removes a page and reports IDs without leaking deck tools to single slide", async () => {
+test("Pi changes order, removes a page and reports IDs from the shared tool set", async () => {
   const result = await run(
     { ...job, mode: "deck" },
     {
@@ -499,8 +499,8 @@ test("total-token budget is distinct from successful completion", async () => {
       const res = await fake(i, o);
       return new Response(
         (await res.text())
-          .replace('"prompt_tokens":200', '"prompt_tokens":100000')
-          .replace('"total_tokens":215', '"total_tokens":100015'),
+          .replace('"prompt_tokens":200', '"prompt_tokens":300000')
+          .replace('"total_tokens":215', '"total_tokens":300015'),
         { headers: res.headers },
       );
     },
@@ -629,4 +629,92 @@ test("three rejected layouts stop without publishing or including user content i
   assert.deepEqual(r.groups, []);
   assert.equal(r.rounds.at(-1).tools[0].errorCode, "UNSUPPORTED_TAG");
   assert.doesNotMatch(JSON.stringify(r.rounds), /private/i);
+});
+
+test("page, selection and header have identical tools and can all split one page", async () => {
+  let expectedTools;
+  const core = "Keep all guidance. " + "x".repeat(1450) + " END_OF_CORE";
+  for (const entry of [
+    { mode: "deck" },
+    { mode: "slide" },
+    {
+      mode: "slide",
+      selection: {
+        kind: "text",
+        paths: [
+          [0, 0],
+          [0, 0],
+        ],
+        offsets: [0, 1],
+        text: "a",
+      },
+    },
+  ]) {
+    const seen = [];
+    const result = await run(
+      { ...job, ...entry, page: 1, prompt: "把这一页拆成三页" },
+      {
+        ...options,
+        skills: [
+          {
+            name: "slides-author",
+            description: "Write",
+            core,
+            read: () => {
+              throw Error("unexpected load");
+            },
+          },
+        ],
+        fetch: capture(
+          [
+            group([
+              ...splitPage.args.changes,
+              { op: "insert", after: "a", xml: "<H1>part three</H1>" },
+            ]),
+            {},
+          ],
+          seen,
+        ),
+      },
+    );
+    const tools = seen[0].payload.tools.map((t) => t.function.name);
+    expectedTools ??= tools;
+    assert.deepEqual(tools, expectedTools);
+    assert.ok(tools.includes("change_group"));
+    assert.ok(!tools.includes("load_skill"));
+    for (const { payload } of seen) {
+      assert.equal(
+        JSON.stringify(payload.messages).split("END_OF_CORE").length,
+        2,
+      );
+      const user = payload.messages.find((m) => m.role === "user").content;
+      assert.deepEqual(
+        JSON.parse(typeof user === "string" ? user : user[0].text).loadedSkills,
+        ["slides-author"],
+      );
+    }
+    assert.equal(result.status, "completed");
+    assert.equal(result.groups.length, 1);
+    assert.equal(result.groups[0].changes.length, 3);
+    const [, second, third] = result.groups[0].changes;
+    assert.equal(second.after, "a");
+    assert.equal(third.after, second.page.id);
+    assert.equal(job.slides.length, 2);
+  }
+});
+
+test("a restricted plugin cannot insert pages via a nested group", async () => {
+  const seen = [];
+  const result = await run(job, {
+    ...options,
+    permissions: ["write_dsl"],
+    fetch: capture([splitPage, valid, {}], seen),
+  });
+  const tools = seen[0].payload.tools.map((t) => t.function.name);
+  assert.ok(!tools.includes("insert_slide"));
+  assert.ok(!tools.includes("set_theme"));
+  assert.ok(tools.includes("change_group"));
+  assert.equal(result.rounds[0].tools[0].ok, false);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].changes[0].id, "b");
 });

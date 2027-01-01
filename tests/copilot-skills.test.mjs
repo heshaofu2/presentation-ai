@@ -77,3 +77,61 @@ test("slides-author delegates its DSL reference to editor rules", async (t) => {
   assert.doesNotMatch(output, /stale rules/);
   assert.match(output, /get_component_docs/);
 });
+
+test("read-only plugin discovers a second skill and validates shared core links", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "copilot-plugin-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const root = join(dir, "skills", "slides-author");
+  const extra = join(dir, "skills", "outline");
+  await mkdir(join(root, "references"), { recursive: true });
+  await mkdir(extra);
+  await writeFile(
+    join(root, "SKILL.md"),
+    "---\nname: slides-author\ndescription: Write\n---\n[Core](references/authoring.md)",
+  );
+  await writeFile(
+    join(extra, "SKILL.md"),
+    "---\nname: outline\ndescription: Outline\n---\nOn demand",
+  );
+  const manifest = join(dir, "plugin.json");
+  const writeManifest = (skills) =>
+    writeFile(
+      manifest,
+      JSON.stringify({ name: "slides-author", version: "1.0.0", skills }),
+    );
+  await writeManifest(["slides-author", "outline"]);
+  await assert.rejects(discoverSkills([dir]));
+  await writeFile(join(root, "references/authoring.md"), "Keep this core");
+  const found = await discoverSkills([dir]);
+  assert.deepEqual(
+    found.map((s) => s.name),
+    ["slides-author", "outline"],
+  );
+  assert.equal(found[0].core, "Keep this core");
+  await assert.rejects(found[0].read("scripts/slides.mjs"));
+  await writeManifest(["../other"]);
+  await assert.rejects(discoverSkills([dir]));
+  await symlink(extra, join(dir, "skills", "outside"));
+  await writeManifest(["outside"]);
+  await assert.rejects(discoverSkills([dir]));
+});
+
+test("standalone authoring and packaged authoring expose the same guidance, never the local CLI", async (t) => {
+  const { root } = await fixture(t, "slides-author");
+  const corePath = "references/authoring.md";
+  const core = "Use a before/after comparison";
+  await writeFile(join(root, corePath), core);
+  await writeFile(join(root, "references/cli.md"), "PRIVATE_CLI");
+  await writeFile(
+    join(root, "SKILL.md"),
+    "---\nname: slides-author\ndescription: Write\n---\n[Core](references/authoring.md) [PRIVATE_CLI](references/cli.md)",
+  );
+  const [direct] = await discoverSkills([root]);
+  assert.equal(direct.core, core);
+  assert.doesNotMatch(await direct.read(), /PRIVATE_CLI|cli\.md/);
+  await assert.rejects(direct.read("references/cli.md"));
+  await writeFile(join(root, corePath), "New version");
+  assert.equal(await direct.read(corePath), core);
+  const [updated] = await discoverSkills([root]);
+  assert.equal(updated.core, "New version");
+});

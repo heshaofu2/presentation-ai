@@ -30,7 +30,7 @@ FROM base AS production
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 
 COPY --from=release-build --chown=node:node /app/.next/standalone ./
-COPY --from=release-build --chown=node:node /app/build/copilot.mjs ./build/copilot.mjs
+COPY --from=release-build --chown=node:node /app/build/copilot.mjs /app/build/plugin.mjs ./build/
 COPY --from=release-build --chown=node:node /app/.next/static ./.next/static
 
 COPY --from=release-build --chown=node:node /app/prisma/maintenance ./prisma/maintenance

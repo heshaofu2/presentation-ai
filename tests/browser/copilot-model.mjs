@@ -23,10 +23,16 @@ const app = http.createServer(async (req, res) => {
     const count =
       last.role === "tool" ? Number(last.tool_call_id.split("_")[1]) + 1 : 0;
     const names = tools.map((t) => t.function.name);
-    const isDeck = context.scope.mode === "deck";
+    if (
+      !context.loadedSkills.includes("slides-author") ||
+      !messages[0].content.includes("fixture instructions") ||
+      names.includes("load_skill")
+    )
+      throw Error("Expected built-in guidance without an extra tool call");
     if (
       !names.includes("edit_block") ||
-      names.includes("change_group") !== isDeck ||
+      context.scope.mode !== "deck" ||
+      !names.includes("change_group") ||
       names.includes("view_slide")
     )
       throw Error("Invalid tool scope");
@@ -37,7 +43,6 @@ const app = http.createServer(async (req, res) => {
       if (count === 0)
         await new Promise((resolve) => setTimeout(resolve, 1600));
       steps = [
-        ["load_skill", { name: "slides-author" }],
         ["get_component_docs", { tags: ["CALLOUT"] }],
         [
           "write_dsl",
@@ -48,8 +53,22 @@ const app = http.createServer(async (req, res) => {
           },
         ],
       ];
-      if (count === 1 && !last.content.includes("fixture instructions"))
-        throw Error("Skill missing");
+    }
+    if (prompt === "拆为三页") {
+      title = "拆页已准备";
+      steps = [
+        [
+          "change_group",
+          {
+            title,
+            changes: [
+              { op: "rewrite", id, xml: "<H1>Part one</H1>" },
+              { op: "insert", after: id, xml: "<H1>Part two</H1>" },
+              { op: "insert", after: id, xml: "<H1>Part three</H1>" },
+            ],
+          },
+        ],
+      ];
     }
     if (prompt === "页面结构错误") {
       steps = Array(3).fill([
