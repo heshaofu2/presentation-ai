@@ -26,7 +26,7 @@ export const boxItemVariants = cva(
         sideline: "border-y-2 border-r-2 border-l-8 bg-transparent",
         "side-label": "border-y-0 border-r-0 border-l-8 bg-transparent",
         "top-label": "border-x-0 border-t-8 border-b-0 bg-transparent",
-        "top-circle": "relative mt-6 border-2 bg-transparent pt-10",
+        "top-circle": "relative border-2 bg-transparent pt-8",
         joined: "rounded-none!",
         "joined-icon": "relative rounded-none!",
         leaf: "rounded-none rounded-tl-lg! rounded-br-lg!",
@@ -106,6 +106,7 @@ export const BoxItem = (props: PlateElementProps<TBoxItemElement>) => {
       className={cn(
         "group @container/box-item",
         isPresenting ? "w-full self-stretch" : "size-full",
+        boxType === "top-circle" && "pt-9",
       )}
     >
       <div

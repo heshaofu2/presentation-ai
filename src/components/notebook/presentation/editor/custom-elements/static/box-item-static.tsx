@@ -58,7 +58,13 @@ export function BoxItemStatic(props: SlateElementProps<TBoxItemElement>) {
   const alignment = itemAlignment ?? parentAlignment ?? "left";
 
   return (
-    <SlateElement {...props} className="@container/box-item self-stretch">
+    <SlateElement
+      {...props}
+      className={cn(
+        "@container/box-item self-stretch",
+        boxType === "top-circle" && "pt-9",
+      )}
+    >
       <div
         className={cn(
           boxItemVariants({
