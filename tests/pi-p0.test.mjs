@@ -598,3 +598,35 @@ test("a rewritten slide gets new text handles and another page retains its valid
   );
   assert.equal(r.page.content[0].children[0].text, "correct");
 });
+
+test("failed layout writes get editor guidance and a simpler recovery path before the guard stops", async () => {
+  const seen = [];
+  const invalid = rewrite(
+    "b",
+    "<H1>举个例子</H1><BEFORE-AFTER><H3>改动前</H3></BEFORE-AFTER>",
+  );
+  const nested = rewrite("b", "<H1>举个例子</H1><P>改动前<CODE>old</CODE></P>");
+  const r = await run(job, {
+    ...options,
+    fetch: capture([invalid, nested, valid, {}], seen),
+  });
+  assert.match(seen[0].payload.messages[0].content, /BEFORE-AFTER\(2×DIV\)/);
+  assert.match(
+    seen[1].task.lastError,
+    /<BEFORE-AFTER><DIV>.*<\/DIV><DIV>.*<\/DIV><\/BEFORE-AFTER>/,
+  );
+  assert.match(seen[2].task.notice, /edit_block/);
+  assert.equal(seen[3].task.notice, undefined);
+  assert.equal(r.status, "completed");
+  assert.equal(r.groups.length, 1);
+  assert.equal(r.rounds[0].tools[0].errorCode, "INVALID_NESTING");
+});
+
+test("three rejected layouts stop without publishing or including user content in diagnostics", async () => {
+  const bad = rewrite("b", "<H1>private title</H1><PRIVATE/>");
+  const r = await run(job, { ...options, fetch: chat([bad, bad, bad]) });
+  assert.equal(r.stopReason, "no_progress");
+  assert.deepEqual(r.groups, []);
+  assert.equal(r.rounds.at(-1).tools[0].errorCode, "UNSUPPORTED_TAG");
+  assert.doesNotMatch(JSON.stringify(r.rounds), /private/i);
+});

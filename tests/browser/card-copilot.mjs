@@ -126,6 +126,15 @@ try {
   assert.equal(requests.at(-1).history.length, 0);
   await button("Close card AI editor").click();
   await composer.waitFor({ state: "hidden" });
+  await ask("页面结构错误");
+  await page
+    .getByText("The generated layout failed validation.", { exact: false })
+    .waitFor();
+  assert.equal(await composer.inputValue(), "页面结构错误");
+  assert.equal(await button("Apply changes").count(), 0);
+  assert.equal(await table.getByText("Alpha", { exact: true }).count(), 1);
+  await button("Close card AI editor").click();
+  await composer.waitFor({ state: "hidden" });
   const queued = page.waitForResponse(
     (r) => r.url() === runs && r.status() === 202,
   );

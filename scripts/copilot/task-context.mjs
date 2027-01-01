@@ -49,7 +49,10 @@ export function taskState(state, deck) {
     ...(state.stalledTurns
       ? {
           notice:
-            "上一轮没有新进展。对照用户目标，修复明确问题或直接总结，不重复同一操作。",
+            state.stalledTurns >= 2 &&
+            state.rounds.at(-1)?.tools.some((t) => t.errorCode)
+              ? "写入未通过校验。若用户未指定版式，优先用 edit_block 填写现有文本，或用 H1 和纯文本 P 简化排版。保留用户要求、范围和原内容。未成功写入不得声称已修改。"
+              : "上一轮没有新进展。对照用户目标，修复明确问题或直接总结，不重复同一操作。",
         }
       : {}),
   };
@@ -93,6 +96,9 @@ export function rememberReference(state, call, text) {
         {
           tag,
           children: rule.children,
+          itemChildren: rule.itemChildren,
+          childCount: rule.childCount,
+          maxChildren: rule.maxChildren,
           example: rule.example?.slice(0, 350),
         },
       ].slice(-16);

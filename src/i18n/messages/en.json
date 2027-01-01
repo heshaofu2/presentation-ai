@@ -490,6 +490,8 @@
     "piApplying": "Applying changes…",
     "piLoading": "Loading saved task…",
     "piKeep": "Keep for later",
+    "piInvalidLayout": "The generated layout failed validation. Your original is unchanged. Try asking to keep the layout and edit only the text.",
+    "piStalled": "Copilot stopped after several attempts without progress. Your original is unchanged. Specify what to change or where.",
     "piFailed": "The task failed. Submit your request again.",
     "agentSkills": "Skills used this turn · {names}",
     "agentDocs": "Checking component options…",

@@ -162,7 +162,14 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         );
         if (!active()) return;
         if (run.status === "failed") {
-          setError(t("piFailed"));
+          const stalled = run.progress?.stopReason === "no_progress";
+          setError(
+            stalled
+              ? run.progress?.errorCode
+                ? t("piInvalidLayout")
+                : t("piStalled")
+              : t("piFailed"),
+          );
           setInput(run.prompt);
           getState().setCardEditRequest(null);
           void changeRun(run.id, "discard").catch(() => undefined);

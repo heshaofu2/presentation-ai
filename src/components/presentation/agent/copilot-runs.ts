@@ -11,7 +11,12 @@ export type RunSummary = {
   mode: "deck" | "slide";
   status: string;
 };
-type Progress = { tool?: string; skills: string[] };
+type Progress = {
+  tool?: string;
+  skills: string[];
+  stopReason?: string;
+  errorCode?: string;
+};
 export type CopilotRun = RunSummary & {
   baseVersion: string;
   progress?: Progress;

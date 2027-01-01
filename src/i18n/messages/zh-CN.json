@@ -490,6 +490,8 @@
     "piApplying": "正在应用修改…",
     "piLoading": "正在读取已保存的任务…",
     "piKeep": "保留草稿，稍后查看",
+    "piInvalidLayout": "生成的页面结构未通过校验，原稿未改动。可以试试“保留当前版式，只补充文字”。",
+    "piStalled": "连续多轮没有新进展，已停止任务。原稿未改动，请指定要修改的内容或位置。",
     "piFailed": "任务未完成，请重新提交要求。",
     "agentSkills": "本轮已加载 Skill · {names}",
     "agentDocs": "正在查阅组件规范…",

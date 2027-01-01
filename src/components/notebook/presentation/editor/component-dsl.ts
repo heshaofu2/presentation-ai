@@ -160,8 +160,20 @@ const blocks: Record<string, Rule> = {
     usage: "围绕中心概念，必填 centerText",
   },
   "CONNECTED-CIRCLES": { ...items, usage: "相互关联的概念" },
-  COMPARE: { ...items, childCount: 2, usage: "同维度比较" },
-  "BEFORE-AFTER": { ...items, childCount: 2, usage: "前后变化" },
+  COMPARE: {
+    ...items,
+    childCount: 2,
+    usage: "同维度比较",
+    example:
+      "<COMPARE><DIV><H2>方案一</H2><P>分批迁移</P></DIV><DIV><H2>方案二</H2><P>整体迁移</P></DIV></COMPARE>",
+  },
+  "BEFORE-AFTER": {
+    ...items,
+    childCount: 2,
+    usage: "前后变化",
+    example:
+      "<BEFORE-AFTER><DIV><H2>原来</H2><P>用姓名关联</P></DIV><DIV><H2>现在</H2><P>用账号关联</P></DIV></BEFORE-AFTER>",
+  },
   STATS: {
     ...items,
     attributes: {
@@ -231,7 +243,13 @@ export function componentRule(tag: string) {
   return Object.hasOwn(rules, tag) ? rules[tag] : undefined;
 }
 
-export const componentIndex = Object.keys(blocks).join(", ");
+export const componentIndex = Object.entries(blocks)
+  .map(([tag, rule]) => {
+    if (rule.children === "text" || !rule.children.length) return tag;
+    const count = rule.childCount ? rule.childCount + "×" : "";
+    return tag + "(" + count + rule.children.join(",") + ")";
+  })
+  .join(", ");
 
 export function componentDocs(tags: string[] = []) {
   const names = tags.length
