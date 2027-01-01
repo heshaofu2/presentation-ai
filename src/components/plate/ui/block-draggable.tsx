@@ -263,9 +263,9 @@ function Draggable(props: PlateElementProps) {
   const isContentHeightElement =
     element.type === QUOTE_ELEMENT || isColumnGroup;
   const elementRenderToken = (element as ElementWithRenderToken).lastUpdate;
-  const childrenRenderKey = `${String(element.id ?? element.type)}:${path.join(
-    ".",
-  )}:${String(elementRenderToken ?? "")}`;
+  // Inserting a paragraph above a block shifts its path. Remounting the
+  // editable subtree on that shift would detach the browser's caret.
+  const childrenRenderKey = `${String(element.id ?? element.type)}:${String(elementRenderToken ?? "")}`;
   const showHoverBorder = React.useMemo(
     () => BLOCKS.some((block) => block.type === element.type),
     [element.type],

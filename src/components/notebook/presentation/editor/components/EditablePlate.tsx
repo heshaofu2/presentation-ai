@@ -1,7 +1,7 @@
 "use client";
 
 import { BlockSelectionPlugin } from "@platejs/selection/react";
-import { KEYS, type Value } from "platejs";
+import { KEYS, RangeApi, type Value } from "platejs";
 import { Plate, type PlateEditor } from "platejs/react";
 import {
   useCallback,
@@ -9,6 +9,7 @@ import {
   useRef,
   type ClipboardEvent,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
 
@@ -129,6 +130,54 @@ export function EditablePlate({
   const isBlockSelectionInput = (target: EventTarget) =>
     target === editor.getOption(BlockSelectionPlugin, "shadowInputRef")?.current;
 
+  const syncCaret = (event: InputEvent | ReactKeyboardEvent<HTMLDivElement>) => {
+    const input = "nativeEvent" in event ? event.nativeEvent : event;
+    if (input instanceof KeyboardEvent) {
+      if (
+        !input.key.startsWith("Arrow") &&
+        input.key !== "Backspace" &&
+        input.key !== "Delete"
+      ) {
+        return;
+      }
+    } else if (
+      !(input instanceof InputEvent) ||
+      !["insertParagraph", "insertLineBreak", "insertText"].includes(
+        input.inputType,
+      )
+    ) {
+      return;
+    }
+    if (
+      event.target !== editorRef.current ||
+      input.isComposing ||
+      editor.api.isComposing()
+    ) {
+      return;
+    }
+
+    // A rapid edit can precede selectionchange. Slate would restore the old
+    // caret after applying the input at the browser's new position.
+    const selection = window.getSelection();
+    if (
+      !selection?.isCollapsed ||
+      !editor.api.hasEditableTarget(selection.anchorNode)
+    ) {
+      return;
+    }
+
+    const range = editor.api.toSlateRange(selection, {
+      exactMatch: true,
+      suppressThrow: true,
+    });
+    if (
+      range &&
+      (!editor.selection || !RangeApi.equals(range, editor.selection))
+    ) {
+      editor.tf.select(range);
+    }
+  };
+
   const handleCopy = (event: ClipboardEvent<HTMLDivElement>) => {
     const isBlockSelection = isBlockSelectionInput(event.target);
     if (!isBlockSelection && event.target !== editorRef.current) return;
@@ -237,6 +286,8 @@ export function EditablePlate({
             id={id}
             variant="ghost"
             readOnly={isPreview || isGenerating || isReadOnlyMode}
+            onKeyDownCapture={syncCaret}
+            onDOMBeforeInput={syncCaret}
             style={{
               ...alignmentStyle,
               ...presentModeEditorStyle,
