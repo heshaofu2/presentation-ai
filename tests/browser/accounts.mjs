@@ -68,6 +68,45 @@ try {
     assert.equal(await verify(phone, challenge.id), true);
     assert.equal((await session()).user.maskedPhone, "+86139****0001");
     console.log("PASS registration off still allows existing verified phones");
+
+    // Verify both providers in separate sessions of the same selected administrator.
+    const adminClient = (await browser.newContext({ baseURL: origin })).request;
+    const adminPhone = "13900000010";
+    const adminChallenge = await send(adminPhone, "login", adminClient);
+    assert.ok(adminChallenge.id, adminChallenge.error);
+    assert.equal(await verify(adminPhone, adminChallenge.id, "000000", adminClient), false);
+    assert.equal(await verify(adminPhone, adminChallenge.id, code, adminClient), true);
+    const adminSession = (await session(adminClient)).user;
+    assert.equal(adminSession.id, "admin");
+    assert.equal(adminSession.isAdmin, true);
+
+    const passwordContext = await browser.newContext({ baseURL: origin, locale: "zh-CN" });
+    const passwordPage = await passwordContext.newPage();
+    await passwordPage.goto("/auth/signin");
+    await passwordPage.getByText("使用邮箱和密码登录").click();
+    await passwordPage.getByLabel("邮箱", { exact: true }).fill("admin@example.test");
+    await passwordPage.getByLabel("密码", { exact: true }).fill("local-only-test-password");
+    await passwordPage.getByRole("button", { name: "登录", exact: true }).click();
+    await passwordPage.waitForURL(origin + "/presentation");
+    assert.equal((await session(passwordContext.request)).user.id, adminSession.id);
+    assert.equal((await session(passwordContext.request)).user.isAdmin, true);
+
+    const otherPhone = "13900000011";
+    await db.query(
+      `INSERT INTO "User" (id, phone, "phoneVerifiedAt", "hasAccess", role, "updatedAt")
+         VALUES ('other-admin', $1, now(), true, 'ADMIN', now())`,
+      ["+86" + otherPhone],
+    );
+    const otherClient = (await browser.newContext({ baseURL: origin })).request;
+    const otherChallenge = await send(otherPhone, "login", otherClient);
+    assert.ok(otherChallenge.id, otherChallenge.error);
+    assert.equal(await verify(otherPhone, otherChallenge.id, code, otherClient), false);
+    assert.equal(await session(otherClient), null);
+
+    await db.query(`UPDATE "User" SET "phoneVerifiedAt"=NULL WHERE id='admin'`);
+    assert.equal(await session(adminClient), null);
+    assert.equal((await session(passwordContext.request)).user.id, adminSession.id);
+    console.log("PASS selected administrator SMS and password, other admin denied, verification loss revokes SMS");
   } else {
     assert.equal(
       (await one(`SELECT "aiEnabled" FROM "User" WHERE id='legacy'`)).aiEnabled,
