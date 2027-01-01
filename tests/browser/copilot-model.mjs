@@ -54,6 +54,13 @@ const app = http.createServer(async (req, res) => {
         ],
       ];
     }
+    const overBudget = prompt === "整稿审阅超限";
+    if (overBudget) {
+      steps = [
+        ["read_outline", { start: 0 }],
+        ["read_slide", { id }],
+      ];
+    }
     if (prompt === "拆为三页") {
       title = "拆页已准备";
       steps = [
@@ -218,9 +225,9 @@ const app = http.createServer(async (req, res) => {
       { index: 0, delta: {}, finish_reason: name ? "tool_calls" : "stop" },
     ]);
     chunk([], {
-      prompt_tokens: 250,
+      prompt_tokens: overBudget ? 130000 : 250,
       completion_tokens: 35,
-      total_tokens: 285,
+      total_tokens: overBudget ? 130035 : 285,
       prompt_tokens_details: { cached_tokens: 128 },
     });
     res.end("data: [DONE]\n\n");

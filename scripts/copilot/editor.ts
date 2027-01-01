@@ -2,6 +2,7 @@ export {
   componentDocs,
   componentIndex,
 } from "@/components/notebook/presentation/editor/component-dsl";
+export { getCanvasSummary } from "@/lib/presentation/canvas-summary";
 export {
   compileChanges,
   describeFailure,
