@@ -92,39 +92,56 @@ const ARK_CLOUD_MODELS = [
   },
 ] as const;
 
+export type CloudModelOptions = {
+  cloudProvider: "ark" | "openai" | "aliyun";
+  aliyunModel?: string;
+};
+
 export function ModelPicker({
   shouldShowLabel = true,
-  useArkDeepSeek,
-}: {
-  shouldShowLabel?: boolean;
-  useArkDeepSeek: boolean;
-}) {
+  cloudProvider,
+  aliyunModel,
+}: CloudModelOptions & { shouldShowLabel?: boolean }) {
   const t = useTranslations("editor");
   const { modelProvider, setModelProvider, modelId, setModelId } =
     usePresentationState();
 
   const { data: modelsData, isLoading, isInitialLoad } = useLocalModels();
   const hasRestoredFromStorage = useRef(false);
-  const cloudModels = useArkDeepSeek ? ARK_CLOUD_MODELS : OPENAI_MODELS;
+  const cloudModels = cloudProvider === "ark" ? ARK_CLOUD_MODELS : OPENAI_MODELS;
+  const cloudOptions = [
+    ...(aliyunModel
+      ? [{ value: "aliyun", label: aliyunModel, description: t("aliyunModelStudio") }]
+      : []),
+    ...(cloudProvider === "aliyun"
+      ? []
+      : cloudModels.map((model) => ({ ...model, value: `openai-${model.id}` }))),
+  ];
   const getCloudModel = (id: string) =>
     cloudModels.find((model) => model.id === id) ?? cloudModels[0];
 
   useEffect(() => {
     if (!hasRestoredFromStorage.current) {
       const savedModel = getSelectedModel();
-      if (savedModel) {
-        modelPickerLogger.info("Restoring previously selected model", {
-          modelProvider: savedModel.modelProvider,
-          modelId: savedModel.modelId || "gpt-4o-mini",
-        });
-        setModelProvider(
-          savedModel.modelProvider as "openai" | "ollama" | "lmstudio",
-        );
+      if (
+        savedModel?.modelProvider === "ollama" ||
+        savedModel?.modelProvider === "lmstudio"
+      ) {
+        setModelProvider(savedModel.modelProvider);
         setModelId(savedModel.modelId);
+      } else if (
+        aliyunModel &&
+        (cloudProvider === "aliyun" || savedModel?.modelProvider === "aliyun")
+      ) {
+        setModelProvider("aliyun");
+        setModelId(aliyunModel);
+      } else {
+        setModelProvider("openai");
+        setModelId(getCloudModel(savedModel?.modelId ?? "").id);
       }
       hasRestoredFromStorage.current = true;
     }
-  }, [setModelId, setModelProvider]);
+  }, [aliyunModel, cloudProvider, setModelId, setModelProvider]);
 
   const displayData = modelsData || {
     localModels: [],
@@ -161,6 +178,8 @@ export function ModelPicker({
   });
 
   const getCurrentModelValue = () => {
+    if (modelProvider === "aliyun") return "aliyun";
+
     if (modelProvider === "ollama") {
       return `ollama-${modelId}`;
     }
@@ -174,6 +193,8 @@ export function ModelPicker({
 
   const getCurrentModelOption = () => {
     const currentValue = getCurrentModelValue();
+
+    if (modelProvider === "aliyun") return { label: aliyunModel, icon: Bot };
 
     if (modelProvider === "openai") {
       const currentModel = getCloudModel(modelId);
@@ -208,6 +229,13 @@ export function ModelPicker({
   };
 
   const handleModelChange = (value: string) => {
+    if (value === "aliyun" && aliyunModel) {
+      setModelProvider("aliyun");
+      setModelId(aliyunModel);
+      setSelectedModel("aliyun", aliyunModel);
+      return;
+    }
+
     if (value.startsWith("openai-")) {
       const selectedModelId = value.replace("openai-", "");
       const selectedModel = getCloudModel(selectedModelId);
@@ -300,10 +328,10 @@ export function ModelPicker({
 
           <SelectGroup>
             <SelectLabel>{t("cloudModels")}</SelectLabel>
-            {cloudModels.map((model) => (
+            {cloudOptions.map((model) => (
               <SelectItem
-                key={model.id}
-                value={`openai-${model.id}`}
+                key={model.value}
+                value={model.value}
                 className="overflow-hidden"
               >
                 <div className="flex min-w-0 max-w-full items-center gap-3">

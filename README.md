@@ -149,6 +149,14 @@ Before you begin, ensure you have the following installed:
    and `ARK_DEEPSEEK_MODEL` to an enabled DeepSeek model or endpoint ID. For
    Docker Compose, set these variables in `.env.docker`.
 
+   For Alibaba Cloud Model Studio (Beijing), set `DASHSCOPE_API_KEY` on
+   the server and Copilot worker. To pin their cloud model, set both
+   `LLM_PROVIDER=aliyun` and `LLM_MODEL=deepseek-v4.1-flash-1214`.
+   For Ark, use `LLM_PROVIDER=ark` and `LLM_MODEL=deepseek-v4-1-flash-261214`
+   with `ARK_API_KEY`. Recreate both containers after changing the environment.
+   Leaving both settings empty preserves existing Ark or OpenAI defaults.
+   If only the DashScope key is present, the default is DeepSeek V4.1 Flash 1214.
+
 ### Database Setup
 
 1. **Initialize the database**

@@ -1,8 +1,8 @@
+import { cloudModel, type ModelProvider } from "@/lib/ai/cloud-model";
 import { env } from "@/env";
 import { createLogger } from "@/lib/observability/logger";
 import { ChatOpenAI } from "@langchain/openai";
 
-type ModelProvider = "openai" | "ollama" | "lmstudio";
 const modelLogger = createLogger("model-picker");
 const OLLAMA_BASE_URL = "http://localhost:11434";
 const OLLAMA_TAGS_URL = `${OLLAMA_BASE_URL}/api/tags`;
@@ -55,7 +55,12 @@ function extractLMStudioModelIds(payload: unknown): string[] {
 }
 
 function isModelProvider(value: string): value is ModelProvider {
-  return value === "openai" || value === "ollama" || value === "lmstudio";
+  return (
+    value === "openai" ||
+    value === "aliyun" ||
+    value === "ollama" ||
+    value === "lmstudio"
+  );
 }
 
 function resolveModelSelection(
@@ -270,7 +275,6 @@ export function assertModelIsConfigured(
   modelId?: string,
 ) {
   const selection = resolveModelSelection(modelProviderOrModel, modelId);
-  const selectedOpenAIModel = selection.modelId || "gpt-4o-mini";
   const selectedLocalModel = selection.modelId?.trim();
 
   if (selection.provider === "ollama" && !selectedLocalModel) {
@@ -289,31 +293,21 @@ export function assertModelIsConfigured(
     throw new Error("An LM Studio model must be selected before continuing.");
   }
 
-  if (selection.provider === "openai" && env.ARK_DEEPSEEK_MODEL) {
-    if (!env.ARK_API_KEY?.trim()) {
-      throw new Error("ARK_API_KEY is required to use DeepSeek on Volcengine Ark.");
-    }
+  if (selection.provider === "ollama" || selection.provider === "lmstudio") {
     return;
   }
 
-  if (selection.provider === "openai" && !env.OPENAI_API_KEY?.trim()) {
-    modelLogger.error("Model configuration failed", undefined, {
-      provider: selection.provider,
-      modelId: selectedOpenAIModel,
-      reason: "missing_openai_api_key",
-    });
-    throw new Error(
-      `OPENAI_API_KEY is required when using the OpenAI model "${selectedOpenAIModel}".`,
-    );
+  const model = cloudModel(env, selection.provider, selection.modelId);
+  if (model.apiKey) return;
+  if (model.provider === "aliyun") {
+    throw new Error("DASHSCOPE_API_KEY is required to use Alibaba Cloud Model Studio.");
   }
-
-  modelLogger.info("Model configuration validated", {
-    provider: selection.provider,
-    modelId:
-      selection.provider === "openai"
-        ? selectedOpenAIModel
-        : selectedLocalModel || undefined,
-  });
+  if (model.provider === "ark") {
+    throw new Error("ARK_API_KEY is required to use DeepSeek on Volcengine Ark.");
+  }
+  throw new Error(
+    `OPENAI_API_KEY is required when using the OpenAI model "${model.modelId}".`,
+  );
 }
 
 export async function ensureModelIsReady(
@@ -337,7 +331,7 @@ export async function ensureModelIsReady(
 
 /**
  * Centralized model picker for LangChain-based presentation routes.
- * Supports OpenAI, Volcengine Ark, and OpenAI-compatible local endpoints.
+ * Supports OpenAI, Alibaba Cloud, Volcengine Ark, and OpenAI-compatible local endpoints.
  */
 export function modelPicker(modelProviderOrModel: string, modelId?: string) {
   const selection = resolveModelSelection(modelProviderOrModel, modelId);
@@ -382,32 +376,17 @@ export function modelPicker(modelProviderOrModel: string, modelId?: string) {
     });
   }
 
-  if (env.ARK_DEEPSEEK_MODEL) {
-    modelLogger.info("Creating Volcengine Ark model client", {
-      provider: "ark",
-      modelId: env.ARK_DEEPSEEK_MODEL,
-    });
-
-    return new ChatOpenAI({
-      model: env.ARK_DEEPSEEK_MODEL,
-      apiKey: env.ARK_API_KEY?.trim(),
-      configuration: { baseURL: "https://ark.cn-beijing.volces.com/api/v3" },
-      modelKwargs: { thinking: { type: "disabled" } },
-      maxTokens: 16_384,
-    });
-  }
-
-  const selectedOpenAIModel = selection.modelId || "gpt-4o-mini";
-  const openAIApiKey = env.OPENAI_API_KEY?.trim();
-
-  modelLogger.info("Creating OpenAI model client", {
-    provider: selection.provider,
-    modelId: selectedOpenAIModel,
-    hasApiKey: Boolean(openAIApiKey),
+  const model = cloudModel(env, selection.provider, selection.modelId);
+  if (!model.apiKey) assertModelIsConfigured(modelProviderOrModel, modelId);
+  modelLogger.info("Creating cloud model client", {
+    provider: model.provider,
+    modelId: model.modelId,
   });
-
   return new ChatOpenAI({
-    model: selectedOpenAIModel,
-    ...(openAIApiKey ? { apiKey: openAIApiKey } : {}),
+    model: model.modelId,
+    apiKey: model.apiKey,
+    configuration: { baseURL: model.baseUrl },
+    modelKwargs: model.modelKwargs,
+    ...(model.provider !== "openai" && { maxTokens: 16_384 }),
   });
 }

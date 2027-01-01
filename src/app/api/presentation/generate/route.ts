@@ -1,3 +1,4 @@
+import { type ModelProvider } from "@/lib/ai/cloud-model";
 import { toUIMessageStream } from "@ai-sdk/langchain";
 import { RunnableSequence } from "@langchain/core/runnables";
 import { createUIMessageStreamResponse } from "ai";
@@ -18,7 +19,7 @@ import { aiForbidden, auth } from "@/server/auth";
 
 type SlidesRequest = Omit<PresentationGenerationPromptInput, "currentDate"> & {
   modelId?: string;
-  modelProvider?: "openai" | "ollama" | "lmstudio";
+  modelProvider?: ModelProvider;
   presentationId?: string;
 };
 
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
       language: request.language,
       tone: request.tone,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
       imageSource: request.imageSource || "automatic",
       templateCount,
       searchResultGroupCount: request.searchResults?.length ?? 0,
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
         {
           requestId,
           modelProvider,
-          modelId: modelId || "gpt-4o-mini",
+          modelId,
         },
       );
       return NextResponse.json(
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
         {
           requestId,
           modelProvider,
-          modelId: modelId || "gpt-4o-mini",
+          modelId,
         },
       );
       return NextResponse.json(
@@ -144,7 +145,7 @@ export async function POST(req: Request) {
       title: request.title,
       totalSlides,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
     });
 
     const stream = await chain.stream(

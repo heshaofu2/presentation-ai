@@ -1031,6 +1031,7 @@
     "loadingModels": "正在加载模型",
     "refreshingModels": "正在刷新模型…",
     "checkingForNewModels": "正在检查新模型",
+    "aliyunModelStudio": "阿里云百炼",
     "cloudModels": "云端模型",
     "localOllamaModels": "本地 Ollama 模型",
     "localLMStudioModels": "本地 LM Studio 模型",

@@ -1,5 +1,6 @@
 "use client";
 
+import { type ModelProvider } from "@/lib/ai/cloud-model";
 import { useTranslations } from "next-intl";
 import { generateImageAction } from "@/app/_actions/apps/image-studio/generate";
 import { getImageFromPixabay } from "@/app/_actions/apps/image-studio/pixabay";
@@ -41,7 +42,7 @@ interface PresentationOutlineMessageMetadata {
   numberOfCards: number;
   language: string;
   modelId: string;
-  modelProvider: "openai" | "ollama" | "lmstudio";
+  modelProvider: ModelProvider;
   webSearch: boolean;
   autoTheme: boolean;
   presentationId: string | null;
@@ -496,7 +497,7 @@ export function PresentationGenerationManager() {
           generationLogger.info("Presentation outline generation started", {
             presentationId: currentPresentationId,
             modelProvider,
-            modelId: modelId || "gpt-4o-mini",
+            modelId,
             numSlides,
             language,
             webSearchEnabled,
@@ -763,7 +764,7 @@ export function PresentationGenerationManager() {
         title: currentPresentationTitle ?? presentationInput ?? "",
         outlineItems: outline.length,
         modelProvider,
-        modelId: modelId || "gpt-4o-mini",
+        modelId,
         imageSource,
         templateCount: selectedSlideTemplates.length,
       });
@@ -818,7 +819,7 @@ export function PresentationGenerationManager() {
         title: currentPresentationTitle ?? presentationInput ?? "",
         outlineItems: outline.length,
         modelProvider,
-        modelId: modelId || "gpt-4o-mini",
+        modelId,
       });
 
       void generateImageSlides(presentationInput ?? "", {
