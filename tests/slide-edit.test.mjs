@@ -250,3 +250,56 @@ test("reject invalid or unsafe scenes before changing a document", () => {
     }),
   );
 });
+
+const pagesXml = `<PRESENTATION>
+  <SECTION id="one"><H1>一</H1></SECTION>
+  <SECTION id="two"><H1>二</H1><IMG asset="${assetId}" alt="图"/></SECTION>
+</PRESENTATION>`;
+const addPages = (position, xml = pagesXml) =>
+  prepareSlideEdit(mutation({ type: "insert", position, xml }), "owner");
+
+test("insert before or after an anchor without replacing any existing page", () => {
+  const anchor = { ...page, isImageSlide: true, hidden: true };
+  const original = { slides: [document.slides[0], anchor] };
+  const snapshot = structuredClone(original);
+  const op = addPages("before");
+  assert.deepEqual(op.assets, [assetId]);
+  assert.deepEqual(op.insertedSlideIds, ["one", "two"]);
+  const { slides } = op.apply(original).content;
+  assert.deepEqual(
+    slides.map((s) => s.id),
+    ["cover", "one", "two", "body"],
+  );
+  assert.deepEqual([slides[0], slides[3]], snapshot.slides);
+  assert.equal(slides[2].rootImage.url, "/api/slides/images/owner/" + assetId);
+  const single = addPages("after", xml.replace('id="body"', ""));
+  const result = single.apply(original).content.slides;
+  assert.deepEqual(result.slice(0, 2), snapshot.slides);
+  assert.deepEqual(single.insertedSlideIds, [result[2].id]);
+  assert.deepEqual(original, snapshot);
+});
+
+test("invalid insertions reject the whole batch", () => {
+  const snapshot = structuredClone(document);
+  assert.throws(() => addPages("over"));
+  assert.throws(() => addPages("before", "<PRESENTATION/>"));
+  assert.throws(
+    () => addPages("before", pagesXml.replace("<H1>二</H1>", "<P>二</P>")),
+    {
+      code: "INVALID_PAGE_TITLE",
+    },
+  );
+  assert.throws(() => addPages("after", pagesXml.replace("two", "one")), {
+    code: "DUPLICATE_SLIDE_ID",
+  });
+  assert.throws(
+    () => addPages("after", pagesXml.replace("two", "cover")).apply(document),
+    {
+      code: "DUPLICATE_SLIDE_ID",
+    },
+  );
+  assert.throws(() => addPages("before").apply({ slides: [] }), {
+    code: "SLIDE_NOT_FOUND",
+  });
+  assert.deepEqual(document, snapshot);
+});

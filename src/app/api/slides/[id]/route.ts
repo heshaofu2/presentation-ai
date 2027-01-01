@@ -134,7 +134,10 @@ export async function PATCH(request: Request, { params }: Context) {
         400,
       );
     const { expected, requestId, slideId, operation } = parsed.data;
-    const { assets, apply } = prepareSlideEdit(parsed.data, user.id);
+    const { assets, apply, insertedSlideIds } = prepareSlideEdit(
+      parsed.data,
+      user.id,
+    );
     const found = await Promise.all(
       assets.map((asset) => hasSlideImage(user.id, asset)),
     );
@@ -166,6 +169,7 @@ export async function PATCH(request: Request, { params }: Context) {
       presentationId: id,
       editUrl: "/presentation/" + id,
       slideId,
+      insertedSlideIds,
       version: saved.version,
       current: saved.current,
       requestId,
