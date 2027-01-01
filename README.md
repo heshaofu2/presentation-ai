@@ -289,6 +289,21 @@ accept JSON at `POST /api/slides/validate` and `POST /api/slides` with a
 Bearer token. Send an `Idempotency-Key` on creation and reuse it after a
 timeout. Run `node --test tests/slide-import.test.mjs` for the DSL checks.
 
+To insert pages into an existing deck, use a token with read and edit
+access. Get the anchor slide ID and document version from `slides get`.
+Include only the new sections in the XML, each starting with one H1.
+
+```bash
+slides get "$doc"
+slides validate pages.xml --pages 2 --require-h1
+slides insert "$doc" pages.xml --after="$slideId" --if-match "$version"
+slides get "$doc"
+```
+
+Use `--before` to insert ahead of the anchor. One PATCH saves all pages in
+order and returns `insertedSlideIds`. Retry a timeout with identical inputs.
+On a version conflict, read the current deck and check the insertion point.
+
 ### Custom Themes
 
 Create personalized themes to match your brand or style:

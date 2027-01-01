@@ -32,6 +32,13 @@ export const slideMutation = z
       insertCanvas,
       z
         .object({
+          type: z.literal("insert"),
+          position: z.enum(["before", "after"]),
+          xml: z.string().min(1),
+        })
+        .strict(),
+      z
+        .object({
           type: z.literal("edit"),
           changes: z.array(change).min(1).max(500),
         })
@@ -144,7 +151,10 @@ export function prepareSlideEdit(
 ) {
   const images = { ownerId, pages: new Map<string, number>() };
   let replacement: PlateSlide | undefined;
-  if (operation.type === "replace") {
+  let inserted: PlateSlide[] = [];
+  if (operation.type === "insert") {
+    inserted = importSlideXml(operation.xml, undefined, true, images);
+  } else if (operation.type === "replace") {
     [replacement] = importSlideXml(operation.xml, 1, true, images);
     if (!replacement || replacement.id !== slideId)
       throw new SlideInputError(
@@ -170,6 +180,18 @@ export function prepareSlideEdit(
         "SLIDE_NOT_FOUND",
         "Read the latest slide list.",
       );
+    if (operation.type === "insert") {
+      const ids = new Set(slides.map((s) => s.id));
+      for (const { id } of inserted)
+        if (ids.has(id))
+          throw new SlideInputError(
+            "DUPLICATE_SLIDE_ID",
+            "Slide ID already exists: " + id,
+          );
+      const offset = operation.position === "after" ? index + 1 : index;
+      slides.splice(offset, 0, ...inserted);
+      return { content: { slides } };
+    }
     const slide = structuredClone(original);
     if (slide.isImageSlide && operation.type !== "edit")
       throw new SlideInputError(
@@ -227,5 +249,9 @@ export function prepareSlideEdit(
     slides[index] = slide;
     return { content: { slides } };
   }
-  return { assets: [...images.pages.keys()], apply };
+  return {
+    assets: [...images.pages.keys()],
+    insertedSlideIds: inserted.length ? inserted.map((s) => s.id) : undefined,
+    apply,
+  };
 }
