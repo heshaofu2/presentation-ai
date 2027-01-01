@@ -6,6 +6,7 @@ export function createWorkspace(editor, job, state, scope, owner) {
   const {
     draftBase,
     indexedCard,
+    getCanvasSummary,
     NodeApi,
     compileChanges,
     describeFailure,
@@ -20,7 +21,26 @@ export function createWorkspace(editor, job, state, scope, owner) {
   state.assets ??= [];
   const written = new Set();
   const offset = (id) => state.pages.find((p) => p.id === id)?.refOffset ?? 0;
-  const card = (slide) => indexedCard(slide, offset(slide.id)).card;
+  function outlineText(node) {
+    if (node.type === "excalidraw") return "[画布] " + getCanvasSummary(node);
+    if (node.type === "img") return "[图片] " + (node.alt || "");
+    if (typeof node.text === "string") return node.text;
+    return (node.children ?? []).map(outlineText).join(" ");
+  }
+
+  function modelBlock(node) {
+    if (node.type === "excalidraw")
+      return { type: node.type, id: node.id, labels: getCanvasSummary(node) };
+    if (Array.isArray(node.children))
+      node.children = node.children.map(modelBlock);
+    return node;
+  }
+
+  const card = (slide) => {
+    const copy = indexedCard(slide, offset(slide.id)).card;
+    copy.content = copy.content.map(modelBlock);
+    return copy;
+  };
   // Re-number only after a shape change. Text edits and page moves keep
   // existing handles; removed nodes must never point at another text leaf.
   function nextOffset(id, before, changes, current) {
@@ -51,16 +71,20 @@ export function createWorkspace(editor, job, state, scope, owner) {
     };
   }
   const outline = (start, limit) =>
-    deck.slides.slice(start, start + limit).map((s, i) => ({
-      id: s.id,
-      page: i + start + 1,
-      hidden: s.hidden,
-      summary: s.content
-        .slice(0, 6)
-        .map((n) => NodeApi.string(n))
+    deck.slides.slice(start, start + limit).map((s, i) => {
+      const text = s.content
+        .map(outlineText)
         .join(" ")
-        .slice(0, 260),
-    }));
+        .replace(/\s+/g, " ")
+        .trim();
+      return {
+        id: s.id,
+        page: i + start + 1,
+        hidden: s.hidden,
+        summary: text.slice(0, 480),
+        ...(text.length > 480 && { truncated: true }),
+      };
+    });
   const edit =
     (op) =>
     async ({ title, requirement, remaining, ...input }) => {

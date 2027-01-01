@@ -146,6 +146,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
     void Promise.resolve()
       .then(async () => {
         if (!active()) return;
+        const started = performance.now();
         const run = await runCopilot(
           presentationId,
           request,
@@ -160,13 +161,24 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         );
         if (!active()) return;
         if (run.status === "failed") {
-          const stalled = run.progress?.stopReason === "no_progress";
+          const reason = run.progress?.stopReason;
+          let message = t("piFailed");
+          if (reason === "token_limit" || reason === "turn_limit") {
+            message = t(reason === "token_limit" ? "piTokenLimit" : "piTurnLimit", {
+              count: run.progress?.turn ?? 0,
+            });
+          } else if (reason === "no_progress") {
+            message = run.progress?.errorCode
+              ? t("piInvalidLayout")
+              : t("piStalled");
+          }
           setError(
-            stalled
-              ? run.progress?.errorCode
-                ? t("piInvalidLayout")
-                : t("piStalled")
-              : t("piFailed"),
+            request.resume
+              ? t("piPreviousFailure", { message })
+              : t("piRequestFailure", {
+                  message,
+                  seconds: ((performance.now() - started) / 1000).toFixed(1),
+                }),
           );
           setInput(run.prompt);
           getState().setCardEditRequest(null);
@@ -430,6 +442,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
             >
               <Loader2 className="size-4 animate-spin" />
               {activity}
+              {progress?.turn ? t("piRound", { count: progress.turn }) : null}
               <button
                 type="button"
                 className="ml-auto underline"

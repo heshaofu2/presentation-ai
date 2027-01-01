@@ -12,6 +12,7 @@ export type RunSummary = {
   status: string;
 };
 type Progress = {
+  turn?: number;
   plugin?: string | null;
   tool?: string;
   skills: string[];

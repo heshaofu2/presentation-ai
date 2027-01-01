@@ -145,6 +145,60 @@ try {
   assert.equal(await table.getByText("Alpha", { exact: true }).count(), 1);
   await button("Close card AI editor").click();
   await composer.waitFor({ state: "hidden" });
+  // A new submission and reopening an already failed task should be distinguishable.
+  const started = Date.now();
+  await ask("整稿审阅超限");
+  const alert = page.locator("[data-card-copilot] [role=alert]");
+  await alert.waitFor();
+  console.log("new submission to error ms", Date.now() - started);
+  assert.match(
+    await alert.innerText(),
+    /^This task reached its token limit after 2 rounds/,
+  );
+  assert.match(await alert.innerText(), /Waited [0-9]+[.][0-9] s/);
+  assert.equal(await composer.inputValue(), "整稿审阅超限");
+  assert.equal(await button("Apply changes").count(), 0);
+  await button("Close card AI editor").click();
+  await composer.waitFor({ state: "hidden" });
+  const failedId = crypto.randomUUID();
+  const previous = {
+    ...requests.at(-1),
+    id: failedId,
+    mode: "deck",
+    selection: null,
+  };
+  assert.equal((await api.post(runs, { data: previous })).status(), 202);
+  for (let i = 0; i < 60; i++) {
+    const state = await (await api.get(runs + "/" + failedId)).json();
+    if (state.status === "failed") break;
+    await page.waitForTimeout(150);
+  }
+  assert.equal(
+    (await (await api.get(runs + "/" + failedId)).json()).status,
+    "failed",
+  );
+  await page.reload();
+  await table.waitFor();
+  const reopen = button("Review deck task");
+  await reopen.waitFor();
+  const submissions = requests.length;
+  const opened = Date.now();
+  await reopen.click();
+  await alert.waitFor();
+  console.log("previous failure to alert ms", Date.now() - opened);
+  assert.match(
+    await alert.innerText(),
+    /^Previous task: This task reached its token limit after 2 rounds/,
+  );
+  assert.doesNotMatch(await alert.innerText(), /Waited/);
+  assert.equal(requests.length, submissions);
+  assert.equal(await composer.inputValue(), "整稿审阅超限");
+  assert.equal(await button("Apply changes").count(), 0);
+  await button("Close card AI editor").click();
+  await composer.waitFor({ state: "hidden" });
+  console.log(
+    "PASS budget notice, previous failure without a second submission",
+  );
   const queued = page.waitForResponse(
     (r) => r.url() === runs && r.status() === 202,
   );
