@@ -98,6 +98,7 @@ async function execute(job) {
             stopReason: state.stopReason,
             stalledTurns: state.stalledTurns,
             tool: latest.tools.at(-1)?.name,
+            errorCode: latest.tools.findLast((t) => t.errorCode)?.errorCode,
             skills: [...new Set(skills)],
             tokens: state.rounds.reduce((n, r) => n + r.total, 0),
           };
@@ -146,6 +147,9 @@ async function execute(job) {
     console.warn("copilot.interrupted", {
       id: job.id,
       reason: signal.aborted ? "aborted" : error.name,
+      turn: progress?.turn,
+      stopReason: progress?.stopReason,
+      errorCode: progress?.errorCode,
       status,
     });
     await update(`status=$3,lease=NULL,"leaseUntil"=NULL`, [status]);

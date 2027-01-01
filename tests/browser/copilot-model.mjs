@@ -51,6 +51,16 @@ const app = http.createServer(async (req, res) => {
       if (count === 1 && !last.content.includes("fixture instructions"))
         throw Error("Skill missing");
     }
+    if (prompt === "页面结构错误") {
+      steps = Array(3).fill([
+        "write_dsl",
+        {
+          id,
+          title: "Invalid layout",
+          xml: "<H1>Example</H1><COMPARE><P>Invalid</P></COMPARE>",
+        },
+      ]);
+    }
     if (prompt === "补上这一格") {
       title = "已准备好填写预览";
       steps = [
