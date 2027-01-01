@@ -62,9 +62,9 @@ function chat(turns) {
       {
         choices: [],
         usage: {
-          prompt_tokens: 200,
+          prompt_tokens: turn.input ?? 200,
           completion_tokens: 15,
-          total_tokens: 215,
+          total_tokens: (turn.input ?? 200) + 15,
           prompt_tokens_details: { cached_tokens: 100 },
         },
       },
@@ -800,4 +800,86 @@ test("one streamed request counts once even with multiple tools per round", asyn
   assert.equal(result.rounds.length, 14);
   assert.equal(result.rounds.flatMap((r) => r.tools).length, 26);
   assert.equal(result.stopReason, "model");
+});
+
+test("deck review distinguishes empty paragraphs, media and truncated text up front", async () => {
+  const slides = [slide("a"), slide("b"), slide("c")];
+  slides[0].content.push({ type: "p", children: [{ text: "  " }] });
+  slides[1].content.push({ type: "img", children: [{ text: "" }] });
+  slides[2].content.push({ type: "p", children: [{ text: "x".repeat(500) }] });
+  const seen = [];
+  await run(
+    { ...job, mode: "deck", slides },
+    {
+      ...options,
+      fetch: capture([{}], seen),
+    },
+  );
+  const text = seen[0].payload.messages.find((m) => m.role === "user").content;
+  const { outline } = JSON.parse(
+    typeof text === "string" ? text : text[0].text,
+  );
+  assert.equal(outline[0].summary, "[h1] a\n[p:empty]");
+  assert.equal(outline[1].summary, "[h1] b\n[img] [图片]");
+  assert.equal(outline[2].truncated, true);
+});
+
+test("a serial deck review reserves a final answer before exhausting the cumulative budget", async () => {
+  const slides = Array.from({ length: 26 }, (_, i) => slide("p" + i));
+  const seen = [];
+  const turns = slides.map(
+    ({ id }) =>
+      (req) =>
+        req.tools ? { name: "read_slide", args: { id }, input: 12000 } : {},
+  );
+  const result = await run(
+    { ...job, prompt: "整份文稿还缺什么？", mode: "deck", slides },
+    { ...options, fetch: capture(turns, seen) },
+  );
+  assert.equal(result.stopReason, "budget_answer");
+  assert.equal(result.status, "completed");
+  assert.ok(result.answer);
+  assert.deepEqual(result.groups, []);
+  assert.ok(result.rounds.reduce((n, r) => n + r.total, 0) < 256000);
+  const last = seen.at(-1).payload;
+  assert.equal(last.tools, undefined);
+  assert.equal(last.parallel_tool_calls, undefined);
+  assert.match(JSON.stringify(last.messages), /未覆盖/);
+  assert.ok(last.messages.some((m) => m.role === "tool"));
+});
+
+test("an edit after expensive reads still gets the tools to finish its draft", async () => {
+  const turns = [
+    valid,
+    ...["a", "b", "a", "b"].map((id, i) => ({
+      name: "read_slide",
+      args: { id, start: Math.floor(i / 2) },
+      input: 50000,
+    })),
+    rewrite("a", "<H1>next</H1>"),
+    {},
+  ];
+  const seen = [];
+  const r = await run(job, { ...options, fetch: capture(turns, seen) });
+  assert.ok(
+    seen.at(-2).payload.tools.some((t) => t.function.name === "write_dsl"),
+  );
+  assert.equal(r.stopReason, "model");
+  assert.equal(r.revision, 2);
+});
+
+test("a tool call returned during the reserved answer cannot write a draft", async () => {
+  const turns = Array.from({ length: 4 }, (_, start) => ({
+    name: "read_slide",
+    args: { id: "a", start },
+    input: 50000,
+  }));
+  const result = await run(job, {
+    ...options,
+    fetch: chat([...turns, valid]),
+  });
+  assert.equal(result.stopReason, "token_limit");
+  assert.equal(result.rounds.at(-1).tools[0].ok, false);
+  assert.equal(result.revision, 0);
+  assert.deepEqual(result.groups, []);
 });

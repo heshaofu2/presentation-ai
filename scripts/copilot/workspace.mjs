@@ -73,14 +73,17 @@ export function createWorkspace(editor, job, state, scope, owner) {
   const outline = (start, limit) =>
     deck.slides.slice(start, start + limit).map((s, i) => {
       const text = s.content
-        .map(outlineText)
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
+        .map((block) => {
+          const value = outlineText(block).replace(/\s+/g, " ").trim();
+          const empty = !value && /^(h[1-6]|p)$/.test(block.type);
+          return `[${block.type}${empty ? ":empty" : ""}] ${value}`.trim();
+        })
+        .join("\n");
       return {
         id: s.id,
         page: i + start + 1,
         hidden: s.hidden,
+        ...(s.rootImage?.url && { hasRootMedia: true }),
         summary: text.slice(0, 480),
         ...(text.length > 480 && { truncated: true }),
       };
