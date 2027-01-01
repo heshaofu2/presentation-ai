@@ -110,7 +110,25 @@ async function execute(job) {
       },
     );
     signal.throwIfAborted();
-    if (result.status !== "completed") throw Error("Incomplete");
+    if (result.status !== "completed") {
+      // Only keep numeric evidence after the browser discards the transcript.
+      console.warn(
+        "copilot.rounds",
+        JSON.stringify({
+          id: job.id,
+          attempt: job.attempts,
+          reason: result.stopReason,
+          rounds: result.rounds.map(({ ms, input, output, cached, tools }) => ({
+            ms,
+            input,
+            output,
+            cached,
+            calls: tools.length,
+          })),
+        }),
+      );
+      throw Error("Incomplete");
+    }
     // Asset storage is checked only at handoff, never by a model tool.
     if (result.assets.length) {
       const { hasSlideImage } = await import("@/server/slide-image-storage");

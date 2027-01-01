@@ -718,3 +718,86 @@ test("a restricted plugin cannot insert pages via a nested group", async () => {
   assert.equal(result.groups.length, 1);
   assert.equal(result.groups[0].changes[0].id, "b");
 });
+
+test("review sees diagram text and image markers, never the drawing payload in the outline or tool responses", async () => {
+  const scene = {
+    elements: [
+      { type: "text", text: "主要流程" },
+      { type: "text", text: "deleted-label", isDeleted: true },
+      { type: "line", points: ["geometry".repeat(14000)] },
+    ],
+    files: [{ dataURL: "attachment-secret" }],
+  };
+  const drawing = {
+    type: "excalidraw",
+    scene,
+    url: "preview-secret",
+    children: [{ text: "" }],
+  };
+  const s = slide("b");
+  s.content.push(
+    drawing,
+    { type: "img", children: [{ text: "" }] },
+    ...Array.from({ length: 5 }, () => ({
+      type: "p",
+      children: [{ text: "内容" }],
+    })),
+    { type: "p", children: [{ text: "尾部要点" }] },
+  );
+  for (const mode of ["deck", "slide"]) {
+    const seen = [];
+    const result = await run(
+      {
+        ...job,
+        mode,
+        prompt: "看看还有什么需要补充的内容吗？",
+        slides: [slide("a"), s],
+      },
+      {
+        ...options,
+        fetch: capture([{ name: "read_slide", args: { id: "b" } }, {}], seen),
+      },
+    );
+    assert.equal(result.rounds[0].tools[0].ok, true);
+    const first = seen[0].payload.messages.find(
+      (m) => m.role === "user",
+    ).content;
+    const context = JSON.parse(
+      typeof first === "string" ? first : first[0].text,
+    );
+    if (mode === "deck") {
+      assert.match(context.outline[1].summary, /主要流程/);
+      assert.match(context.outline[1].summary, /图片/);
+      assert.match(context.outline[1].summary, /尾部要点/);
+    }
+    const body = JSON.stringify(seen);
+    assert.doesNotMatch(
+      body,
+      /geometry|deleted-label|preview-secret|attachment-secret/,
+    );
+    const read = JSON.parse(seen[1].payload.messages.at(-1).content);
+    assert.match(JSON.stringify(read), /主要流程/);
+    assert.equal(read.content[0].children[0].textRef, "t1");
+    assert.deepEqual(result.page.content[1], drawing);
+    assert.deepEqual(result.groups, []);
+  }
+});
+
+test("one streamed request counts once even with multiple tools per round", async () => {
+  const slides = Array.from({ length: 26 }, (_, i) => slide("p" + i));
+  const turns = Array.from({ length: 13 }, (_, i) =>
+    [0, 1].map((n) => ({
+      name: "read_slide",
+      args: { id: slides[2 * i + n].id },
+    })),
+  );
+  const seen = [];
+  const result = await run(
+    { ...job, slides, mode: "deck" },
+    { ...options, fetch: capture([...turns, {}], seen) },
+  );
+  assert.equal(seen.length, 14);
+  assert.equal(result.rounds.length, 14);
+  assert.equal(result.rounds.flatMap((r) => r.tools).length, 26);
+  assert.equal(result.stopReason, "model");
+});

@@ -60,12 +60,15 @@ export async function checkPresentSizing(open, query, until) {
   assert.equal(fixed.scroll, 0);
   assert.ok(fixed.heading < short.heading);
   await page.mouse.move(400, 350);
-  await page.mouse.wheel(0, 100);
+  // A wheel event can return before Chromium finishes scrolling. Wait for
+  // the full movement before reversing direction.
+  const step = 100;
+  await page.mouse.wheel(0, step);
   await until(
-    async () => (await metrics("fluid")).top > 0,
+    async () => (await metrics("fluid")).top === step,
     "wheel scrolls down",
   );
-  await page.mouse.wheel(0, -100);
+  await page.mouse.wheel(0, -step);
   await until(
     async () => (await metrics("fluid")).top === 0,
     "wheel scrolls up",
