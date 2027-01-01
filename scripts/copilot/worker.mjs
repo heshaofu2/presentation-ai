@@ -124,6 +124,8 @@ async function execute(job) {
             output,
             cached,
             calls: tools.length,
+            slideReads: tools.filter((t) => t.name === "read_slide").length,
+            outlineReads: tools.filter((t) => t.name === "read_outline").length,
           })),
         }),
       );
