@@ -163,6 +163,34 @@ try {
   await quotes.close();
   console.log("PASS optional quote authors support IME, caret edits, clearing and presenting");
 
+  const circles = await open(16);
+  const items = circles.locator('[data-slide-frame="a"] .slate-box-item');
+  await items.first().hover();
+  const bounds = await items.evaluateAll((nodes) =>
+    nodes.map((item) => {
+      const group = item.closest(".slate-boxes");
+      const card = item.querySelector("[data-bg-export]");
+      const handle = item.closest("[data-dnd-wrapper]")
+        .querySelector(".slate-blockToolbar button");
+      return {
+        groupBottom: group.getBoundingClientRect().bottom,
+        cardBottom: card.getBoundingClientRect().bottom,
+        iconTop: item.querySelector("button").getBoundingClientRect().top,
+        handleBottom: handle.getBoundingClientRect().bottom,
+      };
+    }),
+  );
+  assert.equal(bounds.length, 4);
+  for (const box of bounds) {
+    assert.ok(box.cardBottom <= box.groupBottom + 1, "card fits inside group");
+    assert.ok(box.handleBottom < box.iconTop, "drag handle clears icon button");
+  }
+  assert.ok(bounds[0].cardBottom < bounds[2].iconTop, "rows do not overlap");
+  await items.first().getByRole("button", { name: "Select icon" }).click();
+  await circles.getByPlaceholder("Search icons...").waitFor();
+  await circles.close();
+  console.log("PASS top circle box bounds, drag handles and icon picker");
+
   const hints = await open(13);
   const hintEditors = hints.locator('[data-slide-frame] [contenteditable="true"]');
   const hintEditor = hintEditors.first();
