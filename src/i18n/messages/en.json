@@ -1026,6 +1026,7 @@
     "loadingModels": "Loading Models",
     "refreshingModels": "Refreshing models...",
     "checkingForNewModels": "Checking for new models",
+    "aliyunModelStudio": "Alibaba Cloud Model Studio",
     "cloudModels": "Cloud Models",
     "localOllamaModels": "Local Ollama Models",
     "localLMStudioModels": "Local LM Studio Models",

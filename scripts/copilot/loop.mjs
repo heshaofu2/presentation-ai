@@ -66,7 +66,9 @@ export function createRunner(editor) {
       permissions,
       signal,
       owner,
-      openAIBase,
+      provider = "ark",
+      baseUrl = "https://ark.cn-beijing.volces.com/api/v3",
+      modelKwargs = { thinking: { type: "disabled" } },
       trace,
     },
   ) {
@@ -259,9 +261,9 @@ export function createRunner(editor) {
     const model = {
       id: modelId,
       name: modelId,
-      provider: openAIBase ? "openai" : "ark",
+      provider,
       api: "openai-completions",
-      baseUrl: openAIBase ?? "https://ark.cn-beijing.volces.com/api/v3",
+      baseUrl,
       input: ["text"],
       reasoning: false,
       contextWindow: 65536,
@@ -343,7 +345,7 @@ export function createRunner(editor) {
       onPayload: (p) => {
         const payload = {
           ...p,
-          ...(!openAIBase && { thinking: { type: "disabled" } }),
+          ...modelKwargs,
           parallel_tool_calls: false,
         };
         if (trace) request = structuredClone(payload);

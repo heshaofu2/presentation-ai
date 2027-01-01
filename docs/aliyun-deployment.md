@@ -12,6 +12,27 @@
 
 打开 [公开首页](https://ppt.clarkhe.cn/)，核对标题「幻灯片」、文案「让信息呈现更简单」和备案链接。点击「打开编辑器」，确认进入 `/presentation` 或登录页，页面名称与首页一致。
 
+## 启用阿里云百炼
+
+首次发布此版本前，按下方「首次接入及发布脚本升级」同步接收脚本。将北京地域的 `DASHSCOPE_API_KEY` 放入主机的 `/opt/presentation-ai/.env`，发布脚本会同时传给 Web 和 Worker。请勿把密钥写入仓库、镜像或发布日志。
+
+Web 通过主机 Compose 的 `env_file: .env` 加载配置，Worker 通过发布脚本的变量清单加载。保留各自的密钥，选择下列一组变量，统一指定文稿生成、编辑和 Copilot 的云端模型。
+
+| 服务商 | LLM_PROVIDER | LLM_MODEL 示例 | 所需密钥 |
+| --- | --- | --- | --- |
+| 阿里云百炼 | `aliyun` | `deepseek-v4.1-flash-1214` | `DASHSCOPE_API_KEY` |
+| 火山方舟 | `ark` | `deepseek-v4-1-flash-261214` | `ARK_API_KEY` |
+
+先确认账号已开通目标模型，验证流式生成和工具调用。备份原配置，避开发布和正在生成、排队或运行的任务。修改 `/opt/presentation-ai/.env` 后在该目录执行以下命令，复用现有镜像。重建时服务会短暂中断。
+
+```bash
+docker compose config --quiet
+docker compose run --rm --no-deps -T worker node build/copilot.mjs --check
+docker compose up -d --no-deps --no-build --pull never --force-recreate --wait app worker
+```
+
+用测试文稿分别生成大纲和编辑页面，核对 Web 与 Worker 日志中的服务商、模型和执行结果。失败时恢复原配置后重做检查和重建。两个变量须同时设置或同时留空。留空时保留原有方舟或 OpenAI 默认值，仅有百炼密钥时使用百炼 Flash 1214。
+
 ## Copilot 首次上线
 
 发布前先确认[当前交付范围与试用计划](presentation-agent.md#交付范围与进度)。本次需要更新生产机接收脚本。只合并应用代码会触发脚本摘要保护，无法完成升级。
@@ -19,7 +40,7 @@
 1. 从待合并的最终提交核对下方安装步骤，保留原脚本备份。在主机上安装经过审核的接收脚本，核对备份脚本是否与同一提交一致。保留主机自己的 `compose.yaml`、`.env`、数据库、存储服务与卷。不要用仓库本地 Compose 替换生产基础文件。
 2. 需要试用 `slides-author` 时，发布前将审核过的 `SKILL.md` 与必要的 `references/*.md` 放在部署目录的 `copilot-skills/slides-author/` 下，确保容器内 node 用户能读取。不复制脚本、个人配置、访问令牌或整个本机 Skill 目录。首次切换时将该目录的实际内容登记为旧版，随后 Web 和 Worker 共同只读挂载版本目录。按[插件接入说明](copilot-plugin.md)部署接收器及配置独立发布密钥。
 3. 接收脚本在覆盖文件中增加独立的 `worker` 服务，直接使用与 Web 一致的镜像和部署目录环境中的数据库、模型、对象存储配置。检查 `docker compose config --quiet`，不要输出明文环境。两项增量迁移分别建立任务表和工作模式字段。旧任务默认为单页。
-4. 切换前运行候选 Worker 的 `--check`，检查数据库任务表、已配置的方舟凭据及 Skill 可读性，不会领取任务、调用模型或写入文稿。切换后复查同一入口及 Web 业务探测。配置检查不能代替真实推理，使用授权测试账号在私有副本上走完关页、恢复和接受。
+4. 切换前运行候选 Worker 的 `--check`，检查数据库任务表、已配置的方舟或百炼凭据及 Skill 可读性，不会领取任务、调用模型或写入文稿。切换后复查同一入口及 Web 业务探测。配置检查不能代替真实推理，使用授权测试账号在私有副本上走完关页、恢复和接受。
 5. 回退前先阻止新任务入队并等待当前工作完成。如旧覆盖文件没有 Worker，在切回旧文件前停止新 Worker，避免它继续消费队列。若旧文件含 Worker，按匹配的一对 Web 与 Worker 镜像恢复。保留新表和用户数据，核对尚未接受的任务。故障自动回退也按上一版是否包含 Worker 处理。
 
 

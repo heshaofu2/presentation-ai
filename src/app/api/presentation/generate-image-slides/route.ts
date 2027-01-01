@@ -1,3 +1,4 @@
+import { type ModelProvider } from "@/lib/ai/cloud-model";
 import { createUIMessageStreamResponse } from "ai";
 import {
   assertModelIsConfigured,
@@ -17,7 +18,7 @@ interface ImageSlidesRequest {
   outline: string[];
   language: string;
   modelId?: string;
-  modelProvider?: "openai" | "ollama" | "lmstudio";
+  modelProvider?: ModelProvider;
   presentationId?: string;
 }
 
@@ -148,7 +149,7 @@ export async function POST(req: Request) {
       totalSlides,
       language,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
       presentationId,
     });
     try {
@@ -160,7 +161,7 @@ export async function POST(req: Request) {
         {
           requestId,
           modelProvider,
-          modelId: modelId || "gpt-4o-mini",
+          modelId,
         },
       );
       return NextResponse.json(
@@ -182,7 +183,7 @@ export async function POST(req: Request) {
         {
           requestId,
           modelProvider,
-          modelId: modelId || "gpt-4o-mini",
+          modelId,
         },
       );
       return NextResponse.json(
@@ -203,7 +204,7 @@ export async function POST(req: Request) {
       title,
       totalSlides,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
     });
     const stream = await chain.stream({
       TITLE: title,

@@ -1,5 +1,6 @@
 import { type PlateSlide } from "@/components/notebook/presentation/utils/parser";
 import { env } from "@/env";
+import { cloudModel } from "@/lib/ai/cloud-model";
 import {
   chat,
   selection,
@@ -114,8 +115,7 @@ function sameBase(raw: unknown, doc: DocumentVersion) {
 }
 
 export async function enqueue(req: Request, ownerId: string) {
-  if (!(env.ARK_DEEPSEEK_MODEL ? env.ARK_API_KEY : env.OPENAI_API_KEY)?.trim())
-    return fail(503);
+  if (!cloudModel(env).apiKey) return fail(503);
   const raw = await readBoundedBody(req, 192000);
   if (!raw) return fail(413);
   let payload: unknown;

@@ -1,3 +1,4 @@
+import { type ModelProvider } from "@/lib/ai/cloud-model";
 import { search_tool } from "@/ai/tools/search";
 import {
   getLatestUserMessage,
@@ -27,7 +28,7 @@ interface OutlineMessageMetadata {
   numberOfCards?: number;
   language?: string;
   modelId?: string;
-  modelProvider?: "openai" | "ollama" | "lmstudio";
+  modelProvider?: ModelProvider;
   webSearch?: boolean;
   autoTheme?: boolean;
   textContent?: "minimal" | "concise" | "detailed" | "extensive";
@@ -225,7 +226,7 @@ export async function POST(req: Request) {
       promptLength: prompt.length,
       language,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
       webSearch,
     });
 
@@ -274,7 +275,7 @@ export async function POST(req: Request) {
       routeLogger.error("Outline request rejected: invalid model configuration", error, {
         requestId,
         modelProvider,
-        modelId: modelId || "gpt-4o-mini",
+        modelId,
       });
       return NextResponse.json(
         {
@@ -295,7 +296,7 @@ export async function POST(req: Request) {
         {
           requestId,
           modelProvider,
-          modelId: modelId || "gpt-4o-mini",
+          modelId,
         },
       );
       return NextResponse.json(
@@ -329,7 +330,7 @@ export async function POST(req: Request) {
     routeLogger.info("Presentation outline generation started", {
       requestId,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
       numberOfCards,
       webSearch,
     });
@@ -345,7 +346,7 @@ export async function POST(req: Request) {
     routeLogger.info("Presentation outline stream created", {
       requestId,
       modelProvider,
-      modelId: modelId || "gpt-4o-mini",
+      modelId,
     });
     span.event("allweone.api.response_stream_created");
     return createUIMessageStreamResponse({

@@ -11,7 +11,7 @@ import {
 import { togglePresentationFavorite } from "@/app/_actions/notebook/presentation/presentationFavoriteActions";
 import { createEmptyPresentation, deletePresentation, duplicatePresentation } from "@/app/_actions/notebook/presentation/presentationActions";
 import { PresentationTrash } from "./PresentationTrash";
-import { ModelPicker } from "@/components/notebook/presentation/components/ModelPicker";
+import { ModelPicker, type CloudModelOptions } from "@/components/notebook/presentation/components/ModelPicker";
 import { useBlankPresentationCreator } from "@/hooks/presentation/useBlankPresentationCreator";
 import { type PresentationGenerationAspectRatio } from "@/lib/presentation/aspect-ratio";
 import { buildPresentationCustomization } from "@/lib/presentation/customization";
@@ -1006,7 +1006,7 @@ function PresentationProjectFilesSection({
   );
 }
 
-export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: boolean }) {
+export function PresentationDashboard(modelOptions: CloudModelOptions) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
   const router = useRouter();
@@ -1538,7 +1538,7 @@ export function PresentationDashboard({ useArkDeepSeek }: { useArkDeepSeek: bool
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <ModelPicker shouldShowLabel={false} useArkDeepSeek={useArkDeepSeek} />
+          <ModelPicker shouldShowLabel={false} {...modelOptions} />
 
         </div>
       </NotebookInputBox>

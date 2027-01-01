@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
+import { cloudModel } from "../../src/lib/ai/cloud-model.ts";
 import * as editor from "./editor.ts";
 import { createRunner } from "./loop.mjs";
 import { pin, loadPinned } from "../../src/server/copilot-plugin.ts";
@@ -17,14 +18,8 @@ const pool = new pg.Pool({
   statement_timeout: 10000,
 });
 pool.on("error", (e) => console.error("copilot.db", e.code));
-const ark = process.env.ARK_DEEPSEEK_MODEL?.trim();
-const modelId = ark || "gpt-4o-mini";
-const apiKey = (
-  ark ? process.env.ARK_API_KEY : process.env.OPENAI_API_KEY
-)?.trim();
-const openAIBase = ark
-  ? undefined
-  : process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
+const model = cloudModel(process.env);
+const { modelId, apiKey } = model;
 const stopping = new AbortController();
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => stopping.abort());
@@ -89,11 +84,9 @@ async function execute(job) {
     const result = await run(
       { ...job.snapshot, mode: job.mode, slideId: job.slideId },
       {
-        modelId,
+        ...model,
         skills: plugin?.skills,
         permissions: plugin?.info.permissions,
-        apiKey,
-        openAIBase,
         owner: job.ownerId,
         signal,
         checkpoint: job.checkpoint,
@@ -154,6 +147,7 @@ async function execute(job) {
     console.info("copilot.finished", {
       id: job.id,
       status,
+      provider: model.provider,
       modelId,
       progress,
       continued: published.rowCount,
@@ -180,7 +174,8 @@ if (checkOnly) {
   await pool.query(
     'SELECT mode, snapshot, checkpoint, "leaseUntil" FROM "CopilotRun" LIMIT 0',
   );
-  if (ark && !apiKey) throw Error("Missing Ark credential");
+  if (model.provider !== "openai" && !apiKey)
+    throw Error(`Missing ${model.provider} credential`);
   if (registry) {
     const plugin = await loadPinned(registry, await pin(registry));
     console.info("copilot.plugin", plugin.info);

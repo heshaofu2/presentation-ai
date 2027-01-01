@@ -173,8 +173,6 @@ Create a detailed, artistic prompt that:
 Now generate the single image slide.
 `;
 
-const model = modelPicker("gpt-4o-mini");
-
 function getImageStyleGuidance(style?: string): string {
   switch (style) {
     case "3D":
@@ -239,8 +237,6 @@ export async function POST(req: Request) {
       imageStyle: imageStyle || "3D",
       textDensity: textDensity || "Balanced",
       promptLength: prompt.length,
-      modelProvider: "openai",
-      modelId: "gpt-4o-mini",
     });
     try {
       assertModelIsConfigured("gpt-4o-mini");
@@ -250,8 +246,6 @@ export async function POST(req: Request) {
         error,
         {
           requestId,
-          modelProvider: "openai",
-          modelId: "gpt-4o-mini",
         },
       );
       return NextResponse.json(
@@ -265,6 +259,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const model = modelPicker("gpt-4o-mini");
     const isImageSlide = slideType === "image";
     const promptTemplate = PromptTemplate.fromTemplate(
       isImageSlide ? singleImageSlideTemplate : singleSlideTemplate,
