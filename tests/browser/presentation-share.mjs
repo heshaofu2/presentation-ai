@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { chromium } from "playwright-core";
 
@@ -420,6 +421,48 @@ try {
     ).rows[0].presentationShareId,
     second.split("/").at(-1),
   );
+  // The CLI must share the editor's link state, including disabled links.
+  const endpoint = origin + "/api/slides/share-test/share";
+  async function issue(userId, editAccess) {
+    const token = (editAccess ? "slides_edit_" : "slides_") + randomBytes(32).toString("hex");
+    await db.query('UPDATE "User" SET "slideImportTokenHash"=$1 WHERE id=$2', [
+      createHash("sha256").update(token).digest("hex"), userId,
+    ]);
+    return { authorization: "Bearer " + token };
+  }
+  const limited = await issue("test-owner", false);
+  const otherHeaders = await issue("share-stranger", true);
+  const enable = { operation: "enable" };
+  const disable = { operation: "disable" };
+  const api = (headers, data) => visitor.request.fetch(endpoint, {
+    method: data ? "POST" : "GET", headers, data,
+  });
+  for (const data of [undefined, enable]) {
+    assert.equal((await api({}, data)).status(), 401);
+    assert.equal((await api(limited, data)).status(), 403);
+    assert.equal((await api(otherHeaders, data)).status(), 404);
+  }
+  const headers = await issue("test-owner", true);
+  const status = await api(headers);
+  assert.match(status.headers()["cache-control"], /no-store/);
+  assert.equal((await status.json()).sharePath, null);
+  assert.equal((await api(headers, { ...enable, userId: "share-stranger" })).status(), 400);
+  assert.equal((await api(headers, { operation: "replace" })).status(), 400);
+  const active = await (await api(headers, enable)).json();
+  assert.equal(origin + active.sharePath, second);
+  assert.deepEqual(await (await api(headers, enable)).json(), active);
+  assert.deepEqual(await (await api(headers)).json(), active);
+  const replace = { operation: "replace", currentShareId: active.shareId };
+  const changed = await (await api(headers, replace)).json();
+  assert.notEqual(changed.shareId, active.shareId);
+  assert.equal((await api(headers, replace)).status(), 409);
+  await unavailable(second, newImage);
+  await page.goto(origin + changed.sharePath);
+  await awaitFrame(page, "wide");
+  assert.equal((await api(headers, disable)).status(), 200);
+  assert.equal((await (await api(headers)).json()).enabled, false);
+  await page.reload();
+  await page.getByText(noAccess, { exact: true }).waitFor();
   console.log(
     "PASS slide visibility, share owner controls, preview parity, phone navigation, latest save, revocation and legacy access",
   );

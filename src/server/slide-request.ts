@@ -19,6 +19,33 @@ export function getSlidesUser(token: string) {
   });
 }
 
+export function slideJson(body: unknown, status = 200) {
+  return Response.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
+export async function authorizeSlideEdit(request: Request) {
+  const token = getSlidesToken(request);
+  const user = token && (await getSlidesUser(token));
+  if (!user)
+    return slideJson(
+      { code: "INVALID_TOKEN", message: "Sign in with a CLI token." },
+      401,
+    );
+  if (!token.startsWith("slides_edit_"))
+    return slideJson(
+      {
+        code: "EDIT_SCOPE_REQUIRED",
+        message:
+          "Enable reading and editing at /presentation/cli and run slides login again.",
+      },
+      403,
+    );
+  return user;
+}
+
 export async function readBoundedBody(request: Request, limit: number) {
   if (!request.body || Number(request.headers.get("content-length")) > limit)
     return null;

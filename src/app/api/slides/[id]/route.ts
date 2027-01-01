@@ -12,37 +12,12 @@ import { savePresentationVersion } from "@/server/presentation-save";
 import { movePresentationsToTrash } from "@/server/presentation-trash";
 import { hasSlideImage } from "@/server/slide-image-storage";
 import {
-  getSlidesToken,
-  getSlidesUser,
+  authorizeSlideEdit as authorize,
+  slideJson as json,
   readBoundedBody,
 } from "@/server/slide-request";
 
 type Context = { params: Promise<{ id: string }> };
-function json(body: unknown, status = 200) {
-  return Response.json(body, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
-}
-async function authorize(request: Request) {
-  const token = getSlidesToken(request);
-  const user = token && (await getSlidesUser(token));
-  if (!user)
-    return json(
-      { code: "INVALID_TOKEN", message: "Sign in with a CLI token." },
-      401,
-    );
-  if (!token.startsWith("slides_edit_"))
-    return json(
-      {
-        code: "EDIT_SCOPE_REQUIRED",
-        message:
-          "Enable reading and editing at /presentation/cli and run slides login again.",
-      },
-      403,
-    );
-  return user;
-}
 function failure(error: unknown) {
   if (error instanceof SlideInputError)
     return json(

@@ -304,6 +304,23 @@ Use `--before` to insert ahead of the anchor. One PATCH saves all pages in
 order and returns `insertedSlideIds`. Retry a timeout with identical inputs.
 On a version conflict, read the current deck and check the insertion point.
 
+### Manage a read-only presentation link
+
+An owner token with edit access can manage the same link as the editor.
+An import-only token cannot read or change sharing settings.
+
+```bash
+slides share-status "$doc"
+slides share "$doc"
+slides unshare "$doc"
+slides share "$doc" --reset
+```
+
+Anyone with an enabled link can view the latest saved presentation without
+signing in. Hidden slides are excluded. Re-enabling sharing restores the same
+URL. Reset permanently invalidates the previous URL and preserves the current
+enabled or disabled state. Check the status after a timeout before retrying.
+
 ### Custom Themes
 
 Create personalized themes to match your brand or style:
