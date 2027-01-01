@@ -1060,7 +1060,9 @@ try {
     403,
   );
   await dashboard
-    .getByRole("checkbox", { name: /allow reading and editing.*moving them to Trash/ })
+    .getByRole("checkbox", {
+      name: /allow reading and editing.*managing public viewing links.*moving .* to Trash/,
+    })
     .check();
   const headers = await issue();
   assert.equal(
