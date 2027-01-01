@@ -2,6 +2,9 @@
 
 import { NodeApi, PathApi } from "platejs";
 import { PlateElement, type PlateElementProps } from "platejs/react";
+import { useContext } from "react";
+
+import { ReflowContext } from "@/components/presentation/present-mode/reading-layout";
 
 import { type TStepsGroupElement } from "../plugins/steps-plugin";
 import { getDefaultColumnSize } from "../utils";
@@ -35,7 +38,7 @@ export function StepsItem(props: PlateElementProps) {
 
   const columns = columnSizeToColumns[columnSize as string] ?? 3;
 
-  const isVertical = columns === 1;
+  const isVertical = useContext(ReflowContext) || columns === 1;
 
   // For horizontal layout, the column index resets per row
   const colIndex = isVertical ? index : index % columns;

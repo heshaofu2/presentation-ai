@@ -213,7 +213,6 @@ export const PresentationImageElement = withHOC(
               {computedImageUrl ? (
                 <div className="my-4 text-center">
                   <Image
-                    ref={handleRef}
                     className={cn("h-auto max-w-full")}
                     alt={props.element.query ?? ""}
                     src={computedImageUrl}

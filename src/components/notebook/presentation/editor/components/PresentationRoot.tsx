@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 
 import { FontLoader } from "@/components/plate/utils/font-loader";
+import { ReflowContext, useReadingLayout } from "@/components/presentation/present-mode/reading-layout";
 import { cn } from "@/lib/utils";
 import { type PlateSlide } from "../../utils/parser";
 import { PresentationRenderProvider } from "../context/PresentationRenderContext";
@@ -36,6 +37,11 @@ export function PresentationRoot({
   onActivateSlide,
   children,
 }: PresentationRootProps) {
+  const { reflow, naturalHeight } = useReadingLayout(initialContent);
+  let layoutType = initialContent?.layoutType;
+  if (reflow && layoutType === "left") layoutType = "vertical";
+  if (reflow && layoutType === "right") layoutType = "none";
+
   // Calculate format styles using extracted utility
   const styleByFormat = useMemo(
     () =>
@@ -67,19 +73,21 @@ export function PresentationRoot({
         "bg-(--presentation-background)",
         "text-(--presentation-text)",
         "focus-within:ring-opacity-50 focus-within:ring-2 focus-within:ring-primary",
-        getPresentingClasses(
+        naturalHeight ? "w-full" : getPresentingClasses(
           isPresenting,
           initialContent?.formatCategory,
-          initialContent?.aspectRatio,
+          reflow ? { type: "fluid" } : initialContent?.aspectRatio,
         ),
         className,
-        getLayoutClasses(initialContent?.layoutType),
+        naturalHeight && "min-h-0 border-0",
+        getLayoutClasses(layoutType),
       )}
       style={customStyles}
       data-is-presenting={readOnly && isPresenting ? "true" : "false"}
+      data-reflow={reflow || undefined}
       data-slide-content="true"
       onClickCapture={() => {
-        if (readOnly && initialContent?.id)
+        if (readOnly && !isPresenting && initialContent?.id)
           onActivateSlide?.(initialContent.id);
       }}
     >
@@ -101,7 +109,7 @@ export function PresentationRoot({
             />
           )
         ) : (
-          children
+          <ReflowContext.Provider value={reflow}>{children}</ReflowContext.Provider>
         )}
       </PresentationRenderProvider>
     </div>

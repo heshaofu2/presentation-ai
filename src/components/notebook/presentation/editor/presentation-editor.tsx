@@ -84,7 +84,7 @@ const PresentationEditor = React.memo(
       }
     }, [initialContent?.fontFamily]);
 
-    useSlideFocus(editor, currentSlideId, initialContent?.id);
+    useSlideFocus(editor, isPresenting ? null : currentSlideId, initialContent?.id);
 
     useHistoryGuard({
       editor,

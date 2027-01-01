@@ -1,7 +1,9 @@
 "use client";
 
 import { PlateElement, type PlateElementProps } from "platejs/react";
+import { useContext } from "react";
 
+import { ReflowContext } from "@/components/presentation/present-mode/reading-layout";
 import { cn } from "@/lib/utils";
 import { type TStepsGroupElement } from "../plugins/steps-plugin";
 import { getDefaultColumnSize } from "../utils";
@@ -22,7 +24,7 @@ export default function StepsElement(
 
   const columns = columnSizeToColumns[columnSize as string] ?? 3;
 
-  const isVertical = columns === 1;
+  const isVertical = useContext(ReflowContext) || columns === 1;
   const horizontalAlignment = "items-stretch";
 
   return (

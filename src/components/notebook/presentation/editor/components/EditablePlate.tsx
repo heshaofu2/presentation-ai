@@ -15,6 +15,7 @@ import {
 
 import { Editor } from "@/components/plate/ui/editor";
 import ImageGenerationModel from "@/components/plate/ui/image-generation-model";
+import { useReadingLayout } from "@/components/presentation/present-mode/reading-layout";
 import { cn } from "@/lib/utils";
 import { type PlateSlide } from "../../utils/parser";
 import RootImage from "../custom-elements/root-image";
@@ -83,7 +84,9 @@ export function EditablePlate({
       ),
     [isPresenting, initialContent?.alignment, initialContent?.layoutType],
   );
+  const { reflow, naturalHeight } = useReadingLayout(initialContent);
   const shouldUsePresentModeEditorScale =
+    !reflow &&
     isPresenting &&
     (initialContent?.formatCategory ?? "presentation") !== "social";
   const presentModeEditorScale = usePresentModeEditorScale({
@@ -101,13 +104,14 @@ export function EditablePlate({
     [setEditorSurfaceDropRef],
   );
 
+  const fitContentHeight = naturalHeight || presentModeEditorScale.shouldScroll;
   const presentModeStageStyle: CSSProperties | undefined =
     shouldUsePresentModeEditorScale
       ? {
-          height: presentModeEditorScale.shouldScroll
+          height: fitContentHeight
             ? `${presentModeEditorScale.scaledContentHeight}px`
             : "100%",
-          minHeight: presentModeEditorScale.shouldScroll ? undefined : "100%",
+          minHeight: fitContentHeight ? undefined : "100%",
           position: "relative",
           width: "100%",
         }
@@ -118,7 +122,7 @@ export function EditablePlate({
       ? {
           left: `${presentModeEditorScale.leftOffset}px`,
           position: "absolute",
-          top: `${presentModeEditorScale.topOffset}px`,
+          top: naturalHeight ? 0 : `${presentModeEditorScale.topOffset}px`,
           transform: `scale(${presentModeEditorScale.contentScale})`,
           transformOrigin: "top left",
           width: presentModeEditorScale.logicalWidth
@@ -258,6 +262,7 @@ export function EditablePlate({
         className={cn(
           "flex flex-1 flex-col transition-shadow",
           shouldUsePresentModeEditorScale ? "min-h-0" : "min-h-max",
+          reflow && "min-w-0 w-full",
           shouldUsePresentModeEditorScale &&
             (presentModeEditorScale.shouldScroll
               ? "overflow-visible"
@@ -282,6 +287,7 @@ export function EditablePlate({
               isReadOnlyMode && "px-4 md:px-8",
               isPresenting && shouldCapRootImage && "self-start",
               getAlignmentClass(initialContent?.alignment),
+              naturalHeight && "min-h-0",
             )}
             id={id}
             variant="ghost"
@@ -289,7 +295,7 @@ export function EditablePlate({
             onKeyDownCapture={syncCaret}
             onDOMBeforeInput={syncCaret}
             style={{
-              ...alignmentStyle,
+              ...(reflow ? { width: "100%" } : alignmentStyle),
               ...presentModeEditorStyle,
             }}
             onFocus={() =>
@@ -306,7 +312,7 @@ export function EditablePlate({
         initialContent.layoutType !== "none" && (
           <RootImage
             image={initialContent.rootImage}
-            layoutType={initialContent.layoutType}
+            layoutType={reflow ? "vertical" : initialContent.layoutType}
             slideId={initialContent.id}
             maxHeightPx={
               shouldCapRootImage

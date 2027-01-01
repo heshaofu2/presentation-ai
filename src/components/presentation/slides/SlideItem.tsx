@@ -47,7 +47,7 @@ export const SlideItem = React.memo(function SlideItem({
         >
           <div
             className={cn(`slide-container-${slide.id}`)}
-            onClickCapture={() => setCurrentSlideId(slide.id)}
+            onClickCapture={isPresenting ? undefined : () => setCurrentSlideId(slide.id)}
           >
             {isGeneratingPresentation ? (
               <StaticPresentationEditor

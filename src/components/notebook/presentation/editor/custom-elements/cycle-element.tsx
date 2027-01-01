@@ -3,6 +3,7 @@
 import { PlateElement, type StyledPlateElementProps } from "platejs/react";
 import React from "react";
 
+import { ReflowContext } from "@/components/presentation/present-mode/reading-layout";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { useForceUpdateChildrenOnLengthChange } from "@/hooks/presentation/useForceUpdateChildrenOnLengthChange";
 import { cn } from "@/lib/utils";
@@ -791,6 +792,7 @@ export const CycleElement = ({
 
   const { containerRef, layoutRef, frameStyle, fitStyle } =
     useCycleFitScale<HTMLDivElement>();
+  const reflow = React.useContext(ReflowContext);
   const childArray = React.Children.toArray(props.children);
   const { leftChildren, rightChildren } = splitCycleChildren(childArray, true);
   const totalSegments = totalChildren > 0 ? totalChildren : 6;
@@ -837,26 +839,28 @@ export const CycleElement = ({
           ref={containerRef}
           className="@container/cycle-layout mx-auto w-full"
         >
-          <div className="mx-auto" style={frameStyle}>
+          <div className="mx-auto" style={reflow ? undefined : frameStyle}>
             <div
               ref={layoutRef}
-              className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-4"
-              style={fitStyle}
+              className={reflow ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-4"}
+              style={reflow ? undefined : fitStyle}
             >
-              <CycleColumn isMultiColumn side="left">
-                {leftChildren}
-              </CycleColumn>
+              {!reflow && (
+                <CycleColumn isMultiColumn side="left">
+                  {leftChildren}
+                </CycleColumn>
+              )}
 
               <CycleWheel
                 items={element.children as TCycleItemElement[]}
                 onIconChange={handleWheelIconChange}
-                sizePx={CYCLE_WHEEL_SIZE_PX}
+                sizePx={reflow ? undefined : CYCLE_WHEEL_SIZE_PX}
                 totalSegments={totalSegments}
                 variant={resolvedVariant}
               />
 
-              <CycleColumn isMultiColumn side="right">
-                {rightChildren}
+              <CycleColumn isMultiColumn={!reflow} side={reflow ? "stacked" : "right"}>
+                {reflow ? childArray : rightChildren}
               </CycleColumn>
             </div>
           </div>

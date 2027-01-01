@@ -16,7 +16,7 @@ export function getDefaultColumnSize(
   return childCount >= 4 ? "lg" : "md";
 }
 
-export const columnSizeVariant = cva("flex flex-wrap *:shrink *:grow", {
+export const columnSizeVariant = cva("presentation-columns flex flex-wrap *:shrink *:grow", {
   variants: {
     columnSize: {
       sm: "*:flex-1",

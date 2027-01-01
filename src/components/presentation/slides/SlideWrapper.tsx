@@ -22,6 +22,7 @@ import {
   getPresentModeOverlayClasses,
   getPresentModeSlideClasses,
 } from "../present-mode/present-mode-styles";
+import { useReadingLayout } from "../present-mode/reading-layout";
 import { SlideDropLine } from "./SlideDropLine";
 import { SlideEditor } from "./SlideEditor";
 
@@ -67,6 +68,8 @@ export function SlideWrapper({
   );
   // Resolve format category and aspect ratio with defaults
   // If not set, default to presentation format with fluid aspect ratio
+  const { reflow, continuous } = useReadingLayout(currentSlide);
+  const paged = isPresenting && !continuous;
   const formatCategory = currentSlide?.formatCategory ?? "presentation";
   const aspectRatio =
     currentSlide?.aspectRatio ?? DEFAULT_PRESENTATION_SLIDE_ASPECT_RATIO;
@@ -126,10 +129,10 @@ export function SlideWrapper({
         ? "100dvh"
         : "-100dvh";
   const style = {
-    transform: isPresenting
+    transform: paged
       ? `translate3d(0, ${presentModeTranslateY}, 0)`
       : undefined,
-    transition: isPresenting
+    transition: paged
       ? "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)"
       : undefined,
   };
@@ -227,7 +230,7 @@ export function SlideWrapper({
   // We render the content at full viewport width (presentWidth) but apply a
   // CSS transform to scale it down visually. The outer wrapper is sized to
   // the scaled dimensions so the layout (overflow, centering) is correct.
-  const fitScale = isPresenting ? scalingConfig.presentFitScale : 1;
+  const fitScale = isPresenting && !reflow ? scalingConfig.presentFitScale : 1;
   const needsFitScaling = isPresenting && fitScale < 1;
 
   return (
@@ -245,9 +248,10 @@ export function SlideWrapper({
         "group/card-container relative z-10 flex w-full flex-col pb-6",
         `slide-container-${id}`,
         isDragging && "opacity-40",
-        isPresenting && getPresentModeOverlayClasses(formatCategory),
+        paged && getPresentModeOverlayClasses(formatCategory),
+        continuous && "items-center overflow-clip pb-0",
         id === currentSlideId && isPresenting && "z-999",
-        id !== currentSlideId && isPresenting && "pointer-events-none",
+        id !== currentSlideId && paged && "pointer-events-none",
       )}
       onPointerEnter={showSlideControls}
       onPointerLeave={hideSlideControls}
@@ -281,6 +285,7 @@ export function SlideWrapper({
                 ? {
                     // Set explicit dimensions to the scaled size so the
                     // grid/overflow parent sees the correct layout box.
+                    ...(continuous && { marginInline: "auto" }),
                     width: `${Math.ceil(presentWidth * fitScale)}px`,
                     height: `${Math.ceil(scalingConfig.contentHeight * fitScale)}px`,
                     overflow: "hidden",
@@ -310,7 +315,7 @@ export function SlideWrapper({
                 transform: `scale(${scalingConfig.scale})`,
               }),
               ...(isPresenting && {
-                width: `${presentWidth}px`,
+                width: reflow ? "100%" : `${presentWidth}px`,
                 fontSize: `${scalingConfig.fontSize}px`,
                 ...(needsFitScaling && {
                   transform: `scale(${fitScale})`,
