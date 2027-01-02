@@ -37,46 +37,44 @@ export const SlideItem = React.memo(function SlideItem({
   if (!slide) return null;
 
   return (
-    <div className={`slide-wrapper slide-wrapper-${slide.id} w-full`}>
-      <SlideGenerationProvider>
-        <SlideWrapper
-          id={slide.id}
-          slideWidth={slide.width}
-          slidesCount={slidesCount}
-          isReadOnly={isReadOnly}
+    <SlideGenerationProvider>
+      <SlideWrapper
+        id={slide.id}
+        slideWidth={slide.width}
+        slidesCount={slidesCount}
+        isReadOnly={isReadOnly}
+      >
+        <div
+          className={cn(`slide-container-${slide.id}`)}
+          onClickCapture={isPresenting ? undefined : () => setCurrentSlideId(slide.id)}
         >
-          <div
-            className={cn(`slide-container-${slide.id}`)}
-            onClickCapture={isPresenting ? undefined : () => setCurrentSlideId(slide.id)}
-          >
-            {isGeneratingPresentation ? (
-              <StaticPresentationEditor
-                initialContent={slide}
-                className={cn(
-                  "min-h-75 rounded-md border",
-                  !isPresenting &&
-                    slide.id === currentSlideId &&
-                    "border-primary ring-4! ring-primary ring-offset-2!",
-                )}
-                id={slide.id}
-              />
-            ) : (
-              <PresentationEditor
-                initialContent={slide}
-                className={cn(
-                  "min-h-75 rounded-md border",
-                  !isPresenting &&
-                    slide.id === currentSlideId &&
-                    "border-primary ring-2! ring-primary",
-                )}
-                id={slide.id}
-                isGenerating={isGeneratingPresentation}
-                readOnly={isReadOnly || isPresenting}
-              />
-            )}
-          </div>
-        </SlideWrapper>
-      </SlideGenerationProvider>
-    </div>
+          {isGeneratingPresentation ? (
+            <StaticPresentationEditor
+              initialContent={slide}
+              className={cn(
+                "min-h-75 rounded-md border",
+                !isPresenting &&
+                  slide.id === currentSlideId &&
+                  "border-primary ring-4! ring-primary ring-offset-2!",
+              )}
+              id={slide.id}
+            />
+          ) : (
+            <PresentationEditor
+              initialContent={slide}
+              className={cn(
+                "min-h-75 rounded-md border",
+                !isPresenting &&
+                  slide.id === currentSlideId &&
+                  "border-primary ring-2! ring-primary",
+              )}
+              id={slide.id}
+              isGenerating={isGeneratingPresentation}
+              readOnly={isReadOnly || isPresenting}
+            />
+          )}
+        </div>
+      </SlideWrapper>
+    </SlideGenerationProvider>
   );
 });

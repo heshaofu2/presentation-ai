@@ -1,3 +1,5 @@
+import sharp from "sharp";
+
 import {
   getSlideImageUrl,
   slideImageId,
@@ -17,6 +19,22 @@ const headers = {
   "X-Content-Type-Options": "nosniff",
 };
 
+async function mobilePreview(original: Uint8Array) {
+  const maxEdge = 1280;
+  try {
+    const image = sharp(original, { limitInputPixels: 40_000_000 });
+    const { width, height, pages } = await image.metadata();
+    if ((pages ?? 1) > 1 || Math.max(width, height) <= maxEdge) return original;
+    return await image
+      .autoOrient()
+      .resize(maxEdge, maxEdge, { fit: "inside", withoutEnlargement: true })
+      .toBuffer();
+  } catch {
+    // Keep the authorized original when a preview cannot be decoded.
+    return original;
+  }
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ ownerId: string; assetId: string }> },
@@ -26,7 +44,8 @@ export async function GET(
     return new Response(null, { status: 404, headers });
   }
 
-  const shareId = new URL(request.url).searchParams.get("share");
+  const query = new URL(request.url).searchParams;
+  const shareId = query.get("share");
   if (shareId !== null && !isPresentationShareId(shareId)) {
     return new Response(null, { status: 404, headers });
   }
@@ -74,6 +93,12 @@ export async function GET(
     const result = await getSlideImage(ownerId, assetId);
     if (!result?.Body || !slideImageTypes.includes(result.ContentType ?? "")) {
       return new Response(null, { status: 404, headers });
+    }
+    if (query.get("size") === "mobile") {
+      const body = await mobilePreview(await result.Body.transformToByteArray());
+      return new Response(new Uint8Array(body), {
+        headers: { ...headers, "Content-Type": result.ContentType! },
+      });
     }
     return new Response(result.Body.transformToWebStream(), {
       headers: { ...headers, "Content-Type": result.ContentType! },

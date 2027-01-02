@@ -8,7 +8,6 @@ import TouchAwareDndProvider from "@/components/globals/TouchAwareDndProvider";
 import { ThemeBackground } from "@/components/notebook/presentation/components/theme/ThemeBackground";
 import { PresentationThemeProvider } from "@/components/presentation/providers/PresentationThemeProvider";
 import { ThemeFontLoader } from "@/components/presentation/shared/ThemeFontLoader";
-import { SlideItem } from "@/components/presentation/slides/SlideItem";
 import { loadCustomFonts } from "@/lib/presentation/loadCustomFont";
 import { isBuiltInPresentationTheme } from "@/lib/presentation/theme-resolution";
 import { type SharedPresentation } from "@/server/share/presentation";
@@ -66,17 +65,7 @@ export function SharedPresentationViewer({
                     {t("thisPresentationHasNoSlides")}
                   </p>
                 )}
-                <ReadingViewport slideIds={slideIds} canExit={false}>
-                  {slides.map((slide) => (
-                    <SlideItem
-                      key={slide.id}
-                      slideId={slide.id}
-                      slidesCount={slides.length}
-                      isGeneratingPresentation={false}
-                      isReadOnly
-                    />
-                  ))}
-                </ReadingViewport>
+                <ReadingViewport slideIds={slideIds} canExit={false} isReadOnly />
               </main>
             </PlateController>
           </TouchAwareDndProvider>

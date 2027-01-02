@@ -20,7 +20,6 @@ import { Button } from "../../ui/button";
 import { Skeleton } from "../../ui/skeleton";
 import { ReadingViewport } from "../present-mode/ReadingViewport";
 import { PresentationThumbnailCaptureManager } from "./PresentationThumbnailCaptureManager";
-import { SlideItem } from "./SlideItem";
 
 interface SlidesContainerProps {
   isGeneratingPresentation: boolean;
@@ -39,8 +38,8 @@ export const SlidesContainer = ({
     (s) => s.isPresentingLoading,
   );
   const zoomLevel = usePresentationState((s) => s.zoomLevel);
-  const presentingScaleLocks = usePresentationState(
-    (s) => s.presentingScaleLocks,
+  const activeScaleLocked = usePresentationState(
+    (s) => !!s.currentSlideId && !!s.presentingScaleLocks[s.currentSlideId],
   );
   const setIsPresentingLoading = usePresentationState(
     (s) => s.setIsPresentingLoading,
@@ -85,8 +84,7 @@ export const SlidesContainer = ({
   usePresentingLoadingGate({
     isPresenting,
     isPresentingLoading,
-    slideIds,
-    presentingScaleLocks,
+    activeScaleLocked,
     setIsPresentingLoading,
     clearDelayMs: 150,
   });
@@ -147,17 +145,11 @@ export const SlidesContainer = ({
               </div>
             </div>
           )}
-        <ReadingViewport slideIds={slideIds}>
-          {slideIds.map((slideId) => (
-            <SlideItem
-              key={slideId}
-              slideId={slideId}
-              isGeneratingPresentation={isGeneratingPresentation}
-              slidesCount={slidesCount}
-              isReadOnly={isReadOnly}
-            />
-          ))}
-        </ReadingViewport>
+        <ReadingViewport
+          slideIds={slideIds}
+          isGeneratingPresentation={isGeneratingPresentation}
+          isReadOnly={isReadOnly}
+        />
       </SortableContext>
     </DndContext>
   );

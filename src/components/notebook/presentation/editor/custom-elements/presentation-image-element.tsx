@@ -14,6 +14,7 @@ import {
 } from "platejs/react";
 import { useEffect, useMemo, useRef } from "react";
 
+import { PlaybackPicture } from "@/components/presentation/present-mode/PlaybackPicture";
 import {
   mediaResizeHandleVariants,
   Resizable,
@@ -212,20 +213,22 @@ export const PresentationImageElement = withHOC(
             >
               {computedImageUrl ? (
                 <div className="my-4 text-center">
-                  <Image
-                    className={cn("h-auto max-w-full")}
-                    alt={props.element.query ?? ""}
-                    src={computedImageUrl}
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      ...imageStyles,
-                      borderRadius: "var(--presentation-border-radius, 0.5rem)",
-                      boxShadow:
-                        "var(--presentation-card-shadow, 0 1px 3px rgba(0,0,0,0.12))",
-                    }}
-                    {...nodeProps}
-                  />
+                  <PlaybackPicture src={computedImageUrl}>
+                    <Image
+                      className={cn("h-auto max-w-full")}
+                      alt={props.element.query ?? ""}
+                      src={computedImageUrl}
+                      loading="lazy"
+                      decoding="async"
+                      style={{
+                        ...imageStyles,
+                        borderRadius: "var(--presentation-border-radius, 0.5rem)",
+                        boxShadow:
+                          "var(--presentation-card-shadow, 0 1px 3px rgba(0,0,0,0.12))",
+                      }}
+                      {...nodeProps}
+                    />
+                  </PlaybackPicture>
                 </div>
               ) : (
                 <PresentationImagePlaceholder
