@@ -151,7 +151,7 @@ export function SlideThumbnail({
       data-slide-thumbnail={slideId}
       aria-current={slideId && isActive ? true : undefined}
       className={cn(
-        "group relative cursor-pointer overflow-hidden rounded-md border transition-colors hover:border-primary",
+        "group relative cursor-pointer overflow-hidden rounded-md border text-start transition-colors hover:border-primary",
         isActive || buttonProps["aria-pressed"] === true
           ? "border-primary ring ring-primary"
           : "border-muted",

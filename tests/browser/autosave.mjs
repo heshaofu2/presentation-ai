@@ -118,6 +118,24 @@ try {
   assert.equal(await blockActions.isVisible(), false);
   console.log("PASS empty list items hide block actions until exiting the list");
 
+  const alignment = await open(17);
+  const alignmentSlide = alignment.locator('[data-slide-frame="a"]');
+  const alignmentThumb = alignment.locator('[data-slide-thumbnail="a"]');
+  const textAlign = (locator, label) =>
+    locator.getByText(label, { exact: true })
+      .evaluate((el) => getComputedStyle(el).textAlign);
+  for (const [label, expected] of [
+    ["Default heading", "start"],
+    ["Default paragraph", "start"],
+    ["Centered paragraph", "center"],
+    ["Right-aligned paragraph", "right"],
+  ]) {
+    assert.equal(await textAlign(alignmentSlide, label), expected);
+    assert.equal(await textAlign(alignmentThumb, label), expected, label);
+  }
+  await alignment.close();
+  console.log("PASS thumbnail text alignment matches the editor");
+
   const follow = await open("follow");
   await checkThumbnailFollow(follow);
   await follow.close();

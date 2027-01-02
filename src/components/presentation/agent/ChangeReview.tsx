@@ -425,7 +425,7 @@ export function ChangeReview({
               </div>
               {nearby.has(page.id) || focus === page.id ? (
                 <SlideThumbnail
-                  className="block w-full text-left"
+                  className="block w-full"
                   isActive={false}
                   widthSize={source.width}
                   formatCategory={source.formatCategory}
