@@ -32,12 +32,15 @@ export function cloudModel(
     (!configured &&
       (provider === "aliyun" || (key && !ark && !env.OPENAI_API_KEY?.trim())))
   ) {
+    const selectedModel = model || "deepseek-v4.1-flash-1214";
     return {
       provider: "aliyun",
-      modelId: model || "deepseek-v4.1-flash-1214",
+      modelId: selectedModel,
       apiKey: key,
       baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-      modelKwargs: { enable_thinking: false },
+      modelKwargs: {
+        enable_thinking: /^deepseek-v4\.1-flash(?:-1017|-1214)?$/.test(selectedModel),
+      },
     } as const;
   }
   const arkModel = model || ark;

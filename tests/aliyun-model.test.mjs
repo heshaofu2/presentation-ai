@@ -39,7 +39,7 @@ test("explicit Aliyun selection bypasses Ark and sends Flash parameters", async 
   assert.equal(request.headers.get("authorization"), "Bearer test-aliyun");
   const body = await request.json();
   assert.equal(body.model, "deepseek-v4.1-flash-1214");
-  assert.equal(body.enable_thinking, false);
+  assert.equal(body.enable_thinking, true);
   assert.equal(body.thinking, undefined);
 });
 
@@ -59,10 +59,9 @@ test("key alone enables Flash without displacing existing cloud defaults", () =>
   assert.equal(modelPicker("ollama", "local").model, "local");
   assert.equal(modelPicker("lmstudio", "local").model, "local");
   const custom = { ...ark, LLM_PROVIDER: "aliyun", LLM_MODEL: " qwen-flash " };
-  assert.equal(
-    cloudModel(custom, "openai", "gpt-4o-mini").modelId,
-    "qwen-flash",
-  );
+  const customModel = cloudModel(custom, "openai", "gpt-4o-mini");
+  assert.equal(customModel.modelId, "qwen-flash");
+  assert.deepEqual(customModel.modelKwargs, { enable_thinking: false });
   assert.equal(cloudModel(custom).provider, "aliyun");
 });
 
@@ -78,9 +77,9 @@ test("a missing DashScope key never falls back to OpenAI credentials", () => {
   );
 });
 
-test("Copilot streams with the configured Aliyun endpoint and tools", async () => {
+test("Copilot completes a streamed Aliyun thinking turn and tool follow-up", async () => {
   const { run } = await import("../scripts/pi-p0/loop.mjs");
-  let request;
+  const requests = [];
   const result = await run(
     {
       slides: [
@@ -94,13 +93,26 @@ test("Copilot streams with the configured Aliyun endpoint and tools", async () =
       ...cloudModel({ DASHSCOPE_API_KEY: "test-aliyun" }),
       skills: [],
       fetch: async (url, init) => {
-        request = new Request(url, init);
+        requests.push(new Request(url, init));
+        const first = requests.length === 1;
+        const deltas = first
+          ? [
+              { role: "assistant", reasoning_content: "test reasoning" },
+              {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "read-page",
+                    type: "function",
+                    function: { name: "read_slide", arguments: '{"id":"a"}' },
+                  },
+                ],
+              },
+            ]
+          : [{ role: "assistant", content: "test" }];
         const data = [
-          {
-            delta: { role: "assistant", content: "test" },
-            finish_reason: null,
-          },
-          { delta: {}, finish_reason: "stop" },
+          ...deltas.map((delta) => ({ delta, finish_reason: null })),
+          { delta: {}, finish_reason: first ? "tool_calls" : "stop" },
         ]
           .map(
             (choice) =>
@@ -119,17 +131,24 @@ test("Copilot streams with the configured Aliyun endpoint and tools", async () =
       },
     },
   );
-  assert.equal(
-    request.url,
-    "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-  );
-  assert.equal(request.headers.get("authorization"), "Bearer test-aliyun");
-  const body = await request.json();
-  assert.equal(body.model, "deepseek-v4.1-flash-1214");
-  assert.equal(body.stream, true);
-  assert.ok(body.tools.length > 0);
-  assert.equal(body.enable_thinking, false);
-  assert.equal(body.thinking, undefined);
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(
+      request.url,
+      "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+    );
+    assert.equal(request.headers.get("authorization"), "Bearer test-aliyun");
+    const body = await request.json();
+    assert.equal(body.model, "deepseek-v4.1-flash-1214");
+    assert.equal(body.stream, true);
+    assert.ok(body.tools.some((tool) => tool.function.name === "read_slide"));
+    assert.equal(body.enable_thinking, true);
+    assert.equal(body.thinking, undefined);
+    if (request === requests[1]) {
+      assert.equal(body.messages.at(-1).role, "tool");
+      assert.equal(body.messages.at(-1).tool_call_id, "read-page");
+    }
+  }
   assert.equal(result.answer, "test");
 });
 
@@ -147,7 +166,7 @@ test("switching the server pair overrides legacy keys and cached cloud selection
   assert.equal(aliyun.provider, "aliyun");
   assert.equal(aliyun.apiKey, "aliyun");
   assert.equal(aliyun.modelId, env.LLM_MODEL);
-  assert.deepEqual(aliyun.modelKwargs, { enable_thinking: false });
+  assert.deepEqual(aliyun.modelKwargs, { enable_thinking: true });
   const ark = cloudModel(
     { ...env, LLM_PROVIDER: "ark", LLM_MODEL: "deepseek-v4-1-flash-261214" },
     "aliyun",
