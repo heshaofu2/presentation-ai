@@ -38,8 +38,7 @@ import {
 import { PALETTE_DROP_MUTABLE_KEY } from "@/components/notebook/presentation/editor/utils/paletteDrop";
 import { type MyEditor } from "@/components/plate/editor-kit";
 import {
-  CALLOUT_VARIANTS,
-  getCalloutBackgroundColor,
+  getCalloutColors,
   getCalloutVariant,
 } from "@/components/plate/ui/callout-variants";
 import {
@@ -194,7 +193,13 @@ export function ToolbarProvider({ children }: { children: React.ReactNode }) {
         variant?: unknown;
       }
     | undefined;
-  const calloutVariant = getCalloutVariant(elementColors?.variant);
+  const calloutColors =
+    elementType === KEYS.callout
+      ? getCalloutColors(
+          getCalloutVariant(elementColors?.variant),
+          elementColors?.backgroundColor,
+        )
+      : undefined;
   const isLayoutChildElement = isLayoutChildType(elementType);
   const layoutParentElement =
     isLayoutChildElement && elementPath && elementPath.length > 0
@@ -205,20 +210,16 @@ export function ToolbarProvider({ children }: { children: React.ReactNode }) {
       ? getStringColor((layoutParentElement as { color?: unknown }).color)
       : undefined;
   const currentBackgroundColor =
-    elementType === KEYS.callout
-      ? getCalloutBackgroundColor(
-          calloutVariant,
-          elementColors?.backgroundColor,
-        )
-      : (elementColors?.backgroundColor ?? "#ffffff");
+    calloutColors?.backgroundColor ??
+    elementColors?.backgroundColor ??
+    "#ffffff";
   const currentColor =
     elementColors?.color ?? parentColor ?? SMART_LAYOUT_COLOR_FALLBACK;
   const currentTextColor =
     elementColors?.textColor ??
     elementColors?.color ??
-    (elementType === KEYS.callout
-      ? CALLOUT_VARIANTS[calloutVariant].textColor
-      : "#ffffff");
+    calloutColors?.textColor ??
+    "#ffffff";
   const currentColumnSize =
     (element as { columnSize?: "sm" | "md" | "lg" | "xl" })?.columnSize ?? "md";
   const currentAlignment =

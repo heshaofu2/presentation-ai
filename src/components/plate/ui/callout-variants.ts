@@ -47,13 +47,24 @@ export function getCalloutVariant(value: unknown): CalloutVariant {
     : DEFAULT_CALLOUT_VARIANT;
 }
 
-export function getCalloutBackgroundColor(
+export function getCalloutColors(
   variant: CalloutVariant,
-  backgroundColor: unknown,
+  savedBackground: unknown,
 ) {
+  const defaults = CALLOUT_VARIANTS[variant];
   // The palette and variant control used to save the card color as a default.
-  return typeof backgroundColor === "string" &&
-    backgroundColor !== "hsl(var(--card))"
-    ? backgroundColor
-    : CALLOUT_VARIANTS[variant].backgroundColor;
+  const backgroundColor =
+    typeof savedBackground === "string" && savedBackground !== "hsl(var(--card))"
+      ? savedBackground
+      : defaults.backgroundColor;
+  // Preserve the previous theme foreground when these callouts use a custom fill.
+  const useThemeText =
+    (variant === "info" || variant === "note" || variant === "question") &&
+    backgroundColor.toLowerCase() !== defaults.backgroundColor.toLowerCase();
+
+  return {
+    backgroundColor,
+    textColor: useThemeText ? "hsl(var(--foreground))" : defaults.textColor,
+    textClassName: useThemeText ? "text-foreground" : defaults.textClassName,
+  };
 }

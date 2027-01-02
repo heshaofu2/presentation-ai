@@ -6,7 +6,7 @@ import { PresentationIcon } from "@/components/notebook/presentation/editor/cust
 import { cn } from "@/lib/utils";
 import {
   CALLOUT_VARIANTS,
-  getCalloutBackgroundColor,
+  getCalloutColors,
   getCalloutVariant,
 } from "./callout-variants";
 
@@ -60,7 +60,7 @@ export function CalloutElementStatic({
       : typeof elementData.color === "string"
         ? elementData.color
         : undefined;
-  const backgroundColor = getCalloutBackgroundColor(
+  const { backgroundColor, textClassName } = getCalloutColors(
     variant,
     elementData.backgroundColor,
   );
@@ -71,7 +71,7 @@ export function CalloutElementStatic({
       className={cn(
         "relative my-1 flex rounded-sm bg-muted p-4 pl-3",
         getCalloutJustifyClass(alignment),
-        !textColor && variantConfig.textClassName,
+        !textColor && textClassName,
         "**:data-[slate-node='element']:text-current!",
         className,
       )}
@@ -90,7 +90,7 @@ export function CalloutElementStatic({
         <div
           className={cn(
             "size-6 shrink-0",
-            !textColor && variantConfig.textClassName,
+            !textColor && textClassName,
           )}
           style={{ color: textColor }}
         >
