@@ -7,6 +7,7 @@ export const ReflowContext = createContext(false);
 export const ReadingLayout = createContext({
   narrow: false,
   continuous: false,
+  playback: false,
 });
 
 export function useReadingLayout(slide?: PlateSlide) {

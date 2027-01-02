@@ -25,6 +25,7 @@ import { useMemo, useState } from "react";
 import { useDrop } from "react-dnd";
 import { toast } from "sonner";
 
+import { PlaybackPicture } from "@/components/presentation/present-mode/PlaybackPicture";
 import { useEmbedInteraction } from "@/components/plate/hooks/use-embed-interaction";
 import { MediaEmbedPlaceholder } from "@/components/plate/ui/media-embed-placeholder";
 import { Button } from "@/components/ui/button";
@@ -793,22 +794,24 @@ export default function RootImage({
                         role="button"
                         aria-label={t("imageAreaDoubleClickToEditImage")}
                       >
-                        {/** biome-ignore lint/performance/noImgElement: This is a valid use case */}
-                        <img
-                          src={computedImageUrl}
-                          alt={image.query}
-                          className="" // Removed h-full w-full to avoid conflicts with inline styles
-                          style={{
-                            ...imageStyles,
-                          }} // All sizing and crop styles handled here
-                          onError={(e) => {
-                            console.error(
-                              "Image failed to load:",
-                              e,
-                              computedImageUrl,
-                            );
-                          }}
-                        />
+                        <PlaybackPicture src={computedImageUrl}>
+                          {/** biome-ignore lint/performance/noImgElement: This is a valid use case */}
+                          <img
+                            src={computedImageUrl}
+                            alt={image.query}
+                            className="" // Removed h-full w-full to avoid conflicts with inline styles
+                            style={{
+                              ...imageStyles,
+                            }} // All sizing and crop styles handled here
+                            onError={(e) => {
+                              console.error(
+                                "Image failed to load:",
+                                e,
+                                computedImageUrl,
+                              );
+                            }}
+                          />
+                        </PlaybackPicture>
                       </div>
                     </PopoverTrigger>
 

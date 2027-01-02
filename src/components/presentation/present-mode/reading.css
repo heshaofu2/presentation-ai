@@ -2,7 +2,15 @@
   touch-action: pan-y pinch-zoom;
 }
 
-[data-reading-mode="continuous"] .slide-wrapper + .slide-wrapper {
+[data-reading-mode="continuous"] {
+  overflow-anchor: none;
+}
+
+[data-reading-slot]:empty {
+  height: var(--reading-height, 100dvh);
+}
+
+[data-reading-slot] + [data-reading-slot] {
   border-top: 1px solid
     color-mix(in srgb, var(--presentation-text) 18%, transparent);
 }

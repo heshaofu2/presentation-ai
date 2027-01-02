@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import "./reading.css";
 
 import { usePresentationNavigation } from "@/hooks/presentation/usePresentationNavigation";
@@ -11,22 +11,26 @@ import {
   usePresentationState,
   type ReadingMode,
 } from "@/states/presentation-state";
+import { SlideItem } from "../slides/SlideItem";
 import { PresentModeHeader } from "./PresentModeHeader";
 import { PresentModeProgressBar } from "./PresentModeProgressBar";
 import { ReadingLayout } from "./reading-layout";
 import { useReadingGestures } from "./useReadingGestures";
 import { useReadingPosition } from "./useReadingPosition";
 
+const preloadRadius = 2;
 const preferenceKey = "presentation.readingMode";
 
 export function ReadingViewport({
   slideIds,
   canExit = true,
-  children,
+  isGeneratingPresentation = false,
+  isReadOnly = false,
 }: {
   slideIds: string[];
   canExit?: boolean;
-  children: ReactNode;
+  isGeneratingPresentation?: boolean;
+  isReadOnly?: boolean;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const isPresenting = usePresentationState((s) => s.isPresenting);
@@ -41,19 +45,27 @@ export function ReadingViewport({
   const mode = recording ? "paged" : preference;
   const continuous = isPresenting && mode === "continuous";
   const mobile = useIsMobile();
-  const narrow = isPresenting && !recording && mobile;
-  const layout = useMemo(() => ({ narrow, continuous }), [narrow, continuous]);
+  const playback = isPresenting && !recording;
+  const narrow = playback && mobile;
+  const layout = useMemo(
+    () => ({ narrow, continuous, playback }),
+    [narrow, continuous, playback],
+  );
   const { isPhoneViewport } = usePresentModeOrientation(isPresenting);
   const gestures = useReadingGestures(
     isPhoneViewport,
     continuous,
     slideIds.length,
   );
-  const navigate = useReadingPosition(
+  const currentId = usePresentationState((s) =>
+    isPresenting ? s.currentSlideId : null,
+  );
+  const index = Math.max(0, slideIds.indexOf(currentId ?? ""));
+  const { navigate, nearby } = useReadingPosition(
     viewport,
     isPresenting ? mode : null,
-    narrow,
     slideIds,
+    { narrow, playback, pagedId: continuous ? null : currentId },
   );
   usePresentationNavigation(canExit, continuous);
 
@@ -96,7 +108,26 @@ export function ReadingViewport({
         }
         {...(isPresenting && gestures)}
       >
-        {children}
+        {slideIds.map((id, i) => {
+          const nearCurrent = Math.abs(i - index) <= preloadRadius;
+          if (playback && !continuous && !nearCurrent) return null;
+          return (
+            <div
+              key={id}
+              data-reading-slot={continuous ? id : undefined}
+              className={`slide-wrapper slide-wrapper-${id} w-full`}
+            >
+              {(!continuous || nearCurrent || nearby.has(id)) && (
+                <SlideItem
+                  slideId={id}
+                  slidesCount={slideIds.length}
+                  isGeneratingPresentation={isGeneratingPresentation}
+                  isReadOnly={isReadOnly}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
       {isPresenting && (
         <>

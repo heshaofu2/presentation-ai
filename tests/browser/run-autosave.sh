@@ -119,6 +119,7 @@ server_pid=$!
 for i in $(seq 1 45); do curl -fsS "$AUTOSAVE_TEST_ORIGIN/auth/signin" >/dev/null 2>&1 && break; sleep 1; done
 PORT="$port" node scripts/release-smoke.mjs || { tail -30 "$fixture/server.log"; exit 1; }
 node tests/browser/presentation-share.mjs || { tail -60 "$fixture/server.log"; exit 1; }
+node tests/browser/playback.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 node tests/browser/reading.mjs || { tail -60 "$fixture/server.log"; exit 1; }
 psql_test -c "UPDATE \"User\" SET \"aiEnabled\"=true WHERE id='test-owner'"
 node tests/browser/copilot-deck.mjs || { tail -60 "$fixture/server.log"; exit 1; }

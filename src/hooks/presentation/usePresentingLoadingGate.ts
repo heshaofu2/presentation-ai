@@ -5,8 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 interface UsePresentingLoadingGateOptions {
   isPresenting: boolean;
   isPresentingLoading: boolean;
-  slideIds: string[];
-  presentingScaleLocks: Record<string, boolean>;
+  activeScaleLocked: boolean;
   setIsPresentingLoading: (isLoading: boolean) => void;
   clearDelayMs?: number;
 }
@@ -14,8 +13,7 @@ interface UsePresentingLoadingGateOptions {
 export function usePresentingLoadingGate({
   isPresenting,
   isPresentingLoading,
-  slideIds,
-  presentingScaleLocks,
+  activeScaleLocked,
   setIsPresentingLoading,
   clearDelayMs = 150,
 }: UsePresentingLoadingGateOptions) {
@@ -75,15 +73,12 @@ export function usePresentingLoadingGate({
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [cancelClearLoading, isPresenting, isPresentingLoading, slideIds.length]);
+  }, [cancelClearLoading, isPresenting, isPresentingLoading]);
 
   useEffect(() => {
     if (!isPresenting || !isPresentingLoading) return;
 
-    const allLocked = slideIds.length
-      ? slideIds.every((slideId) => presentingScaleLocks[slideId])
-      : true;
-    const shouldClearLoading = allLocked && isLayoutStable;
+    const shouldClearLoading = activeScaleLocked && isLayoutStable;
 
     if (!shouldClearLoading) {
       cancelClearLoading();
@@ -100,8 +95,7 @@ export function usePresentingLoadingGate({
     isLayoutStable,
     isPresenting,
     isPresentingLoading,
-    presentingScaleLocks,
+    activeScaleLocked,
     setIsPresentingLoading,
-    slideIds,
   ]);
 }
