@@ -4,7 +4,11 @@ import { SlateElement, type SlateElementProps } from "platejs/static";
 
 import { PresentationIcon } from "@/components/notebook/presentation/editor/custom-elements/presentation-icon";
 import { cn } from "@/lib/utils";
-import { CALLOUT_VARIANTS, getCalloutVariant } from "./callout-variants";
+import {
+  CALLOUT_VARIANTS,
+  getCalloutColors,
+  getCalloutVariant,
+} from "./callout-variants";
 
 type StaticCalloutElementData = {
   alignment?: unknown;
@@ -56,10 +60,10 @@ export function CalloutElementStatic({
       : typeof elementData.color === "string"
         ? elementData.color
         : undefined;
-  const backgroundColor =
-    typeof elementData.backgroundColor === "string"
-      ? elementData.backgroundColor
-      : variantConfig.backgroundColor;
+  const { backgroundColor, textClassName } = getCalloutColors(
+    variant,
+    elementData.backgroundColor,
+  );
   const alignment = elementData.alignment;
 
   return (
@@ -67,7 +71,7 @@ export function CalloutElementStatic({
       className={cn(
         "relative my-1 flex rounded-sm bg-muted p-4 pl-3",
         getCalloutJustifyClass(alignment),
-        !textColor && variantConfig.textClassName,
+        !textColor && textClassName,
         "**:data-[slate-node='element']:text-current!",
         className,
       )}
@@ -86,7 +90,7 @@ export function CalloutElementStatic({
         <div
           className={cn(
             "size-6 shrink-0",
-            !textColor && variantConfig.textClassName,
+            !textColor && textClassName,
           )}
           style={{ color: textColor }}
         >

@@ -51,12 +51,13 @@ INSERT INTO "Presentation" (id,content,outline) SELECT id, (CASE WHEN id='test-9
   WHEN id='test-13' THEN '{"slides":[{"id":"a","content":[
     {"type":"p","children":[{"text":"Paragraph"}]},
     {"type":"callout","variant":"question","children":[{"type":"p","children":[{"text":""}]}]},
-    {"type":"callout","variant":"note","children":[{"type":"p","children":[{"text":""}]}]},
+    {"type":"callout","variant":"note","backgroundColor":"hsl(var(--card))","children":[{"type":"p","children":[{"text":""}]}]},
     {"type":"callout","variant":"info","children":[{"type":"p","children":[{"text":""}]}]},
     {"type":"callout","variant":"success","children":[{"type":"p","children":[{"text":""}]}]},
     {"type":"callout","variant":"warning","children":[{"type":"p","children":[{"text":""}]}]},
     {"type":"callout","variant":"caution","children":[{"type":"p","children":[{"text":""}]}]},
-    {"type":"callout","children":[{"type":"p","indent":1,"listStyleType":"decimal","children":[{"text":""}]}]}
+    {"type":"callout","variant":"question","backgroundColor":"#000000","children":[{"type":"p","children":[{"text":"Custom dark background"}]}]},
+    {"type":"callout","backgroundColor":"#FFFFFF","children":[{"type":"p","indent":1,"listStyleType":"decimal","children":[{"text":""}]}]}
   ]},{"id":"blank","content":[{"type":"p","children":[{"text":""}]}]}]}'
   WHEN id='test-16' THEN '{"slides":[{"id":"a","content":[
     {"type":"boxes","boxType":"top-circle","columnSize":"lg","children":[

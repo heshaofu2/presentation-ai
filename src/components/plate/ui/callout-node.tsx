@@ -15,7 +15,11 @@ import { PresentationIcon } from "@/components/notebook/presentation/editor/cust
 import { isEmptyTextBlock } from "@/components/notebook/presentation/editor/utils/empty-text-block";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { cn } from "@/lib/utils";
-import { CALLOUT_VARIANTS, getCalloutVariant } from "./callout-variants";
+import {
+  CALLOUT_VARIANTS,
+  getCalloutColors,
+  getCalloutVariant,
+} from "./callout-variants";
 
 type CalloutElementData = {
   alignment?: unknown;
@@ -75,10 +79,10 @@ export function CalloutElement({
       : typeof elementData.color === "string"
         ? elementData.color
         : undefined;
-  const backgroundColor =
-    typeof elementData.backgroundColor === "string"
-      ? elementData.backgroundColor
-      : variantConfig.backgroundColor;
+  const { backgroundColor, textClassName } = getCalloutColors(
+    variant,
+    elementData.backgroundColor,
+  );
   const alignment = elementData.alignment;
 
   const handleIconSelect = (iconName: string) => {
@@ -103,7 +107,7 @@ export function CalloutElement({
       className={cn(
         "slate-selectable relative my-1 flex rounded-sm bg-muted p-4",
         getCalloutJustifyClass(alignment),
-        !textColor && variantConfig.textClassName,
+        !textColor && textClassName,
         isBlockSelected &&
           "before:pointer-events-none before:absolute before:inset-0 before:z-1 before:rounded-sm before:bg-brand/13 before:content-['']",
         "caret-current! **:caret-current!",
@@ -130,7 +134,7 @@ export function CalloutElement({
         <IconPicker
           className={cn(
             "size-6 shrink-0 border-0 bg-transparent p-1 shadow-none hover:bg-muted-foreground/15",
-            !textColor && variantConfig.textClassName,
+            !textColor && textClassName,
           )}
           style={{ color: textColor }}
           contentEditable={false}

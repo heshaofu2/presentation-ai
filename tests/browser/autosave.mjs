@@ -206,7 +206,32 @@ try {
     });
   const quickActions = (box) =>
     box.getByText("Type / to add blocks or...", { exact: true });
-  assert.equal(await boxes.count(), 7);
+  assert.equal(await boxes.count(), 8);
+  const backgrounds = await boxes.evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node).backgroundColor),
+  );
+  assert.deepEqual(backgrounds, [
+    "rgb(237, 233, 254)", // question
+    "rgb(241, 245, 249)", // note with the old default saved
+    "rgb(219, 234, 254)", // info
+    "rgb(240, 253, 244)", // success
+    "rgb(255, 247, 237)", // warning
+    "rgb(254, 242, 242)", // caution
+    "rgb(0, 0, 0)", // custom black
+    "rgb(255, 255, 255)", // custom white
+  ]);
+  await hints.emulateMedia({ colorScheme: "dark" });
+  await hints.locator("html.dark").waitFor();
+  assert.equal(
+    await boxes
+      .nth(6)
+      .locator(".slate-p")
+      .evaluate((node) => getComputedStyle(node).color),
+    "rgb(250, 250, 250)",
+    "custom backgrounds retain theme text in dark mode",
+  );
+  await hints.emulateMedia({ colorScheme: "light" });
+  await hints.locator("html.light").waitFor();
   for (const box of (await boxes.all()).slice(0, 6)) {
     assert(await addText(box));
     await box.locator("[data-placeholder]").click();
