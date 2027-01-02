@@ -588,7 +588,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
                 )}
               </div>
               <SlideThumbnail
-                className="block w-full text-left"
+                className="block w-full"
                 aria-label={t("copilotZoom")}
                 isActive={false}
                 widthSize={preview.width}
