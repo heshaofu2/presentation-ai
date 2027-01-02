@@ -72,7 +72,8 @@ export function usePresentationHistory() {
     const handleKeyDown = (event: KeyboardEvent) => {
       const isModKey = event.ctrlKey || event.metaKey;
 
-      if (!isModKey || usePresentationState.getState().isPresenting) return;
+      const { isPresenting, onReviewExit } = usePresentationState.getState();
+      if (!isModKey || isPresenting || onReviewExit) return;
       if (
         event.target instanceof Element &&
         event.target.closest("[data-canvas-dialog]")

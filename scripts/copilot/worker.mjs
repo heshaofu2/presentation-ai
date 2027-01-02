@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
 import { cloudModel } from "../../src/lib/ai/cloud-model.ts";
+import { continueReview } from "../../src/lib/presentation/copilot-review.ts";
 import * as editor from "./editor.ts";
 import { createRunner } from "./loop.mjs";
 import { pin, loadPinned } from "../../src/server/copilot-plugin.ts";
@@ -81,8 +82,9 @@ async function execute(job) {
     if (Boolean(registry) !== Boolean(ref))
       throw Error("Missing plugin binding");
     const plugin = registry ? await loadPinned(registry, ref) : null;
+    const { previousReview, ...snapshot } = job.snapshot;
     const result = await run(
-      { ...job.snapshot, mode: job.mode, slideId: job.slideId },
+      { ...snapshot, mode: job.mode, slideId: job.slideId },
       {
         ...model,
         skills: plugin?.skills,
@@ -141,17 +143,21 @@ async function execute(job) {
       }
     }
     signal.throwIfAborted();
-    const review = result.groups.length > 0;
+    const reviewed = previousReview
+      ? continueReview(editor.draftBase(snapshot), previousReview, result.groups)
+      : {groups: result.groups};
+    const review = reviewed.groups.length > 0;
     const status = review ? "review" : "answered";
     // Publish the finished draft and retire the previous revision atomically.
     const output = {
       answer: result.answer.slice(0, 16000),
       stopReason: result.stopReason ?? result.status,
-      groups: result.groups,
+      groups: reviewed.groups,
+      selectionState: reviewed.selection,
     };
     // A focused request can produce a multi-page draft. Persist the review
     // format atomically so a reopened task uses the same group controls.
-    const reviewMode = result.groups.some((g) =>
+    const reviewMode = reviewed.groups.some((g) =>
       g.changes.some((c) => c.op !== "replace" || c.id !== job.slideId),
     )
       ? "deck"

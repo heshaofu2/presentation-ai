@@ -125,6 +125,8 @@ export function createRunner(editor) {
       schema
         .extend({
           title: name.describe("Short label for the change"),
+          targetScope: z.enum(["current", "lastApplied", "deck"]).optional()
+            .describe("For follow-ups, identify the scope requested by the user. Use lastApplied for the previously accepted slides."),
           remaining: z
             .array(name)
             .max(30)
@@ -252,7 +254,7 @@ export function createRunner(editor) {
         : !Object.values(writes).includes(name) || allowed(name),
     );
     const instructions =
-      "在当前获准的工具范围内编辑这份文稿。入口、选区和当前页表示关注点，按用户要求决定实际修改范围。只改用户明确限定的内容。必要时直接跨页生成草稿，无需确认切换。用 read_outline 和 read_slide 按需补充上下文，按页面 ID 定位。独立目标分开写，拆页、合页等依赖操作用 change_group。新增页 ID 从结果读取。未明确要求不改隐藏页。";
+      "在当前获准的工具范围内编辑这份文稿。入口、选区和当前页表示关注点，按用户要求决定实际修改范围。只改用户明确限定的内容。必要时直接跨页生成草稿，无需确认切换。在连续对话中，lastApplied.slideIds 是上次实际采纳且仍存在的页，deletedIds 是已删除的页，missingIds 是后来失效的页。“刚才那几页”按实际采纳页定位，“这页”按当前页定位。在后续写入时用 targetScope 标记相应范围。指代含糊或目标失效时先询问，不要猜测或改动其他页。用 read_outline 和 read_slide 按需补充上下文，按页面 ID 定位。独立目标分开写，拆页、合页等依赖操作用 change_group。新增页 ID 从结果读取。未明确要求不改隐藏页。";
     const systemPrompt = `你是演示文稿编辑 Agent。仅使用本次提供的工具。组合修改也必须遵守相同的操作权限。用户原始 prompt 是任务和验收依据。提问直接回答，编辑用工具写草稿。${instructions}
 用户只问哪里没写完、缺什么或如何改进时，先给出按页定位的审阅意见，指出优先级与可补的具体内容。没有要求动手修改时不写草稿，不查排版组件规范。outline 按 page 标注实际页码。summary 按组件逐行给出文案，[h1] 是标题，[p:empty] 是空段落，truncated 表示截断。画布仅提供文字标签，图片标记不代表空页。只用 read_outline 补齐缺少的页码，用 read_slide 查截断页、确需的结构细节或编辑引用。用户同时明确要求修改时继续编辑。
 每轮只处理仍未满足的用户要求。写入时用 requirement 简述本次解决的要求，remaining 列出成功后剩下的用户目标，完成则填 []。可同时修改不同页面。同页相关操作合并在一次调用中。使用当前工作区的文本引用。task.pages 是真实草稿的变更证据，remaining 是上次估计，不得替代原始要求。检查具体限制如句数、条数、指定范围、独立分组时要计入标题和提示框。用户要求精简时不要另加复述、解释、例子或装饰。
@@ -303,6 +305,11 @@ export function createRunner(editor) {
         operation: job.operation,
         selection: job.selection,
         history: job.history,
+        lastApplied: job.lastApplied && {
+          slideIds: job.lastApplied.slideIds.filter(id => deck.slides.some(s=>s.id===id)),
+          missingIds: job.lastApplied.slideIds.filter(id => !deck.slides.some(s=>s.id===id)),
+          deletedIds: job.lastApplied.deletedIds,
+        },
         task: taskState(state, deck),
         loadedSkills: state.loadedSkills,
         references: state.references,

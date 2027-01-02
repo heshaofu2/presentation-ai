@@ -33,7 +33,7 @@ export function useHistoryGuard({
   useEffect(() => {
     if (isGenerating && initialContent?.content) {
       requestAnimationFrame(() => {
-        editor.tf.setValue(initialContent.content);
+        editor.tf.setValue(structuredClone(initialContent.content));
         lastContentRef.current = JSON.stringify(initialContent.content);
       });
     }
@@ -56,12 +56,13 @@ export function useHistoryGuard({
       return;
     }
 
-    // Content changed externally - sync editor
+    // Plate annotates supplied nodes with _id during setValue. Keep those
+    // transient IDs out of the deck and its undo/redo snapshots.
     const isCurrentSlide = initialContent?.id === currentSlideId;
     const savedSelection = isCurrentSlide ? editor.selection : null;
 
     requestAnimationFrame(() => {
-      editor.tf.setValue(initialContent.content);
+      editor.tf.setValue(structuredClone(initialContent.content));
       lastContentRef.current = newContentString;
       lastSyncedIdRef.current = initialContent?.id ?? null;
 

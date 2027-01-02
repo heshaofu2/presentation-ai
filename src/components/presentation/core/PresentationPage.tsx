@@ -56,7 +56,7 @@ export default function PresentationPage({
   const isPresentingLoading = usePresentationState(
     (s) => s.isPresentingLoading,
   );
-  // const activeRightPanel = usePresentationState((s) => s.activeRightPanel);
+  const reviewing = usePresentationState((s) => !!s.onReviewExit);
   const wantsToRecord = usePresentationRecordingState((s) => s.wantsToRecord);
   // Load presentation data
   const { isLoading, currentThemeData } = usePresentationData(id, readOnly);
@@ -214,18 +214,21 @@ export default function PresentationPage({
 
           <div className="grid h-full w-full min-w-0 lg:grid-cols-[auto_minmax(0,1fr)]">
             <div className="relative z-10 hidden lg:flex">
-              <SlideSidebar
+              {!reviewing && <SlideSidebar
                 viewport={viewportElement}
                 showSidebar={showSlideSidebar}
                 readOnly={effectiveReadOnly}
-              />
+              />}
             </div>
+            <div id="copilot-review-host" hidden={!reviewing} className="h-full min-w-0 overflow-hidden" />
             <div
               ref={handleViewportRef}
+              inert={reviewing}
               onScroll={handleViewportScroll}
               className={cn(
                 "presentation-slides flex w-full min-w-0 overflow-x-hidden overflow-y-auto",
                 isPresenting && "fixed inset-0 pb-0",
+                reviewing && "hidden",
               )}
             >
               <div className="mx-auto flex min-w-0 flex-1 flex-col space-y-8 px-3 pt-8 sm:px-0 sm:pt-16 lg:max-w-[95%] xl:max-w-[90%]">

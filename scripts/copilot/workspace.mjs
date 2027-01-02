@@ -90,8 +90,18 @@ export function createWorkspace(editor, job, state, scope, owner) {
     });
   const edit =
     (op) =>
-    async ({ title, requirement, remaining, ...input }) => {
+    async ({ title, requirement, remaining, targetScope, ...input }) => {
       const commands = op === "group" ? input.changes : [{ ...input, op }];
+      if (targetScope === "current" || targetScope === "lastApplied") {
+        const permitted = targetScope === "current" ? [scope.slideId] : job.lastApplied?.slideIds;
+        if (!permitted?.length || permitted.some(id => !deck.slides.some(s=>s.id === id))) {
+          throw Error("Requested slides no longer available. Ask which slides to edit.");
+        }
+        for (const change of commands) {
+          const target = change.op === "insert" ? change.after : change.id;
+          if (!permitted.includes(target)) throw Error("Outside the requested slides. Ask for clarification.");
+        }
+      }
       // Local probes have no authenticated asset store.
       if (
         !owner &&

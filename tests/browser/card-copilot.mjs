@@ -127,14 +127,16 @@ try {
   await button("Close card AI editor").click();
   await composer.waitFor({ state: "hidden" });
   await ask("拆为三页");
-  await button("Apply selected (1)").waitFor();
+  await button("Apply selected (0)").waitFor();
   const split = await (await api.get(runs + "/" + requests.at(-1).id)).json();
   assert.equal(split.mode, "deck");
   const [first, second, third] = split.groups[0].changes;
   assert.equal(second.after, first.id);
   assert.equal(third.after, second.page.id);
-  assert.equal(await table.getByText("Alpha", { exact: true }).count(), 1);
+  assert.equal(await page.locator("[data-review-item]").count(),3);
   await button("Discard changes").click();
+  await page.locator("[data-review-canvas]").waitFor({state:"hidden"});
+  await button("Close card AI editor").click();
   await composer.waitFor({ state: "hidden" });
   await ask("页面结构错误");
   await page
