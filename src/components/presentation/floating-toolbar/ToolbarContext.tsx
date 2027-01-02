@@ -39,6 +39,7 @@ import { PALETTE_DROP_MUTABLE_KEY } from "@/components/notebook/presentation/edi
 import { type MyEditor } from "@/components/plate/editor-kit";
 import {
   CALLOUT_VARIANTS,
+  getCalloutBackgroundColor,
   getCalloutVariant,
 } from "@/components/plate/ui/callout-variants";
 import {
@@ -204,10 +205,12 @@ export function ToolbarProvider({ children }: { children: React.ReactNode }) {
       ? getStringColor((layoutParentElement as { color?: unknown }).color)
       : undefined;
   const currentBackgroundColor =
-    elementColors?.backgroundColor ??
-    (elementType === KEYS.callout
-      ? CALLOUT_VARIANTS[calloutVariant].backgroundColor
-      : "#ffffff");
+    elementType === KEYS.callout
+      ? getCalloutBackgroundColor(
+          calloutVariant,
+          elementColors?.backgroundColor,
+        )
+      : (elementColors?.backgroundColor ?? "#ffffff");
   const currentColor =
     elementColors?.color ?? parentColor ?? SMART_LAYOUT_COLOR_FALLBACK;
   const currentTextColor =

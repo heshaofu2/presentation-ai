@@ -15,7 +15,11 @@ import { PresentationIcon } from "@/components/notebook/presentation/editor/cust
 import { isEmptyTextBlock } from "@/components/notebook/presentation/editor/utils/empty-text-block";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { cn } from "@/lib/utils";
-import { CALLOUT_VARIANTS, getCalloutVariant } from "./callout-variants";
+import {
+  CALLOUT_VARIANTS,
+  getCalloutBackgroundColor,
+  getCalloutVariant,
+} from "./callout-variants";
 
 type CalloutElementData = {
   alignment?: unknown;
@@ -75,10 +79,10 @@ export function CalloutElement({
       : typeof elementData.color === "string"
         ? elementData.color
         : undefined;
-  const backgroundColor =
-    typeof elementData.backgroundColor === "string"
-      ? elementData.backgroundColor
-      : variantConfig.backgroundColor;
+  const backgroundColor = getCalloutBackgroundColor(
+    variant,
+    elementData.backgroundColor,
+  );
   const alignment = elementData.alignment;
 
   const handleIconSelect = (iconName: string) => {

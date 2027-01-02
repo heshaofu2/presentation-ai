@@ -4,7 +4,11 @@ import { SlateElement, type SlateElementProps } from "platejs/static";
 
 import { PresentationIcon } from "@/components/notebook/presentation/editor/custom-elements/presentation-icon";
 import { cn } from "@/lib/utils";
-import { CALLOUT_VARIANTS, getCalloutVariant } from "./callout-variants";
+import {
+  CALLOUT_VARIANTS,
+  getCalloutBackgroundColor,
+  getCalloutVariant,
+} from "./callout-variants";
 
 type StaticCalloutElementData = {
   alignment?: unknown;
@@ -56,10 +60,10 @@ export function CalloutElementStatic({
       : typeof elementData.color === "string"
         ? elementData.color
         : undefined;
-  const backgroundColor =
-    typeof elementData.backgroundColor === "string"
-      ? elementData.backgroundColor
-      : variantConfig.backgroundColor;
+  const backgroundColor = getCalloutBackgroundColor(
+    variant,
+    elementData.backgroundColor,
+  );
   const alignment = elementData.alignment;
 
   return (

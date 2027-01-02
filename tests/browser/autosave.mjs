@@ -207,6 +207,18 @@ try {
   const quickActions = (box) =>
     box.getByText("Type / to add blocks or...", { exact: true });
   assert.equal(await boxes.count(), 7);
+  const backgrounds = await boxes.evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node).backgroundColor),
+  );
+  assert.deepEqual(backgrounds, [
+    "rgb(237, 233, 254)", // question
+    "rgb(241, 245, 249)", // note with the old default saved
+    "rgb(219, 234, 254)", // info
+    "rgb(240, 253, 244)", // success
+    "rgb(255, 247, 237)", // warning
+    "rgb(254, 242, 242)", // caution
+    "rgb(255, 255, 255)", // custom white
+  ]);
   for (const box of (await boxes.all()).slice(0, 6)) {
     assert(await addText(box));
     await box.locator("[data-placeholder]").click();
