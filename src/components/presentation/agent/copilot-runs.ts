@@ -2,6 +2,7 @@ import { CardEditError } from "@/lib/presentation/card-copilot";
 import { type CardEditRequest } from "@/lib/presentation/card-edit-contract";
 import { type ChatMessage } from "@/lib/presentation/copilot-contract";
 import { type Deck, type Group } from "@/lib/presentation/copilot-draft";
+import { type ReviewSelection } from "@/lib/presentation/copilot-review";
 import { confirmedVersion } from "@/lib/presentation/save-client";
 
 const url = "/api/copilot/runs";
@@ -27,6 +28,7 @@ export type CopilotRun = RunSummary & {
   history: ChatMessage[];
   answer: string;
   groups: Group[];
+  selectionState?: ReviewSelection;
   base: Deck;
   selection: CardEditRequest["selection"];
 };
@@ -57,8 +59,14 @@ async function post(path: string, data: unknown, signal?: AbortSignal) {
 
 export function changeRun(
   id: string,
-  action: "apply" | "discard" | "cancel",
-  choice?: { groupIds: string[]; baseVersion: string },
+  action: "apply" | "discard" | "cancel" | "keep",
+  choice?:
+    | ReviewSelection
+    | {
+        acceptedItemIds: string[];
+        reviewRevision: number;
+        baseVersion: string;
+      },
 ): Promise<{ version: string; deck?: Deck }> {
   return post(`${url}/${id}/${action}`, choice ?? {});
 }
@@ -105,7 +113,8 @@ export async function runCopilot(
   request: CardEditRequest,
   history: ChatMessage[],
   parent: CopilotRun | undefined,
-  selected: Group[],
+  decisions: ReviewSelection,
+  appliedRunId: string | undefined,
   signal: AbortSignal,
   progress: (p?: Progress) => void,
 ): Promise<CopilotRun> {
@@ -121,10 +130,8 @@ export async function runCopilot(
         baseVersion,
         parentId: parent?.id,
         mode: request.mode ?? "slide",
-        groupIds:
-          parent && request.mode === "deck"
-            ? selected.map((g) => g.id)
-            : undefined,
+        ...(parent && request.mode === "deck" ? decisions : {}),
+        appliedRunId,
         prompt: request.prompt,
         operation: request.operation,
         selection: request.selection,

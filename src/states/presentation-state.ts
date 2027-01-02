@@ -372,6 +372,7 @@ interface PresentationState {
 
   // Unified right panel state (replaces isAgentOpen, isGlobalSettingsOpen)
   activeRightPanel: RightPanelType;
+  onReviewExit: ((panel: RightPanelType) => void) | null;
   setActiveRightPanel: (panel: RightPanelType) => void;
   iconPickerCurrentIcon: string;
   iconPickerSelectIcon: ((iconName: string) => void) | null;
@@ -809,10 +810,16 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
 
       // Unified right panel state
       activeRightPanel: null,
-      setActiveRightPanel: (panel) =>
-        set((state) =>
-          state.activeRightPanel === panel ? state : { activeRightPanel: panel },
-        ),
+      onReviewExit: null,
+      setActiveRightPanel: (panel) => {
+        const { activeRightPanel, onReviewExit } = get();
+        if (activeRightPanel === panel) return;
+        if (activeRightPanel === "agent" && onReviewExit) {
+          onReviewExit(panel);
+          return;
+        }
+        set({ activeRightPanel: panel });
+      },
       iconPickerCurrentIcon: "",
       iconPickerSelectIcon: null,
       iconPickerRemoveIcon: null,
@@ -1369,6 +1376,7 @@ const createPresentationState: StateCreator<PresentationState> = (set, get) => (
 
           // Reset UI state
           activeRightPanel: null,
+          onReviewExit: null,
           iconPickerCurrentIcon: "",
           iconPickerSelectIcon: null,
           iconPickerRemoveIcon: null,

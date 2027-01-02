@@ -12,6 +12,7 @@ export function useSlideChangeWatcher({
       if (
         state.isGeneratingPresentation ||
         state.isReadOnly ||
+        state.onReviewExit ||
         !state.currentPresentationId ||
         state.currentPresentationId !== previous.currentPresentationId ||
         state.contentVersion !== previous.contentVersion ||

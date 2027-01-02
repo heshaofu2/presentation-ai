@@ -35,6 +35,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
   const currentPresentationId = usePresentationState(
     (s) => s.currentPresentationId,
   );
+  const reviewing = usePresentationState((s) => !!s.onReviewExit);
   const isReadOnly = usePresentationState((s) => s.isReadOnly);
   const setActiveRightPanel = usePresentationState(
     (s) => s.setActiveRightPanel,
@@ -108,7 +109,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
           <ProductLogo compact={!showBrand} />
         </Link>
         {isPresentationPage && !isLoggedOut && (
-          <PresentationMenu readOnly={isReadOnly} />
+          <PresentationMenu readOnly={isReadOnly || reviewing} />
         )}
         {isLoggedOut && showPresentationTitle ? (
           <span className="truncate text-sm font-medium text-foreground sm:hidden">
@@ -127,7 +128,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
                 void updatePresentation({id: currentPresentationId, title}, 600);
               }
             }}
-            disabled={isReadOnly}
+            disabled={isReadOnly || reviewing}
             className="line-clamp-1 h-auto min-w-0 flex-1 cursor-text rounded-xs border-none bg-transparent p-0 font-medium text-ellipsis shadow-none outline-none sm:max-w-96"
             style={{
               appearance: "none",
@@ -162,7 +163,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
             onClick={() => {
               const state = usePresentationState.getState();
               const slideId = state.currentSlideId ?? state.slides[0]?.id;
-              if (!slideId || state.cardEditRequest) return;
+              if (!slideId || state.cardEditRequest || reviewing) return;
               state.setCardEditRequest({
                 id: crypto.randomUUID(),
                 mode: "deck",
@@ -202,7 +203,7 @@ export default function PresentationHeader({ title }: PresentationHeaderProps) {
         )}
 
         {/* Present button - Only in presentation page, not outline */}
-        {isPresentationPage && <PresentButton />}
+        {isPresentationPage && !reviewing && <PresentButton />}
         {!isPresenting && <AccountMenu />}
 
       </div>

@@ -309,3 +309,188 @@ test("selection keeps independent page edits separate from a nearby insertion", 
   assert.throws(() => selectGroups(groups, [a.id, a.id]));
   assert.throws(() => selectGroups(groups, ["unknown"]));
 });
+
+test("review splits a group by page and preserves the insertion order for subsets", async () => {
+  const { stage, project } = await load.import(
+    "@/lib/presentation/copilot-draft",
+  );
+  const { reviewItems, selectedGroups } = await load.import(
+    "@/lib/presentation/copilot-review",
+  );
+  const groups = stage(
+    base,
+    [],
+    {
+      title: "split",
+      changes: [
+        { op: "replace", id: "a", page: { id: "a", content: [para("short")] } },
+        { op: "insert", after: "a", page: { content: [para("one")] } },
+        { op: "insert", after: "a", page: { content: [para("two")] } },
+        { op: "delete", id: "b" },
+      ],
+    },
+    deck,
+  );
+  const draft = { base, groups };
+  const items = reviewItems(draft);
+  const [edit, first, second, remove] = items.map((item) => item.id);
+  assert.equal(items.length, 4);
+  const pick = (...ids) => project(base, selectedGroups(draft, ids));
+  assert.deepEqual(pick(), base);
+  assert.deepEqual(pick(edit, first, second, remove), project(base, groups));
+  assert.deepEqual(
+    pick(second).slides.map((s) => s.content[0].children[0].text),
+    ["a", "two", "b", "c"],
+  );
+  assert.deepEqual(
+    pick(edit, remove).slides.map((s) => s.id),
+    ["a", "c"],
+  );
+  assert.deepEqual(pick(first, edit).slides[0].content, [para("short")]);
+  assert.throws(() => pick("missing"));
+  assert.throws(() => pick(first, first));
+  const newer = structuredClone(base);
+  newer.slides[0].content = [para("someone else")];
+  assert.throws(() => project(newer, selectedGroups(draft, [edit])));
+  assert.deepEqual(
+    project(newer, selectedGroups(draft, [first])).slides[0],
+    newer.slides[0],
+  );
+});
+
+test("follow-up preserves declined proposals and only resets changed pages", async () => {
+  const { stage, project } = await load.import(
+    "@/lib/presentation/copilot-draft",
+  );
+  const { continueReview, workingGroups, selectedGroups, reviewItems } =
+    await load.import("@/lib/presentation/copilot-review");
+  const replacement = (id, text) => ({
+    op: "replace",
+    id,
+    page: { id, content: [para(text)] },
+  });
+  const groups = stage(
+    base,
+    [],
+    {
+      title: "pair",
+      changes: [
+        replacement("a", "one"),
+        replacement("b", "two"),
+        replacement("c", "three"),
+      ],
+    },
+    deck,
+  );
+  const selection = {
+    reviewRevision: 0,
+    acceptedItemIds: ["page:a", "page:c"],
+    rejectedItemIds: ["page:b"],
+  };
+  const working = workingGroups({ base, groups }, selection);
+  assert.equal(
+    project(base, working).slides[1].content[0].children[0].text,
+    "b",
+  );
+  const updated = stage(
+    base,
+    working,
+    { title: "new", changes: [replacement("a", "updated")] },
+    deck,
+  );
+  const result = continueReview(base, { groups, selection }, updated);
+  assert.deepEqual(result.selection, {
+    ...selection,
+    acceptedItemIds: ["page:c"],
+  });
+  const next = { base, groups: result.groups };
+  assert.equal(reviewItems(next).length, 3);
+  assert.deepEqual(
+    project(base, selectedGroups(next, ["page:b"])).slides[1].content,
+    [para("two")],
+  );
+  const declined = {
+    ...selection,
+    acceptedItemIds: [],
+    rejectedItemIds: ["page:a", "page:b", "page:c"],
+  };
+  const answer = continueReview(base, { groups, selection: declined }, []);
+  assert.deepEqual(answer.selection, declined);
+  assert.deepEqual(project(base, answer.groups), project(base, groups));
+});
+
+test("skipped insertion can anchor a move and cancelled additions vanish", async () => {
+  const { project } = await load.import("@/lib/presentation/copilot-draft");
+  const { reviewItems, selectedGroups } = await load.import(
+    "@/lib/presentation/copilot-review",
+  );
+  const changes = [
+    { op: "insert", page: { id: "temp", content: [] }, after: "a" },
+    { op: "move", id: "c", after: "temp" },
+    { op: "delete", id: "temp" },
+  ];
+  const draft = {
+    base,
+    groups: [{ id: "m", title: "move", changes, originals: [] }],
+  };
+  assert.deepEqual(
+    reviewItems(draft).map((i) => i.id),
+    ["page:c"],
+  );
+  assert.deepEqual(
+    project(base, selectedGroups(draft, ["page:c"])),
+    project(base, draft.groups),
+  );
+});
+
+test("independent merge decisions and deletion of the last page", async () => {
+  const { project, stage } = await load.import(
+    "@/lib/presentation/copilot-draft",
+  );
+  const { selectedGroups } = await load.import(
+    "@/lib/presentation/copilot-review",
+  );
+  const merge = stage(
+    base,
+    [],
+    {
+      title: "merge",
+      changes: [
+        { op: "replace", id: "a", page: { id: "a", content: [para("a+b")] } },
+        { op: "delete", id: "b" },
+      ],
+    },
+    deck,
+  );
+  for (const [selection, expected] of [
+    [[], ["a", "b", "c"]],
+    [["page:a"], ["a+b", "b", "c"]],
+    [["page:b"], ["a", "c"]],
+    [
+      ["page:a", "page:b"],
+      ["a+b", "c"],
+    ],
+  ]) {
+    const groups = selectedGroups({ base, groups: merge }, selection);
+    assert.deepEqual(
+      project(base, groups).slides.map((s) => s.content[0].children[0].text),
+      expected,
+    );
+  }
+  const one = { ...base, slides: base.slides.slice(0, 1) };
+  const groups = stage(
+    one,
+    [],
+    {
+      title: "replace all",
+      changes: [
+        { op: "insert", after: "a", page: { content: [para("new")] } },
+        { op: "delete", id: "a" },
+      ],
+    },
+    deck,
+  );
+  assert.throws(() =>
+    project(one, selectedGroups({ base: one, groups }, ["page:a"])),
+  );
+});

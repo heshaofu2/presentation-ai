@@ -4,7 +4,7 @@ import { ArrowUp, Loader2, Sparkles, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useEditorRef } from "platejs/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   AlertDialog,
@@ -19,10 +19,18 @@ import { Button } from "@/components/ui/button";
 import { CardEditError } from "@/lib/presentation/card-copilot";
 import { type ChatMessage } from "@/lib/presentation/copilot-contract";
 import { project, type Draft } from "@/lib/presentation/copilot-draft";
-import { usePresentationState } from "@/states/presentation-state";
+import {
+  emptySelection,
+  workingGroups,
+  type ReviewSelection,
+} from "@/lib/presentation/copilot-review";
+import {
+  usePresentationState,
+  type RightPanelType,
+} from "@/states/presentation-state";
 import { SlideThumbnail } from "../sidebar/SlideThumbnail";
 import { readCardSelection } from "./card-selection";
-import { ChangeReview } from "./ChangeReview";
+import { buildReview, ChangeReview, ReviewWarning } from "./ChangeReview";
 import { DraftPage } from "./DraftPage";
 
 import {
@@ -34,7 +42,10 @@ import { changeRun, runCopilot, type CopilotRun } from "./copilot-runs";
 const getState = usePresentationState.getState;
 
 export function PresentationAgentPanel() {
-  const id = usePresentationState((s) => s.currentPresentationId);
+  // The panel container stays mounted during its exit animation.
+  const id = usePresentationState((s) =>
+    s.activeRightPanel === "agent" ? s.currentPresentationId : null,
+  );
   return id ? <AgentSession key={id} presentationId={id} /> : null;
 }
 function AgentSession({ presentationId }: { presentationId: string }) {
@@ -45,7 +56,10 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mode, setMode] = useState(request?.mode ?? "slide");
   const [focus, setFocus] = useState(request?.slideId ?? currentId);
-  const [ignored, setIgnored] = useState(new Set<string>());
+  const [decisions, setDecisions] = useState<ReviewSelection>(emptySelection);
+  const [appliedRunId, setAppliedRunId] = useState<string>();
+  const [confirmApply, setConfirmApply] = useState(false);
+  const destination = useRef<RightPanelType>(null);
   const [previewId, setPreviewId] = useState<string>();
   const [copilotRun, setCopilotRun] = useState<CopilotRun>();
   const [saving, setSaving] = useState(false);
@@ -53,13 +67,15 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   const loadedSkills = progress?.skills ?? [];
   const [warning, setWarning] = useState("");
   const running = useRef<AbortController | null>(null);
-  const selected = useMemo(
-    () => draft?.groups.filter((g) => !ignored.has(g.id)) ?? [],
-    [draft, ignored],
+  const deckMode = mode === "deck";
+  const review = useMemo(
+    () => (draft && deckMode ? buildReview(draft, decisions) : null),
+    [draft, deckMode, decisions],
   );
   const pending = useMemo(
-    () => (draft ? project(draft.base, selected) : null),
-    [draft, selected],
+    () =>
+      review ? review.result : draft ? project(draft.base, draft.groups) : null,
+    [review, draft],
   );
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -70,18 +86,20 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   const scroll = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const ending = useRef(false);
-  // Only the excluded IDs are tab-local. Draft content lives on the server.
-  useEffect(() => {
-    if (!draft || !copilotRun || copilotRun.mode !== "deck") return;
-    try {
-      const key = "copilot:excluded:" + copilotRun.id;
-      if (ignored.size)
-        sessionStorage.setItem(key, JSON.stringify([...ignored]));
-      else sessionStorage.removeItem(key);
-    } catch {
-      /* A disabled storage area must not block manual review. */
-    }
-  }, [draft, copilotRun, ignored]);
+  const reviewing = !!review;
+  useLayoutEffect(() => {
+    if (!reviewing) return;
+    usePresentationState.setState({
+      onReviewExit: (panel) => {
+        if (saving) return;
+        destination.current = panel;
+        setConfirm(true);
+      },
+    });
+    return () => {
+      usePresentationState.setState({ onReviewExit: null });
+    };
+  }, [reviewing, saving]);
   const target = draft ? focus : (request?.slideId ?? currentId ?? focus);
   const page = usePresentationState(
     (s) => s.slides.findIndex((slide) => slide.id === target) + 1,
@@ -91,6 +109,8 @@ function AgentSession({ presentationId }: { presentationId: string }) {
     (mode === "deck" ? currentId : target) ?? undefined,
   );
   const busy = !!(request?.prompt || request?.resume) && !!aiEnabled;
+  const canApply =
+    !busy && !saving && !!pending && (!review || review.accepted.size > 0);
   const lastTarget = useRef(target);
   const selection = useRef(request?.selection);
   const [scope, setScope] = useState(request?.selection);
@@ -152,7 +172,8 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           request,
           history,
           draft ? copilotRun : undefined,
-          selected,
+          decisions,
+          appliedRunId,
           signal,
           (p) => {
             if (!active()) return;
@@ -164,9 +185,12 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           const reason = run.progress?.stopReason;
           let message = t("piFailed");
           if (reason === "token_limit" || reason === "turn_limit") {
-            message = t(reason === "token_limit" ? "piTokenLimit" : "piTurnLimit", {
-              count: run.progress?.turn ?? 0,
-            });
+            message = t(
+              reason === "token_limit" ? "piTokenLimit" : "piTurnLimit",
+              {
+                count: run.progress?.turn ?? 0,
+              },
+            );
           } else if (reason === "no_progress") {
             message = run.progress?.errorCode
               ? t("piInvalidLayout")
@@ -190,8 +214,12 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         setMode(run.mode);
         setCopilotRun(run);
         setHistory([
-          ...run.history,
-          { role: "user", content: run.prompt, page: run.page },
+          ...(request.resume
+            ? []
+            : [
+                ...history,
+                { role: "user" as const, content: run.prompt, page: run.page },
+              ]),
           {
             role: "assistant",
             content: run.answer || t("copilotPreviewReady"),
@@ -204,33 +232,20 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           const { base, groups } = run;
           project(base, groups);
           setDraft({ base, groups });
-          let excluded: string[] = [];
-          if (run.mode === "deck" && request.resume) {
-            try {
-              const ids: unknown = JSON.parse(
-                sessionStorage.getItem("copilot:excluded:" + run.id) ?? "[]",
-              );
-              if (Array.isArray(ids))
-                excluded = groups
-                  .map((g) => g.id)
-                  .filter((id) => ids.includes(id));
-            } catch {
-              /* Storage is optional. */
-            }
-          }
-          setIgnored(new Set(excluded));
+          const next = run.selectionState ?? emptySelection;
+          setDecisions(next);
           setShowOriginal(false);
-          const latest = groups.at(-1)?.changes.at(-1);
-          setPreviewId(
-            latest?.op === "insert"
-              ? latest.page.id
-              : latest && latest.op !== "theme"
-                ? latest.id
-                : run.slideId,
-          );
+          if (run.mode === "deck") {
+            const { ordered, rows } = buildReview({ base, groups }, next);
+            const sameFocus =
+              draft &&
+              (ordered.some((i) => i.id === previewId) ||
+                rows.some((r) => "page:" + r.page.id === previewId));
+            setPreviewId(sameFocus ? previewId : ordered[0]?.id);
+          } else setPreviewId(run.slideId);
         } else {
           setDraft(null);
-          setIgnored(new Set());
+          setDecisions(emptySelection);
         }
         getState().setCardEditRequest(null);
       })
@@ -264,16 +279,43 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   function finish() {
     ending.current = true;
     getState().setCardEditRequest(null);
-    getState().setActiveRightPanel(null);
+    usePresentationState.setState({
+      onReviewExit: null,
+      activeRightPanel: destination.current,
+    });
   }
-  async function discard() {
+  function endReview(close: boolean) {
+    if (close || !deckMode) return finish();
+    setDraft(null);
+    setDecisions(emptySelection);
+    setCopilotRun(undefined);
+    setPreviewId(undefined);
+    setProgress(undefined);
+    setInput("");
+    setError("");
+    setWarning("");
+  }
+  async function keep() {
+    if (busy || !review || !copilotRun) return finish();
+    setSaving(true);
+    try {
+      await changeRun(copilotRun.id, "keep", decisions);
+      finish();
+    } catch {
+      setError(t("copilotApplyFailed"));
+    } finally {
+      setConfirm(false);
+      setSaving(false);
+    }
+  }
+  async function discard(close = true) {
     if (saving) return;
     try {
       if (copilotRun) {
         setSaving(true);
         await changeRun(copilotRun.id, "discard");
       }
-      finish();
+      endReview(close);
     } catch {
       setError(t("copilotApplyFailed"));
     } finally {
@@ -281,18 +323,24 @@ function AgentSession({ presentationId }: { presentationId: string }) {
       setConfirm(false);
     }
   }
-  async function apply() {
-    if (!draft || busy || saving || ending.current) return;
+  async function apply(close = false) {
+    if (!draft || !canApply || ending.current) return;
+    if (
+      !close &&
+      !confirmApply &&
+      review &&
+      (review.pending.length || review.partial.length)
+    ) {
+      setConfirmApply(true);
+      return;
+    }
     setConfirm(false);
+    setConfirmApply(false);
     try {
       const state = getState();
       if (!aiEnabled || state.currentPresentationId !== presentationId)
         throw new Error(t("copilotUnavailable"));
-      if (
-        !selected.length ||
-        state.isReadOnly ||
-        state.isGeneratingPresentation
-      )
+      if (state.isReadOnly || state.isGeneratingPresentation)
         throw new Error("Unavailable");
       if (!copilotRun || !pending) return;
       setSaving(true);
@@ -304,7 +352,8 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         mode === "deck"
           ? {
               baseVersion: version,
-              groupIds: selected.map((g) => g.id),
+              acceptedItemIds: decisions.acceptedItemIds,
+              reviewRevision: decisions.reviewRevision,
             }
           : undefined,
       );
@@ -320,11 +369,26 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           customThemeData: saved.deck
             ? result.customThemeData
             : latest.customThemeData,
-          currentSlideId: latest.currentSlideId,
+          currentSlideId:
+            review && previewId?.startsWith("page:")
+              ? previewId.slice(5)
+              : latest.currentSlideId,
         },
         "saved",
       );
-      finish();
+      setAppliedRunId(copilotRun.id);
+      if (review && !close) {
+        const id = getState().currentSlideId;
+        if (id)
+          requestAnimationFrame(() => {
+            document
+              .querySelector<HTMLElement>(
+                `[data-slide-frame="${CSS.escape(id)}"]`,
+              )
+              ?.scrollIntoView({ block: "center" });
+          });
+      }
+      endReview(close);
     } catch (reason) {
       setError(
         reason instanceof CardEditError
@@ -337,20 +401,29 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   }
   function send() {
     if (!input.trim() || busy || !target) return;
+    if (saving) return;
     if (mode === "slide" && draft && currentId && currentId !== target) {
       setConfirm(true);
       return;
     }
+    let slideId = target;
+    if (review && draft) {
+      if (previewId?.startsWith("page:")) slideId = previewId.slice(5);
+      try {
+        const working = project(draft.base, workingGroups(draft, decisions));
+        if (!working.slides.some((s) => s.id === slideId)) {
+          setError(t("reviewMissing"));
+          return;
+        }
+      } catch {
+        setError(t("reviewInvalid"));
+        return;
+      }
+    }
     getState().setCardEditRequest({
       id: crypto.randomUUID(),
       mode,
-      slideId:
-        mode === "deck" && pending
-          ? (
-              pending.slides.find((s) => s.id === (previewId ?? target)) ??
-              pending.slides[0]!
-            ).id
-          : target,
+      slideId,
       operation: "conversation",
       prompt: input.trim(),
       selection: mode === "slide" ? selection.current : null,
@@ -366,7 +439,6 @@ function AgentSession({ presentationId }: { presentationId: string }) {
   const previewDeck = original ? draft?.base : pending;
   const previewNumber =
     previewDeck && preview ? previewDeck.slides.indexOf(preview) + 1 : page;
-  const deckMode = mode === "deck";
   const exitText = deckMode ? t("agentExit") : t("copilotExit", { page });
   const activity = progress?.tool?.startsWith("read")
     ? t("agentRead")
@@ -376,7 +448,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         ? t("agentEdit")
         : t("copilotWorking");
   const applyLabel = deckMode
-    ? t("piApplySelected", { count: selected.length })
+    ? t("piApplySelected", { count: decisions.acceptedItemIds.length })
     : t("copilotApply");
   return (
     <section
@@ -407,9 +479,13 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           variant="ghost"
           size="icon"
           aria-label={t("closeCardAIEditor")}
-          onClick={() =>
-            busy ? finish() : draft ? setConfirm(true) : void discard()
-          }
+          disabled={saving}
+          onClick={() => {
+            destination.current = null;
+            if (draft) setConfirm(true);
+            else if (busy) finish();
+            else void discard();
+          }}
         >
           <X className="size-4" />
         </Button>
@@ -483,23 +559,19 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           {warning}
         </p>
       )}
-      {draft && pending && (
+      {draft && (
         <div className="max-h-[58%] overflow-y-auto border-t px-4 py-3">
-          {deckMode && (
+          {review && (
             <ChangeReview
-              draft={draft}
-              pending={pending}
-              ignored={ignored}
-              setIgnored={setIgnored}
-              busy={busy}
-              previewId={original ? undefined : preview?.id}
-              onPreview={(id) => {
-                setPreviewId(id);
-                setShowOriginal(false);
-              }}
+              review={review}
+              selection={decisions}
+              onSelect={setDecisions}
+              busy={busy || saving}
+              previewId={previewId}
+              onPreview={setPreviewId}
             />
           )}
-          {preview && previewDeck && (
+          {!deckMode && preview && previewDeck && (
             <>
               <div className="mb-2 flex items-center justify-between">
                 <strong>
@@ -529,10 +601,14 @@ function AgentSession({ presentationId }: { presentationId: string }) {
             </>
           )}
           <div className="sticky bottom-0 mt-3 flex gap-2 bg-background py-1">
-            <Button disabled={busy || !selected.length} onClick={apply}>
+            <Button disabled={!canApply} onClick={() => void apply()}>
               {applyLabel}
             </Button>
-            <Button disabled={busy} variant="outline" onClick={discard}>
+            <Button
+              disabled={busy || saving}
+              variant="outline"
+              onClick={() => void discard(false)}
+            >
               {t("copilotDiscard")}
             </Button>
           </div>
@@ -589,30 +665,61 @@ function AgentSession({ presentationId }: { presentationId: string }) {
         </div>
       )}
       <AlertDialog
-        open={confirm}
+        open={confirm || confirmApply}
         onOpenChange={(open) => {
           if (!open && draft && focus && !deckMode)
             getState().setCurrentSlideId(focus);
-          setConfirm(open);
+          if (!open) {
+            setConfirm(false);
+            setConfirmApply(false);
+            destination.current = null;
+          }
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("copilotPending")}</AlertDialogTitle>
-            <AlertDialogDescription>{exitText}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {confirm && exitText}
+              {review && (
+                <>
+                  <span className="block">
+                    {t("reviewConfirm", {
+                      accepted: review.accepted.size,
+                      rejected: review.rejected.size,
+                      pending: review.pending.length,
+                    })}
+                  </span>
+                  {review.pending.length > 0 && (
+                    <span className="block">{t("reviewUnseen")}</span>
+                  )}
+                  <ReviewWarning review={review} />
+                </>
+              )}
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="sm:flex-wrap">
             <AlertDialogCancel>{t("copilotContinue")}</AlertDialogCancel>
-            {copilotRun && (
-              <Button variant="outline" onClick={finish}>
+            {confirm && copilotRun && (
+              <Button
+                disabled={saving}
+                variant="outline"
+                onClick={() => void keep()}
+              >
                 {t("piKeep")}
               </Button>
             )}
-            <Button disabled={busy} variant="outline" onClick={discard}>
-              {t("copilotDiscard")}
-            </Button>
-            <Button disabled={busy || !selected.length} onClick={apply}>
-              {applyLabel}
+            {confirm && (
+              <Button
+                disabled={busy || saving}
+                variant="outline"
+                onClick={() => void discard()}
+              >
+                {t("copilotDiscard")}
+              </Button>
+            )}
+            <Button disabled={!canApply} onClick={() => void apply(confirm)}>
+              {confirm && review ? t("reviewApplyClose") : applyLabel}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -625,7 +732,7 @@ function AgentSession({ presentationId }: { presentationId: string }) {
           </AlertDialogDescription>
         </AlertDialogContent>
       </AlertDialog>
-      {preview && previewDeck && (
+      {!deckMode && preview && previewDeck && (
         <AlertDialog open={expanded} onOpenChange={setExpanded}>
           <AlertDialogContent className="max-h-[90vh] overflow-auto sm:max-w-5xl">
             <AlertDialogHeader>

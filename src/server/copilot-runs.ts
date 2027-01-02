@@ -13,20 +13,36 @@ import {
   type Deck,
   type Group,
 } from "@/lib/presentation/copilot-draft";
+import {
+  emptySelection,
+  reviewItems,
+  selectedGroups,
+  validateSelection,
+  workingGroups,
+  type ParentReview,
+  type ReviewSelection,
+} from "@/lib/presentation/copilot-review";
 import { getPresentationCustomization } from "@/lib/presentation/customization";
 import { aiForbidden, auth } from "@/server/auth";
-import { pin } from "./copilot-plugin";
 import { db } from "@/server/db";
 import { savePresentationVersion } from "@/server/presentation-save";
 import { readBoundedBody } from "@/server/slide-request";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { pin } from "./copilot-plugin";
 
 const groupIds = z.array(z.string().min(1).max(100)).max(256);
+const itemIds = z.array(z.string().min(1).max(200)).max(512);
+const reviewFields = {
+  acceptedItemIds: itemIds.optional(),
+  rejectedItemIds: itemIds.optional(),
+  reviewRevision: z.number().int().nonnegative().optional(),
+};
 const choice = z
   .object({
     groupIds: groupIds.optional(),
+    ...reviewFields,
     baseVersion: z.string().datetime().optional(),
   })
   .strict();
@@ -37,8 +53,10 @@ const start = z
     documentId: z.string().min(1).max(180),
     slideId: z.string().min(1).max(180),
     parentId: z.string().uuid().optional(),
+    appliedRunId: z.string().uuid().optional(),
     mode: z.enum(["slide", "deck"]).default("slide"),
     groupIds: groupIds.optional(),
+    ...reviewFields,
     baseVersion: z.string().datetime(),
     prompt: z.string().trim().min(1).max(4000),
     operation: z.enum(["conversation", "rewrite", "layout"]),
@@ -56,7 +74,39 @@ type Snapshot = {
   selection?: unknown;
   operation: string;
 };
-type Output = { groups: Group[]; answer: string };
+type Output = {
+  groups: Group[];
+  answer: string;
+  selectionState?: ReviewSelection;
+};
+type AppliedPages = { slideIds: string[]; deletedIds: string[] };
+type Receipt = {
+  groupIds?: string[];
+  acceptedItemIds?: string[];
+  appliedPages?: AppliedPages;
+  reviewRevision?: number;
+};
+
+function reviewChoice(input: z.infer<typeof choice>): ReviewSelection | null {
+  if (
+    !input.acceptedItemIds ||
+    input.reviewRevision === undefined ||
+    input.groupIds
+  )
+    return null;
+  return {
+    acceptedItemIds: [...input.acceptedItemIds].sort(),
+    rejectedItemIds: [...(input.rejectedItemIds ?? [])].sort(),
+    reviewRevision: input.reviewRevision,
+  };
+}
+function hasReviewFields(input: z.infer<typeof choice>) {
+  return (
+    input.acceptedItemIds !== undefined ||
+    input.rejectedItemIds !== undefined ||
+    input.reviewRevision !== undefined
+  );
+}
 export const fail = (status = 409) => new Response(null, { status });
 const json = (value: unknown) =>
   Response.json(value, { headers: { "Cache-Control": "no-store" } });
@@ -143,6 +193,10 @@ export async function enqueue(req: Request, ownerId: string) {
     .update(JSON.stringify(input))
     .digest("hex");
   return db.$transaction(async (tx) => {
+    // Use the same lock order as apply: task, then document.
+    if (parentId) {
+      await tx.$queryRaw`SELECT id FROM "CopilotRun" WHERE id=${parentId} AND "ownerId"=${ownerId} FOR UPDATE`;
+    }
     // Serialize submissions for one document. The model never holds this lock.
     await tx.$queryRaw`SELECT id FROM "BaseDocument" WHERE id=${documentId} AND "userId"=${ownerId} FOR UPDATE`;
     const doc = await tx.baseDocument.findFirst({
@@ -178,6 +232,24 @@ export async function enqueue(req: Request, ownerId: string) {
     )
       return fail();
     if (input.groupIds && (!parentId || mode !== "deck")) return fail(400);
+    const decisions = reviewChoice(input);
+    if (hasReviewFields(input) && (!decisions || !parentId || mode !== "deck"))
+      return fail(400);
+    let previousReview: ParentReview | undefined;
+    let lastApplied: AppliedPages | undefined;
+    if (input.appliedRunId) {
+      const receipt = await tx.copilotRun.findFirst({
+        where: {
+          ...accessible(ownerId),
+          documentId,
+          id: input.appliedRunId,
+          status: "applied",
+        },
+        select: { result: true },
+      });
+      if (!receipt?.result) return fail();
+      lastApplied = (receipt.result as unknown as Receipt).appliedPages;
+    }
     let groups: Group[] = [];
     if (parentId) {
       const parent = await tx.copilotRun.findFirst({
@@ -191,12 +263,29 @@ export async function enqueue(req: Request, ownerId: string) {
         },
       });
       if (!parent || !sameBase(parent.snapshot, doc)) return fail();
-      const offered = (parent.result as unknown as Output).groups;
-      if (mode === "deck" && !input.groupIds) return fail(400);
+      const output = parent.result as unknown as Output;
+      const offered = output.groups;
+      if (mode === "deck" && !input.groupIds && !decisions) return fail(400);
+      if (
+        decisions &&
+        decisions.reviewRevision !==
+          (output.selectionState?.reviewRevision ?? 0)
+      )
+        return fail();
       try {
-        groups = input.groupIds
-          ? selectGroups(offered, input.groupIds)
-          : offered;
+        if (decisions) {
+          previousReview = { groups: offered, selection: decisions };
+          groups = workingGroups(
+            {
+              base: draftBase(parent.snapshot as unknown as Snapshot),
+              groups: offered,
+            },
+            decisions,
+          );
+        } else
+          groups = input.groupIds
+            ? selectGroups(offered, input.groupIds)
+            : offered;
       } catch {
         return fail(400);
       }
@@ -217,14 +306,21 @@ export async function enqueue(req: Request, ownerId: string) {
       customization: p.customization,
     });
     // A follow-up may target a page that exists only in the selected draft.
-    const page =
-      project(base, groups).slides.findIndex((s) => s.id === slideId) + 1;
+    let page: number;
+    try {
+      page =
+        project(base, groups).slides.findIndex((s) => s.id === slideId) + 1;
+    } catch {
+      return fail(400);
+    }
     if (!page) return fail();
     const registry = process.env.COPILOT_PLUGIN_DIR;
     const plugin = registry ? await pin(registry).catch(() => null) : undefined;
     if (plugin === null) return fail(503);
     const snapshot = {
       plugin,
+      previousReview,
+      lastApplied,
       slides,
       page,
       theme: p.theme,
@@ -313,8 +409,9 @@ export async function decide(
   id: string,
   action: string,
 ) {
-  if (!["apply", "discard", "cancel"].includes(action)) return fail(404);
-  const raw = await readBoundedBody(req, 32000);
+  if (!["apply", "discard", "cancel", "keep"].includes(action))
+    return fail(404);
+  const raw = await readBoundedBody(req, 192000);
   if (!raw) return fail(413);
   let input: z.infer<typeof choice>;
   try {
@@ -322,6 +419,18 @@ export async function decide(
   } catch {
     return fail(400);
   }
+  const decisions = reviewChoice(input);
+  if (
+    hasReviewFields(input) &&
+    (!decisions || !["apply", "keep"].includes(action))
+  )
+    return fail(400);
+  if (action === "keep" && !decisions) return fail(400);
+  if (
+    action === "apply" &&
+    (input.rejectedItemIds || (decisions && !decisions.acceptedItemIds.length))
+  )
+    return fail(400);
   const ids = input.groupIds?.slice().sort();
   if (ids && (!ids.length || new Set(ids).size !== ids.length))
     return fail(400);
@@ -332,11 +441,24 @@ export async function decide(
     });
     if (!row) return fail(404);
     const whole = row.mode === "deck";
-    if (action === "apply" && (whole ? !ids || !input.baseVersion : !!ids))
+    if (
+      action === "apply" &&
+      (whole
+        ? (!ids && !decisions) || !input.baseVersion
+        : !!ids || !!decisions)
+    )
       return fail(400);
     if (action === "apply" && row.status === "applied") {
-      const receipt = row.result as { groupIds?: string[] };
-      if (!isDeepStrictEqual(receipt.groupIds, ids)) return fail();
+      const receipt = row.result as unknown as Receipt;
+      if (
+        !isDeepStrictEqual(receipt.groupIds, ids) ||
+        !isDeepStrictEqual(
+          receipt.acceptedItemIds,
+          decisions?.acceptedItemIds,
+        ) ||
+        receipt.reviewRevision !== decisions?.reviewRevision
+      )
+        return fail();
       const doc = await tx.baseDocument.findUnique({
         where: { id: row.documentId },
         select: fields,
@@ -349,6 +471,7 @@ export async function decide(
       const p = doc.presentation;
       return json({
         version: row.appliedAt,
+        appliedPages: receipt.appliedPages,
         ...(whole
           ? {
               deck: draftBase({
@@ -390,10 +513,47 @@ export async function decide(
     }
     if (row.status !== "review") return fail();
     const snapshot = row.snapshot as unknown as Snapshot;
-    const offered = (row.result as unknown as Output).groups;
+    const output = row.result as unknown as Output;
+    const offered = output.groups;
+    if (decisions) {
+      if (!whole) return fail(400);
+      const current = output.selectionState ?? emptySelection;
+      if (action === "keep") {
+        try {
+          validateSelection({ base: draftBase(snapshot), groups: offered }, [
+            ...decisions.acceptedItemIds,
+            ...decisions.rejectedItemIds,
+          ]);
+        } catch {
+          return fail(400);
+        }
+        const selectionState = {
+          ...decisions,
+          reviewRevision: decisions.reviewRevision + 1,
+        };
+        if (isDeepStrictEqual(selectionState, current))
+          return json({ selectionState });
+        if (current.reviewRevision !== decisions.reviewRevision) return fail();
+        await tx.copilotRun.update({
+          where: { id },
+          data: {
+            result: JSON.parse(JSON.stringify({ ...output, selectionState })),
+          },
+        });
+        return json({ selectionState });
+      }
+      if (decisions.reviewRevision !== current.reviewRevision) return fail();
+    }
     let groups: Group[];
     try {
-      groups = ids ? selectGroups(offered, ids) : offered;
+      groups = decisions
+        ? selectedGroups(
+            { base: draftBase(snapshot), groups: offered },
+            decisions.acceptedItemIds,
+          )
+        : ids
+          ? selectGroups(offered, ids)
+          : offered;
     } catch {
       return fail(400);
     }
@@ -439,12 +599,28 @@ export async function decide(
     const changesSlides = groups.some((g) =>
       g.changes.some((c) => c.op !== "theme"),
     );
+    const items = reviewItems({ base: current, groups });
+    const changed = new Set(items.map((i) => i.slideId));
+    const appliedPages = {
+      slideIds: draft.slides.filter((s) => changed.has(s.id)).map((s) => s.id),
+      deletedIds: current.slides
+        .filter(
+          (s) => changed.has(s.id) && !draft.slides.some((p) => p.id === s.id),
+        )
+        .map((s) => s.id),
+    };
+    const record = {
+      groupIds: ids,
+      acceptedItemIds: decisions?.acceptedItemIds,
+      reviewRevision: decisions?.reviewRevision,
+      appliedPages,
+    };
     const receipt = await savePresentationVersion(
       row.documentId,
       ownerId,
       doc.editedAt.toISOString(),
       id,
-      { copilotRun: id, groupIds: ids },
+      { copilotRun: id, ...record },
       () => ({
         ...(changesSlides ? { content: { slides: draft.slides } } : {}),
         ...(themed ? themePatch(snapshot, draft) : {}),
@@ -459,11 +635,12 @@ export async function decide(
         status: "applied",
         appliedAt: receipt.version,
         snapshot: {},
-        result: ids ? { groupIds: ids } : {},
+        result: JSON.parse(JSON.stringify(record)),
       },
     });
     return json({
       version: receipt.version,
+      appliedPages,
       ...(whole ? { deck: draft } : {}),
     });
   });

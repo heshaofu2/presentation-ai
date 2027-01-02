@@ -34,6 +34,7 @@ export function draftBase(input: {
 }
 
 export type Group = {
+  linkedId?: string;
   id: string;
   title: string;
   changes: CompiledChange[];

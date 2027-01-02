@@ -127,6 +127,38 @@ const app = http.createServer(async (req, res) => {
         ],
       ];
     }
+    if (prompt === "审阅第 3、8、18、22 页") {
+      title = "四处修改";
+      steps = [3, 8, 18, 22].map((n) => [
+        "write_dsl",
+        {
+          id: "s" + n,
+          title: "Update " + n,
+          xml: "<H1>Revised " + n + "</H1>",
+        },
+      ]);
+    }
+    if (prompt === "刚才采纳的页面再精简") {
+      const ids = context.lastApplied?.slideIds;
+      if (
+        ids?.length !== 1 ||
+        ids[0] !== context.outline[1].id ||
+        !context.history.length
+      )
+        throw Error("Missing applied-page context");
+      title = "精简完成";
+      steps = [
+        [
+          "write_dsl",
+          {
+            id: ids[0],
+            title,
+            targetScope: "lastApplied",
+            xml: "<H1>Short</H1>",
+          },
+        ],
+      ];
+    }
     if (prompt === "继续修改拆出的页面") {
       if (
         context.theme !== "mystique" ||
